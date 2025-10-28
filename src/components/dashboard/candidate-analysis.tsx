@@ -1,7 +1,6 @@
 "use client";
 
-import { useFormState } from "react-dom";
-import { useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -52,7 +51,7 @@ type CandidateFormValues = z.infer<typeof candidateSchema>;
 const initialState = { success: false, message: "" };
 
 export function CandidateAnalysis() {
-  const [state, formAction] = useFormState(analyzeCvAction, initialState);
+  const [state, formAction] = useActionState(analyzeCvAction, initialState);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
