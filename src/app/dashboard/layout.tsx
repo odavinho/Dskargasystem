@@ -11,6 +11,9 @@ import {
   Settings,
   User,
   Users,
+  Shield,
+  Siren,
+  Banknote,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
@@ -35,8 +38,11 @@ const navItems = [
   { href: '/dashboard/candidates', icon: Users, label: 'Candidatos' },
   { href: '/dashboard/workers', icon: User, label: 'Trabalhadores' },
   { href: '/dashboard/services', icon: Briefcase, label: 'Serviços' },
+  { href: '/dashboard/epi', icon: Shield, label: 'EPI' },
   { href: '/dashboard/attendance', icon: CalendarCheck, label: 'Assiduidade' },
+  { href: '/dashboard/accidents', icon: Siren, label: 'Acidentes' },
   { href: '/dashboard/billing', icon: FileText, label: 'Faturação' },
+  { href: '/dashboard/payroll', icon: Banknote, label: 'Salários' },
   { href: '/dashboard/reports', icon: BarChart, label: 'Relatórios' },
   { href: '/dashboard/settings', icon: Settings, label: 'Configurações' },
 ];
