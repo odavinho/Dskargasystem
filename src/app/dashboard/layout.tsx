@@ -59,7 +59,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               <Button variant="ghost" size="icon" className="shrink-0">
                 <Logo className="size-5 text-primary" />
               </Button>
-              <h1 className="text-lg font-semibold font-headline">Workforce Pro</h1>
+              <h1 className="text-lg font-semibold font-headline">DS KARGA SISTEM</h1>
             </div>
           </SidebarHeader>
           <SidebarContent>
@@ -88,7 +88,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               </Avatar>
               <div className="flex flex-col">
                 <span className="text-sm font-medium">Administrador</span>
-                <span className="text-xs text-muted-foreground">admin@workforce.pro</span>
+                <span className="text-xs text-muted-foreground">admin@dskarga.com</span>
               </div>
             </div>
           </SidebarFooter>

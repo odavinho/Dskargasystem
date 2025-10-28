@@ -93,7 +93,7 @@ export default function BillingPage() {
                 <CardContent className="p-8 border-t">
                     <div className="flex justify-between items-start mb-8">
                         <div>
-                            <h2 className="text-lg font-bold font-headline text-primary">Workforce Pro</h2>
+                            <h2 className="text-lg font-bold font-headline text-primary">DS KARGA SISTEM</h2>
                             <p className="text-muted-foreground text-sm">Endereço da Sua Empresa</p>
                         </div>
                         <div className="text-right">
@@ -126,7 +126,7 @@ export default function BillingPage() {
                             </div>
                              <div>
                                 <div className="w-full h-12 border-b"></div>
-                                <p className="text-center text-sm mt-2">Workforce Pro</p>
+                                <p className="text-center text-sm mt-2">DS KARGA SISTEM</p>
                             </div>
                         </div>
                     </div>

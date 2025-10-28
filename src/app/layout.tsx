@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'Workforce Pro',
+  title: 'DS KARGA SISTEM',
   description: 'Gestão de trabalhadores, serviços e finanças.',
 };
 

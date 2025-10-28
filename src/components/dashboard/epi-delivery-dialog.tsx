@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -36,6 +37,7 @@ import { useFirestore } from '@/firebase';
 import { registerEpiDelivery } from '@/firebase/firestore/epis';
 import { Worker } from '@/lib/data';
 import { Loader2, Truck, FileText } from 'lucide-react';
+import { format } from 'date-fns';
 
 interface EpiItem {
     id: string;
@@ -118,11 +120,11 @@ export function EpiDeliveryDialog({ open, onOpenChange, workers, epis }: EpiDeli
     onOpenChange(false);
     setDeliveryDetails(null);
     form.reset();
-  }
+  };
   
   const handlePrint = () => {
     window.print();
-  }
+  };
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -137,7 +139,7 @@ export function EpiDeliveryDialog({ open, onOpenChange, workers, epis }: EpiDeli
                     <DialogDescription className='text-center'>Nº {new Date().getTime()}</DialogDescription>
                 </DialogHeader>
                 <div className="my-8 space-y-4 text-sm">
-                    <p>Eu, <span className='font-bold'>{deliveryDetails.workerName}</span>, declaro ter recebido da empresa Workforce Pro o(s) seguinte(s) equipamento(s) de proteção individual:</p>
+                    <p>Eu, <span className='font-bold'>{deliveryDetails.workerName}</span>, declaro ter recebido da empresa DS KARGA SISTEM o(s) seguinte(s) equipamento(s) de proteção individual:</p>
                     <div className='p-4 border rounded-md bg-muted/50'>
                         <div className="flex justify-between font-medium">
                             <span>Equipamento</span>
@@ -207,7 +209,7 @@ export function EpiDeliveryDialog({ open, onOpenChange, workers, epis }: EpiDeli
                         <FormControl>
                         <SelectTrigger>
                             <SelectValue placeholder="Selecione um equipamento" />
-                        </SelectTrigger>
+                        </Trigger>
                         </FormControl>
                         <SelectContent>
                         {epis.filter(e => e.quantity > 0).map(epi => (

@@ -36,7 +36,7 @@ export function DashboardHeader({ title, children }: DashboardHeaderProps) {
               <div className="flex flex-col space-y-1">
                 <p className="text-sm font-medium leading-none">Administrador</p>
                 <p className="text-xs leading-none text-muted-foreground">
-                  admin@workforce.pro
+                  admin@dskarga.com
                 </p>
               </div>
             </DropdownMenuLabel>
