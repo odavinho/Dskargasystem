@@ -55,11 +55,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       <SidebarProvider>
         <Sidebar>
           <SidebarHeader>
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" className="shrink-0">
-                <Logo className="size-5 text-primary" />
-              </Button>
-              <h1 className="text-lg font-semibold font-headline">DS KARGA SISTEM</h1>
+            <div className="flex items-center gap-2 py-1">
+              <Logo />
             </div>
           </SidebarHeader>
           <SidebarContent>
