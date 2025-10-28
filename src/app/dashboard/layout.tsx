@@ -14,6 +14,7 @@ import {
   Shield,
   Siren,
   Banknote,
+  Landmark,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
@@ -43,6 +44,7 @@ const navItems = [
   { href: '/dashboard/accidents', icon: Siren, label: 'Acidentes' },
   { href: '/dashboard/billing', icon: FileText, label: 'Faturação' },
   { href: '/dashboard/payroll', icon: Banknote, label: 'Salários' },
+  { href: '/dashboard/cash-flow', icon: Landmark, label: 'Fluxo de Caixa' },
   { href: '/dashboard/reports', icon: BarChart, label: 'Relatórios' },
   { href: '/dashboard/settings', icon: Settings, label: 'Configurações' },
 ];
