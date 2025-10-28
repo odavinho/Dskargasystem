@@ -1,6 +1,6 @@
 "use client"
 
-import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, Legend } from "recharts"
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from "recharts"
 
 import {
   Card,
@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { ChartTooltipContent } from "../ui/chart"
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from "@/components/ui/chart";
 
 const data = [
   {
@@ -73,15 +73,26 @@ const data = [
   },
 ]
 
+const chartConfig = {
+  revenue: {
+    label: "Revenue",
+    color: "hsl(var(--primary))",
+  },
+  expenses: {
+    label: "Expenses",
+    color: "hsl(var(--accent))",
+  },
+} satisfies ChartConfig
+
 export function OverviewChart() {
   return (
     <Card className="col-span-1 lg:col-span-2">
       <CardHeader>
         <CardTitle className="font-headline">Financial Overview</CardTitle>
       </CardHeader>
-      <CardContent className="pl-2">
-        <ResponsiveContainer width="100%" height={350}>
-          <BarChart data={data}>
+      <CardContent>
+        <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
+          <BarChart accessibilityLayer data={data}>
             <XAxis
               dataKey="month"
               stroke="#888888"
@@ -94,17 +105,16 @@ export function OverviewChart() {
               fontSize={12}
               tickLine={false}
               axisLine={false}
-              tickFormatter={(value) => `Kz ${value / 1000}k`}
+              tickFormatter={(value) => `Kz ${Number(value) / 1000}k`}
             />
-            <Tooltip
+            <ChartTooltip
               cursor={{ fill: "hsl(var(--accent) / 0.2)" }}
               content={<ChartTooltipContent />}
             />
-            <Legend />
-            <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name="Revenue" />
-            <Bar dataKey="expenses" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} name="Expenses" />
+            <Bar dataKey="revenue" fill="var(--color-revenue)" radius={[4, 4, 0, 0]} name="Revenue" />
+            <Bar dataKey="expenses" fill="var(--color-expenses)" radius={[4, 4, 0, 0]} name="Expenses" />
           </BarChart>
-        </ResponsiveContainer>
+        </ChartContainer>
       </CardContent>
     </Card>
   )
