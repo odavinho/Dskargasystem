@@ -84,7 +84,23 @@ export function CandidateAnalysis() {
         title: "CV Analisado",
         description: state.message,
       });
-      form.reset(state.data);
+      const dataWithDefaults = {
+        ...form.getValues(), // get current values to preserve undefined if needed
+        ...state.data,
+        name: state.data.name || "",
+        age: state.data.age || undefined,
+        qualifications: state.data.qualifications || "",
+        course: state.data.course || "",
+        address: state.data.address || "",
+        skills: state.data.skills || "",
+        certifications: state.data.certifications || "",
+        previousCompanies: state.data.previousCompanies || "",
+        areaOfSpecialization: state.data.areaOfSpecialization || "",
+        workExperience: state.data.workExperience || "",
+        phoneNumber: state.data.phoneNumber || "",
+        email: state.data.email || "",
+      };
+      form.reset(dataWithDefaults);
     } else if (!state.success && state.message) {
       toast({
         title: "Erro",
@@ -169,34 +185,34 @@ export function CandidateAnalysis() {
                             <FormItem><FormLabel>Nome</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name="email" render={({ field }) => (
-                            <FormItem><FormLabel>Email</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Email</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                         )} />
                          <FormField control={form.control} name="phoneNumber" render={({ field }) => (
-                            <FormItem><FormLabel>Número de Telefone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Número de Telefone</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                         )} />
                          <FormField control={form.control} name="age" render={({ field }) => (
-                            <FormItem><FormLabel>Idade</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Idade</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                         )} />
                     </div>
 
                     <FormField control={form.control} name="address" render={({ field }) => (
-                        <FormItem><FormLabel>Morada</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel>Morada</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                     )} />
                     
                     <FormField control={form.control} name="areaOfSpecialization" render={({ field }) => (
-                        <FormItem><FormLabel>Área de Especialização</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel>Área de Especialização</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                     )} />
 
                     <FormField control={form.control} name="skills" render={({ field }) => (
-                        <FormItem><FormLabel>Competências (separadas por vírgula)</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel>Competências (separadas por vírgula)</FormLabel><FormControl><Textarea {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                     )} />
 
                     <FormField control={form.control} name="workExperience" render={({ field }) => (
-                        <FormItem><FormLabel>Experiência Profissional</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel>Experiência Profissional</FormLabel><FormControl><Textarea {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                     )} />
 
                     <FormField control={form.control} name="qualifications" render={({ field }) => (
-                        <FormItem><FormLabel>Qualificações</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel>Qualificações</FormLabel><FormControl><Textarea {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                     )} />
                      <DialogFooter className="pt-4">
                         <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
