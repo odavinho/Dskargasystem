@@ -15,7 +15,7 @@ const AnalyzeCandidateCvInputSchema = z.object({
   cvDataUri: z
     .string()
     .describe(
-      'The candidate CV as a data URI that must include a MIME type and use Base64 encoding. Expected format: \'data:<mimetype>;base64,<encoded_data>\'.' 
+      'The candidate CV as a data URI that must include a MIME type and use Base64 encoding. Expected format: \'data:<mimetype>;base64,<encoded_data>\'.'
     ),
 });
 export type AnalyzeCandidateCvInput = z.infer<typeof AnalyzeCandidateCvInputSchema>;
@@ -46,8 +46,8 @@ const analyzeCandidateCvPrompt = ai.definePrompt({
   output: {schema: AnalyzeCandidateCvOutputSchema},
   prompt: `You are an expert HR assistant. Extract the following information from the CV provided. If certain information is not found, leave it blank.
 
-    Name: 
-    Age: 
+    Name:
+    Age:
     Qualifications:
     Course:
     Address:
