@@ -1,16 +1,17 @@
+
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Loader2, Upload } from "lucide-react";
 
 import { analyzeCvAction } from "@/lib/actions";
+import { addCandidate } from "@/lib/candidates";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -30,6 +31,7 @@ import {
     FormLabel,
     FormMessage,
   } from "@/components/ui/form";
+import { useFirestore } from "@/firebase";
 
 const candidateSchema = z.object({
     name: z.string().min(1, "O nome é obrigatório"),
@@ -46,15 +48,17 @@ const candidateSchema = z.object({
     email: z.string().email("Email inválido").optional(),
 });
 
-type CandidateFormValues = z.infer<typeof candidateSchema>;
+export type CandidateFormValues = z.infer<typeof candidateSchema>;
 
 const initialState = { success: false, message: "" };
 
 export function CandidateAnalysis() {
-  const [state, formAction] = useActionState(analyzeCvAction, initialState);
+  const [open, setOpen] = useState(false);
+  const [state, formAction, isAnalyzing] = useActionState(analyzeCvAction, initialState);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const firestore = useFirestore();
 
   const form = useForm<CandidateFormValues>({
     resolver: zodResolver(candidateSchema),
@@ -96,17 +100,28 @@ export function CandidateAnalysis() {
     }
   };
   
-  const onSubmit = (data: CandidateFormValues) => {
-    console.log("Saving candidate:", data);
-    toast({
-        title: "Candidato Guardado",
-        description: `${data.name} foi adicionado à base de dados.`,
-    });
-    // Here you would typically make an API call to save the data
+  const onSubmit = async (data: CandidateFormValues) => {
+    if (!firestore) return;
+    try {
+        await addCandidate(firestore, data);
+        toast({
+            title: "Candidato Guardado",
+            description: `${data.name} foi adicionado à base de dados.`,
+        });
+        form.reset();
+        setOpen(false);
+    } catch (error) {
+        console.error("Error saving candidate: ", error);
+        toast({
+            title: "Erro ao Guardar",
+            description: "Não foi possível guardar o candidato. Tente novamente.",
+            variant: "destructive"
+        });
+    }
   };
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button>Adicionar Candidato</Button>
       </DialogTrigger>
@@ -130,12 +145,21 @@ export function CandidateAnalysis() {
                         accept=".pdf,.doc,.docx"
                     />
                 </form>
-                <Upload className="h-12 w-12 text-gray-400" />
-                <h3 className="text-lg font-medium">Carregar CV</h3>
-                <p className="text-sm text-muted-foreground text-center">Arraste e solte ou clique para carregar</p>
-                <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
-                    Procurar Ficheiro
-                </Button>
+                 {isAnalyzing ? (
+                    <div className="flex flex-col items-center justify-center text-center space-y-2">
+                        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                        <p className="text-sm text-muted-foreground">A analisar o CV...</p>
+                    </div>
+                ) : (
+                    <>
+                        <Upload className="h-12 w-12 text-gray-400" />
+                        <h3 className="text-lg font-medium">Carregar CV</h3>
+                        <p className="text-sm text-muted-foreground text-center">Arraste e solte ou clique para carregar</p>
+                        <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+                            Procurar Ficheiro
+                        </Button>
+                    </>
+                )}
             </div>
             <div className="md:col-span-2">
             <Form {...form}>
@@ -164,7 +188,7 @@ export function CandidateAnalysis() {
                     )} />
 
                     <FormField control={form.control} name="skills" render={({ field }) => (
-                        <FormItem><FormLabel>Competências</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel>Competências (separadas por vírgula)</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
 
                     <FormField control={form.control} name="workExperience" render={({ field }) => (

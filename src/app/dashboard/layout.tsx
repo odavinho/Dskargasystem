@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -27,6 +28,7 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Logo } from '@/components/icons';
 import { ReactNode } from 'react';
+import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 const navItems = [
   { href: '/dashboard', icon: Home, label: 'Painel' },
@@ -43,50 +45,52 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <SidebarProvider>
-      <Sidebar>
-        <SidebarHeader>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" className="shrink-0">
-              <Logo className="size-5 text-primary" />
-            </Button>
-            <h1 className="text-lg font-semibold font-headline">Workforce Pro</h1>
-          </div>
-        </SidebarHeader>
-        <SidebarContent>
-          <SidebarMenu>
-            {navItems.map((item) => (
-              <SidebarMenuItem key={item.href}>
-                 <SidebarMenuButton
-                    asChild
-                    isActive={pathname === item.href}
-                    tooltip={item.label}
-                  >
-                    <Link href={item.href}>
-                      <item.icon />
-                      <span>{item.label}</span>
-                    </Link>
-                  </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarContent>
-        <SidebarFooter>
-          <div className="flex items-center gap-3 p-2 rounded-md bg-muted/50">
-            <Avatar className="h-9 w-9">
-              <AvatarImage src="https://picsum.photos/seed/1/100/100" alt="Admin User" />
-              <AvatarFallback>AD</AvatarFallback>
-            </Avatar>
-            <div className="flex flex-col">
-              <span className="text-sm font-medium">Administrador</span>
-              <span className="text-xs text-muted-foreground">admin@workforce.pro</span>
+    <FirebaseClientProvider>
+      <SidebarProvider>
+        <Sidebar>
+          <SidebarHeader>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="icon" className="shrink-0">
+                <Logo className="size-5 text-primary" />
+              </Button>
+              <h1 className="text-lg font-semibold font-headline">Workforce Pro</h1>
             </div>
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarMenu>
+              {navItems.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                   <SidebarMenuButton
+                      asChild
+                      isActive={pathname === item.href}
+                      tooltip={item.label}
+                    >
+                      <Link href={item.href}>
+                        <item.icon />
+                        <span>{item.label}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarContent>
+          <SidebarFooter>
+            <div className="flex items-center gap-3 p-2 rounded-md bg-muted/50">
+              <Avatar className="h-9 w-9">
+                <AvatarImage src="https://picsum.photos/seed/1/100/100" alt="Admin User" />
+                <AvatarFallback>AD</AvatarFallback>
+              </Avatar>
+              <div className="flex flex-col">
+                <span className="text-sm font-medium">Administrador</span>
+                <span className="text-xs text-muted-foreground">admin@workforce.pro</span>
+              </div>
+            </div>
+          </SidebarFooter>
+        </Sidebar>
+        <div className="p-4 sm:p-6 lg:p-8">
+              {children}
           </div>
-        </SidebarFooter>
-      </Sidebar>
-      <div className="p-4 sm:p-6 lg:p-8">
-            {children}
-        </div>
-    </SidebarProvider>
+      </SidebarProvider>
+    </FirebaseClientProvider>
   );
 }

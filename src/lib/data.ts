@@ -1,18 +1,4 @@
-export type Candidate = {
-  id: string;
-  name: string;
-  specialization: string;
-  skills: string[];
-  status: 'Novo' | 'Em entrevista' | 'Contratado' | 'Rejeitado';
-};
 
-export const candidates: Candidate[] = [
-  { id: 'CAN-001', name: 'Ana Silva', specialization: 'Frontend Developer', skills: ['React', 'TypeScript', 'CSS'], status: 'Em entrevista' },
-  { id: 'CAN-002', name: 'Bruno Costa', specialization: 'Backend Developer', skills: ['Node.js', 'Python', 'SQL'], status: 'Novo' },
-  { id: 'CAN-003', name: 'Carla Dias', specialization: 'UX/UI Designer', skills: ['Figma', 'Adobe XD', 'Prototyping'], status: 'Contratado' },
-  { id: 'CAN-004', name: 'Daniel Martins', specialization: 'Project Manager', skills: ['Agile', 'Scrum', 'Jira'], status: 'Rejeitado' },
-  { id: 'CAN-005', name: 'Elsa Ferreira', specialization: 'Data Scientist', skills: ['Python', 'R', 'Machine Learning'], status: 'Novo' },
-];
 
 export type Worker = {
   id: string;

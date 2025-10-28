@@ -22,15 +22,16 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { MoreHorizontal, Search, List, LayoutGrid, User } from "lucide-react";
+import { MoreHorizontal, Search, List, LayoutGrid, User, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useCandidates } from "@/hooks/use-candidates";
 
-import { candidates } from "@/lib/data";
 
 export default function CandidatesPage() {
   const [view, setView] = useState<'list' | 'grid'>('list');
+  const { candidates, loading } = useCandidates();
 
   return (
     <>
@@ -64,7 +65,11 @@ export default function CandidatesPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {view === 'list' ? (
+          {loading ? (
+             <div className="flex justify-center items-center h-64">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+             </div>
+          ) : view === 'list' ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -79,7 +84,7 @@ export default function CandidatesPage() {
                 {candidates.map((candidate) => (
                   <TableRow key={candidate.id}>
                     <TableCell className="font-medium">{candidate.name}</TableCell>
-                    <TableCell>{candidate.specialization}</TableCell>
+                    <TableCell>{candidate.areaOfSpecialization}</TableCell>
                     <TableCell>
                       <Badge variant={
                         candidate.status === 'Contratado' ? 'default' : 
@@ -91,8 +96,8 @@ export default function CandidatesPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        {candidate.skills.map((skill) => (
-                          <Badge key={skill} variant="secondary" className="font-normal">{skill}</Badge>
+                        {candidate.skills?.split(',').map((skill) => (
+                          <Badge key={skill} variant="secondary" className="font-normal">{skill.trim()}</Badge>
                         ))}
                       </div>
                     </TableCell>
@@ -125,7 +130,7 @@ export default function CandidatesPage() {
                       <AvatarFallback>{candidate.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <CardTitle className="text-lg font-headline">{candidate.name}</CardTitle>
-                    <CardDescription>{candidate.specialization}</CardDescription>
+                    <CardDescription>{candidate.areaOfSpecialization}</CardDescription>
                   </CardHeader>
                   <CardContent className="flex-grow space-y-2">
                     <Badge variant={
@@ -136,8 +141,8 @@ export default function CandidatesPage() {
                         {candidate.status}
                     </Badge>
                      <div className="flex flex-wrap gap-1 justify-center pt-2">
-                      {candidate.skills.map((skill) => (
-                        <Badge key={skill} variant="secondary" className="font-normal">{skill}</Badge>
+                      {candidate.skills?.split(',').map((skill) => (
+                        <Badge key={skill} variant="secondary" className="font-normal">{skill.trim()}</Badge>
                       ))}
                     </div>
                   </CardContent>
