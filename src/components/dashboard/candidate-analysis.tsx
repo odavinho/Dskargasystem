@@ -8,7 +8,7 @@ import { z } from "zod";
 import { Loader2, Upload } from "lucide-react";
 
 import { analyzeCvAction } from "@/lib/actions";
-import { addCandidate } from "@/lib/candidates";
+import { addCandidate } from "@/firebase/firestore/candidates";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
