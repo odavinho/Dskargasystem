@@ -82,9 +82,9 @@ export default function WorkersPage() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <Link href={`/dashboard/workers/${worker.id}`} passHref>
-                        <DropdownMenuItem>View Details</DropdownMenuItem>
-                      </Link>
+                      <DropdownMenuItem asChild>
+                        <Link href={`/dashboard/workers/${worker.id}`}>View Details</Link>
+                      </DropdownMenuItem>
                       <DropdownMenuItem>Edit</DropdownMenuItem>
                       <DropdownMenuItem>Generate Payslip</DropdownMenuItem>
                       <DropdownMenuItem className="text-destructive">Terminate Contract</DropdownMenuItem>
