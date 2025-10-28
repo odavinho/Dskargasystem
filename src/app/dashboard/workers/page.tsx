@@ -1,3 +1,7 @@
+
+'use client';
+
+import { useState } from "react";
 import Link from "next/link";
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
@@ -14,16 +18,20 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { MoreHorizontal, Search, UserPlus } from "lucide-react";
+import { MoreHorizontal, Search, UserPlus, List, LayoutGrid } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 import { workers } from "@/lib/data";
 
 export default function WorkersPage() {
+  const [view, setView] = useState<'list' | 'grid'>('list');
+
   return (
     <>
       <DashboardHeader title="Trabalhadores">
@@ -34,6 +42,16 @@ export default function WorkersPage() {
             placeholder="Procurar trabalhadores..."
             className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
           />
+        </div>
+        <div className="flex items-center gap-2">
+            <Button variant={view === 'list' ? 'secondary' : 'ghost'} size="icon" onClick={() => setView('list')}>
+                <List className="h-4 w-4" />
+                <span className="sr-only">Lista</span>_
+            </Button>
+            <Button variant={view === 'grid' ? 'secondary' : 'ghost'} size="icon" onClick={() => setView('grid')}>
+                <LayoutGrid className="h-4 w-4" />
+                <span className="sr-only">Grelha</span>
+            </Button>
         </div>
         <Button>
           <UserPlus className="mr-2 h-4 w-4" />
@@ -49,52 +67,83 @@ export default function WorkersPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nome</TableHead>
-                <TableHead>Departamento</TableHead>
-                <TableHead>Função</TableHead>
-                <TableHead>Estado do Contrato</TableHead>
-                <TableHead>Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {workers.map((worker) => (
-                <TableRow key={worker.id}>
-                  <TableCell className="font-medium">{worker.name}</TableCell>
-                  <TableCell>{worker.department}</TableCell>
-                  <TableCell>{worker.role}</TableCell>
-                  <TableCell>
-                    <Badge variant={
-                      worker.contractStatus === 'Ativo' ? 'default' :
-                      worker.contractStatus === 'Suspenso' ? 'destructive' : 'secondary'
-                    }>
-                      {worker.contractStatus}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" className="h-8 w-8 p-0">
-                        <span className="sr-only">Abrir menu</span>
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem asChild>
-                        <Link href={`/dashboard/workers/${worker.id}`}>Ver Detalhes</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>Editar</DropdownMenuItem>
-                      <DropdownMenuItem>Gerar Folha de Salário</DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive">Rescindir Contrato</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                  </TableCell>
+          {view === 'list' ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nome</TableHead>
+                  <TableHead>Departamento</TableHead>
+                  <TableHead>Função</TableHead>
+                  <TableHead>Estado do Contrato</TableHead>
+                  <TableHead>Ações</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {workers.map((worker) => (
+                  <TableRow key={worker.id}>
+                    <TableCell className="font-medium">{worker.name}</TableCell>
+                    <TableCell>{worker.department}</TableCell>
+                    <TableCell>{worker.role}</TableCell>
+                    <TableCell>
+                      <Badge variant={
+                        worker.contractStatus === 'Ativo' ? 'default' :
+                        worker.contractStatus === 'Suspenso' ? 'destructive' : 'secondary'
+                      }>
+                        {worker.contractStatus}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <span className="sr-only">Abrir menu</span>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem asChild>
+                          <Link href={`/dashboard/workers/${worker.id}`}>Ver Detalhes</Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem>Editar</DropdownMenuItem>
+                        <DropdownMenuItem>Gerar Folha de Salário</DropdownMenuItem>
+                        <DropdownMenuItem className="text-destructive">Rescindir Contrato</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                {workers.map((worker) => (
+                  <Card key={worker.id} className="flex flex-col">
+                    <CardHeader className="flex flex-col items-center text-center">
+                      <Avatar className="w-16 h-16 mb-4">
+                        <AvatarImage src={`https://picsum.photos/seed/${worker.id}/100/100`} />
+                        <AvatarFallback>{worker.name.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <CardTitle className="text-lg font-headline">{worker.name}</CardTitle>
+                      <CardDescription>{worker.role}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex-grow space-y-2 text-center">
+                        <p className="text-sm text-muted-foreground">{worker.department}</p>
+                        <Badge variant={
+                            worker.contractStatus === 'Ativo' ? 'default' :
+                            worker.contractStatus === 'Suspenso' ? 'destructive' : 'secondary'
+                        }>
+                            {worker.contractStatus}
+                        </Badge>
+                    </CardContent>
+                    <CardFooter>
+                        <Button asChild variant="outline" className="w-full">
+                           <Link href={`/dashboard/workers/${worker.id}`}>Ver Perfil</Link>
+                        </Button>
+                    </CardFooter>
+                  </Card>
+                ))}
+            </div>
+          )}
         </CardContent>
       </Card>
     </>
