@@ -26,12 +26,12 @@ import { candidates } from "@/lib/data";
 export default function CandidatesPage() {
   return (
     <>
-      <DashboardHeader title="Candidates">
+      <DashboardHeader title="Candidatos">
         <div className="relative ml-auto flex-1 md:grow-0">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="Search candidates..."
+            placeholder="Procurar candidatos..."
             className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
           />
         </div>
@@ -40,20 +40,20 @@ export default function CandidatesPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-headline">Candidate Database</CardTitle>
+          <CardTitle className="font-headline">Base de Dados de Candidatos</CardTitle>
           <CardDescription>
-            Browse, search, and manage all potential candidates.
+            Navegue, pesquise e gira todos os potenciais candidatos.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Specialization</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Skills</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead>Nome</TableHead>
+                <TableHead>Especialização</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead>Competências</TableHead>
+                <TableHead>Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -63,9 +63,9 @@ export default function CandidatesPage() {
                   <TableCell>{candidate.specialization}</TableCell>
                   <TableCell>
                     <Badge variant={
-                      candidate.status === 'Hired' ? 'default' : 
-                      candidate.status === 'Interviewing' ? 'secondary' : 
-                      candidate.status === 'Rejected' ? 'destructive' : 'outline'
+                      candidate.status === 'Contratado' ? 'default' : 
+                      candidate.status === 'Em entrevista' ? 'secondary' : 
+                      candidate.status === 'Rejeitado' ? 'destructive' : 'outline'
                     }>
                       {candidate.status}
                     </Badge>
@@ -81,14 +81,14 @@ export default function CandidatesPage() {
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" className="h-8 w-8 p-0">
-                        <span className="sr-only">Open menu</span>
+                        <span className="sr-only">Abrir menu</span>
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem>View Details</DropdownMenuItem>
-                      <DropdownMenuItem>Edit</DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                      <DropdownMenuItem>Ver Detalhes</DropdownMenuItem>
+                      <DropdownMenuItem>Editar</DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive">Apagar</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                   </TableCell>

@@ -33,7 +33,7 @@ import {
   } from "@/components/ui/form";
 
 const candidateSchema = z.object({
-    name: z.string().min(1, "Name is required"),
+    name: z.string().min(1, "O nome é obrigatório"),
     age: z.coerce.number().optional(),
     qualifications: z.string().optional(),
     course: z.string().optional(),
@@ -44,7 +44,7 @@ const candidateSchema = z.object({
     areaOfSpecialization: z.string().optional(),
     workExperience: z.string().optional(),
     phoneNumber: z.string().optional(),
-    email: z.string().email().optional(),
+    email: z.string().email("Email inválido").optional(),
 });
 
 type CandidateFormValues = z.infer<typeof candidateSchema>;
@@ -78,13 +78,13 @@ export function CandidateAnalysis() {
   useEffect(() => {
     if (state.success && state.data) {
       toast({
-        title: "CV Analyzed",
+        title: "CV Analisado",
         description: state.message,
       });
       form.reset(state.data);
     } else if (!state.success && state.message) {
       toast({
-        title: "Error",
+        title: "Erro",
         description: state.message,
         variant: "destructive",
       });
@@ -100,8 +100,8 @@ export function CandidateAnalysis() {
   const onSubmit = (data: CandidateFormValues) => {
     console.log("Saving candidate:", data);
     toast({
-        title: "Candidate Saved",
-        description: `${data.name} has been added to the database.`,
+        title: "Candidato Guardado",
+        description: `${data.name} foi adicionado à base de dados.`,
     });
     // Here you would typically make an API call to save the data
   };
@@ -109,13 +109,13 @@ export function CandidateAnalysis() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button>Add Candidate</Button>
+        <Button>Adicionar Candidato</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle className="font-headline">Add New Candidate</DialogTitle>
+          <DialogTitle className="font-headline">Adicionar Novo Candidato</DialogTitle>
           <DialogDescription>
-            Upload a CV to automatically fill in the details, or enter them manually.
+            Carregue um CV para preencher automaticamente os detalhes, ou insira-os manualmente.
           </DialogDescription>
         </DialogHeader>
         
@@ -132,10 +132,10 @@ export function CandidateAnalysis() {
                     />
                 </form>
                 <Upload className="h-12 w-12 text-gray-400" />
-                <h3 className="text-lg font-medium">Upload CV</h3>
-                <p className="text-sm text-muted-foreground text-center">Drag & drop or click to upload</p>
+                <h3 className="text-lg font-medium">Carregar CV</h3>
+                <p className="text-sm text-muted-foreground text-center">Arraste e solte ou clique para carregar</p>
                 <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
-                    Browse File
+                    Procurar Ficheiro
                 </Button>
             </div>
             <div className="md:col-span-2">
@@ -143,43 +143,43 @@ export function CandidateAnalysis() {
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <FormField control={form.control} name="name" render={({ field }) => (
-                            <FormItem><FormLabel>Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Nome</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name="email" render={({ field }) => (
                             <FormItem><FormLabel>Email</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                          <FormField control={form.control} name="phoneNumber" render={({ field }) => (
-                            <FormItem><FormLabel>Phone Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Número de Telefone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                          <FormField control={form.control} name="age" render={({ field }) => (
-                            <FormItem><FormLabel>Age</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Idade</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                     </div>
 
                     <FormField control={form.control} name="address" render={({ field }) => (
-                        <FormItem><FormLabel>Address</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel>Morada</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                     
                     <FormField control={form.control} name="areaOfSpecialization" render={({ field }) => (
-                        <FormItem><FormLabel>Area of Specialization</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel>Área de Especialização</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
 
                     <FormField control={form.control} name="skills" render={({ field }) => (
-                        <FormItem><FormLabel>Skills</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel>Competências</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
 
                     <FormField control={form.control} name="workExperience" render={({ field }) => (
-                        <FormItem><FormLabel>Work Experience</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel>Experiência Profissional</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
 
                     <FormField control={form.control} name="qualifications" render={({ field }) => (
-                        <FormItem><FormLabel>Qualifications</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel>Qualificações</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                      <DialogFooter className="pt-4">
-                        <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
+                        <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
                         <Button type="submit" disabled={form.formState.isSubmitting}>
                             {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Save Candidate
+                            Guardar Candidato
                         </Button>
                     </DialogFooter>
                 </form>

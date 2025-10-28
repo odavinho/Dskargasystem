@@ -27,19 +27,19 @@ import { Upload, FileText, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { workers } from "@/lib/data";
 
-const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const weekDays = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
 export default function AttendancePage() {
   return (
     <>
-      <DashboardHeader title="Attendance">
+      <DashboardHeader title="Assiduidade">
         <Button variant="outline">
           <Upload className="mr-2 h-4 w-4" />
-          Upload Signed Sheet
+          Carregar Folha Assinada
         </Button>
         <Button>
           <FileText className="mr-2 h-4 w-4" />
-          Generate Guide
+          Gerar Guia
         </Button>
       </DashboardHeader>
 
@@ -47,25 +47,25 @@ export default function AttendancePage() {
         <CardHeader>
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
-                <CardTitle className="font-headline">Daily Attendance Log</CardTitle>
+                <CardTitle className="font-headline">Registo de Assiduidade Diária</CardTitle>
                 <CardDescription>
-                    Select the department and log daily attendance for workers.
+                    Selecione o departamento e registe a assiduidade diária dos trabalhadores.
                 </CardDescription>
               </div>
               <div className="flex items-center gap-4">
-                <Select defaultValue="logistics">
+                <Select defaultValue="logistica">
                     <SelectTrigger className="w-full md:w-[180px]">
-                        <SelectValue placeholder="Select Department" />
+                        <SelectValue placeholder="Selecionar Departamento" />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="logistics">Logistics</SelectItem>
-                        <SelectItem value="administration">Administration</SelectItem>
-                        <SelectItem value="warehouse">Warehouse</SelectItem>
+                        <SelectItem value="logistica">Logística</SelectItem>
+                        <SelectItem value="administracao">Administração</SelectItem>
+                        <SelectItem value="armazem">Armazém</SelectItem>
                     </SelectContent>
                 </Select>
                 <div className="flex items-center gap-2">
                     <Button variant="outline" size="icon"><ChevronLeft className="h-4 w-4" /></Button>
-                    <span className="font-medium text-sm">This Week</span>
+                    <span className="font-medium text-sm">Esta Semana</span>
                     <Button variant="outline" size="icon"><ChevronRight className="h-4 w-4" /></Button>
                 </div>
               </div>
@@ -76,13 +76,13 @@ export default function AttendancePage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[200px]">Worker</TableHead>
+                  <TableHead className="w-[200px]">Trabalhador</TableHead>
                   {weekDays.map(day => <TableHead key={day} className="text-center">{day}</TableHead>)}
-                  <TableHead className="text-right">Total Days</TableHead>
+                  <TableHead className="text-right">Total de Dias</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {workers.filter(w => w.department === "Logistics").map((worker) => (
+                {workers.filter(w => w.department === "Logística").map((worker) => (
                   <TableRow key={worker.id}>
                     <TableCell className="font-medium">{worker.name}</TableCell>
                     {weekDays.map(day => (

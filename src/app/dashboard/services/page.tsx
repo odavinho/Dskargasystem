@@ -26,37 +26,37 @@ import { format } from "date-fns";
 export default function ServicesPage() {
   return (
     <>
-      <DashboardHeader title="Services">
+      <DashboardHeader title="Serviços">
         <div className="relative ml-auto flex-1 md:grow-0">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="Search services..."
+            placeholder="Procurar serviços..."
             className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
           />
         </div>
         <Button>
           <PlusCircle className="mr-2 h-4 w-4" />
-          New Service
+          Novo Serviço
         </Button>
       </DashboardHeader>
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-headline">Service Management</CardTitle>
+          <CardTitle className="font-headline">Gestão de Serviços</CardTitle>
           <CardDescription>
-            Track fixed and event-based services for all clients.
+            Acompanhe os serviços fixos e baseados em eventos para todos os clientes.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Client</TableHead>
-                <TableHead>Service Type</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Start Date</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead>Cliente</TableHead>
+                <TableHead>Tipo de Serviço</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead>Data de Início</TableHead>
+                <TableHead>Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -66,8 +66,8 @@ export default function ServicesPage() {
                   <TableCell>{service.type}</TableCell>
                   <TableCell>
                     <Badge variant={
-                      service.status === 'Active' ? 'default' :
-                      service.status === 'Suspended' ? 'destructive' : 'secondary'
+                      service.status === 'Ativo' ? 'default' :
+                      service.status === 'Suspenso' ? 'destructive' : 'secondary'
                     }>
                       {service.status}
                     </Badge>
@@ -79,14 +79,14 @@ export default function ServicesPage() {
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" className="h-8 w-8 p-0">
-                        <span className="sr-only">Open menu</span>
+                        <span className="sr-only">Abrir menu</span>
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem>View Details</DropdownMenuItem>
-                      <DropdownMenuItem>Edit</DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                      <DropdownMenuItem>Ver Detalhes</DropdownMenuItem>
+                      <DropdownMenuItem>Editar</DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive">Apagar</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                   </TableCell>

@@ -20,7 +20,7 @@ export function DashboardHeader({ title, children }: DashboardHeaderProps) {
         {children}
         <Button variant="ghost" size="icon">
           <Bell className="h-5 w-5" />
-          <span className="sr-only">Notifications</span>
+          <span className="sr-only">Notificações</span>
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -34,7 +34,7 @@ export function DashboardHeader({ title, children }: DashboardHeaderProps) {
           <DropdownMenuContent className="w-56" align="end" forceMount>
             <DropdownMenuLabel className="font-normal">
               <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium leading-none">Admin User</p>
+                <p className="text-sm font-medium leading-none">Administrador</p>
                 <p className="text-xs leading-none text-muted-foreground">
                   admin@workforce.pro
                 </p>
@@ -43,15 +43,15 @@ export function DashboardHeader({ title, children }: DashboardHeaderProps) {
             <DropdownMenuSeparator />
             <DropdownMenuItem>
               <User className="mr-2 h-4 w-4" />
-              <span>Profile</span>
+              <span>Perfil</span>
             </DropdownMenuItem>
             <DropdownMenuItem>
               <Settings className="mr-2 h-4 w-4" />
-              <span>Settings</span>
+              <span>Configurações</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem>
-              <span>Log out</span>
+              <span>Sair</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

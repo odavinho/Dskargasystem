@@ -13,8 +13,8 @@ export function RecentActivities() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-headline">Recent Activities</CardTitle>
-        <CardDescription>An overview of recent actions in the system.</CardDescription>
+        <CardTitle className="font-headline">Atividades Recentes</CardTitle>
+        <CardDescription>Uma visão geral das ações recentes no sistema.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-6">

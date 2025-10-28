@@ -22,24 +22,21 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarFooter,
-  SidebarTrigger,
-  SidebarInset,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Logo } from '@/components/icons';
-import { cn } from '@/lib/utils';
 import { ReactNode } from 'react';
 
 const navItems = [
-  { href: '/dashboard', icon: Home, label: 'Dashboard' },
-  { href: '/dashboard/candidates', icon: Users, label: 'Candidates' },
-  { href: '/dashboard/workers', icon: User, label: 'Workers' },
-  { href: '/dashboard/services', icon: Briefcase, label: 'Services' },
-  { href: '/dashboard/attendance', icon: CalendarCheck, label: 'Attendance' },
-  { href: '/dashboard/billing', icon: FileText, label: 'Billing' },
-  { href: '/dashboard/reports', icon: BarChart, label: 'Reports' },
-  { href: '/dashboard/settings', icon: Settings, label: 'Settings' },
+  { href: '/dashboard', icon: Home, label: 'Painel' },
+  { href: '/dashboard/candidates', icon: Users, label: 'Candidatos' },
+  { href: '/dashboard/workers', icon: User, label: 'Trabalhadores' },
+  { href: '/dashboard/services', icon: Briefcase, label: 'Serviços' },
+  { href: '/dashboard/attendance', icon: CalendarCheck, label: 'Assiduidade' },
+  { href: '/dashboard/billing', icon: FileText, label: 'Faturação' },
+  { href: '/dashboard/reports', icon: BarChart, label: 'Relatórios' },
+  { href: '/dashboard/settings', icon: Settings, label: 'Configurações' },
 ];
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -60,16 +57,16 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <SidebarMenu>
             {navItems.map((item) => (
               <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={pathname === item.href}
-                  tooltip={item.label}
-                >
-                  <Link href={item.href}>
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </Link>
-                </SidebarMenuButton>
+                 <SidebarMenuButton
+                    asChild
+                    isActive={pathname === item.href}
+                    tooltip={item.label}
+                  >
+                    <Link href={item.href}>
+                      <item.icon />
+                      <span>{item.label}</span>
+                    </Link>
+                  </SidebarMenuButton>
               </SidebarMenuItem>
             ))}
           </SidebarMenu>
@@ -81,17 +78,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               <AvatarFallback>AD</AvatarFallback>
             </Avatar>
             <div className="flex flex-col">
-              <span className="text-sm font-medium">Admin User</span>
+              <span className="text-sm font-medium">Administrador</span>
               <span className="text-xs text-muted-foreground">admin@workforce.pro</span>
             </div>
           </div>
         </SidebarFooter>
       </Sidebar>
-      <SidebarInset>
-        <div className="p-4 sm:p-6 lg:p-8">
+      <div className="p-4 sm:p-6 lg:p-8">
             {children}
         </div>
-      </SidebarInset>
     </SidebarProvider>
   );
 }

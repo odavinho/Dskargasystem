@@ -11,75 +11,27 @@ import {
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from "@/components/ui/chart";
 
 const data = [
-  {
-    month: "Jan",
-    revenue: Math.floor(Math.random() * 5000) + 1000,
-    expenses: Math.floor(Math.random() * 3000) + 500,
-  },
-  {
-    month: "Feb",
-    revenue: Math.floor(Math.random() * 5000) + 1000,
-    expenses: Math.floor(Math.random() * 3000) + 500,
-  },
-  {
-    month: "Mar",
-    revenue: Math.floor(Math.random() * 5000) + 1000,
-    expenses: Math.floor(Math.random() * 3000) + 500,
-  },
-  {
-    month: "Apr",
-    revenue: Math.floor(Math.random() * 5000) + 1000,
-    expenses: Math.floor(Math.random() * 3000) + 500,
-  },
-  {
-    month: "May",
-    revenue: Math.floor(Math.random() * 5000) + 1000,
-    expenses: Math.floor(Math.random() * 3000) + 500,
-  },
-  {
-    month: "Jun",
-    revenue: Math.floor(Math.random() * 5000) + 1000,
-    expenses: Math.floor(Math.random() * 3000) + 500,
-  },
-  {
-    month: "Jul",
-    revenue: Math.floor(Math.random() * 5000) + 1000,
-    expenses: Math.floor(Math.random() * 3000) + 500,
-  },
-  {
-    month: "Aug",
-    revenue: Math.floor(Math.random() * 5000) + 1000,
-    expenses: Math.floor(Math.random() * 3000) + 500,
-  },
-  {
-    month: "Sep",
-    revenue: Math.floor(Math.random() * 5000) + 1000,
-    expenses: Math.floor(Math.random() * 3000) + 500,
-  },
-  {
-    month: "Oct",
-    revenue: Math.floor(Math.random() * 5000) + 1000,
-    expenses: Math.floor(Math.random() * 3000) + 500,
-  },
-  {
-    month: "Nov",
-    revenue: Math.floor(Math.random() * 5000) + 1000,
-    expenses: Math.floor(Math.random() * 3000) + 500,
-  },
-  {
-    month: "Dec",
-    revenue: Math.floor(Math.random() * 5000) + 1000,
-    expenses: Math.floor(Math.random() * 3000) + 500,
-  },
+  { month: "Jan", revenue: 1860, expenses: 800 },
+  { month: "Fev", revenue: 3050, expenses: 2000 },
+  { month: "Mar", revenue: 2370, expenses: 1200 },
+  { month: "Abr", revenue: 730, expenses: 1900 },
+  { month: "Mai", revenue: 2090, expenses: 1300 },
+  { month: "Jun", revenue: 2140, expenses: 1400 },
+  { month: "Jul", revenue: 2500, expenses: 1500 },
+  { month: "Ago", revenue: 3200, expenses: 1800 },
+  { month: "Set", revenue: 2800, expenses: 1600 },
+  { month: "Out", revenue: 3500, expenses: 2000 },
+  { month: "Nov", revenue: 2900, expenses: 1700 },
+  { month: "Dez", revenue: 4200, expenses: 2200 },
 ]
 
 const chartConfig = {
   revenue: {
-    label: "Revenue",
+    label: "Receita",
     color: "hsl(var(--primary))",
   },
   expenses: {
-    label: "Expenses",
+    label: "Despesas",
     color: "hsl(var(--accent))",
   },
 } satisfies ChartConfig
@@ -88,7 +40,7 @@ export function OverviewChart() {
   return (
     <Card className="col-span-1 lg:col-span-2">
       <CardHeader>
-        <CardTitle className="font-headline">Financial Overview</CardTitle>
+        <CardTitle className="font-headline">Visão Geral Financeira</CardTitle>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
