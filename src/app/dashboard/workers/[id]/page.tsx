@@ -1,3 +1,6 @@
+
+'use client';
+
 import { workers } from "@/lib/data";
 import { notFound } from "next/navigation";
 import { DashboardHeader } from "@/components/dashboard/header";
@@ -12,7 +15,18 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { FilePlus, FileText, Gavel, Hand, User, Edit } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FilePlus, FileText, Gavel, Hand, User, Edit, Upload } from "lucide-react";
 
 export default function WorkerDetailPage({ params }: { params: { id: string } }) {
   const worker = workers.find((w) => w.id === params.id);
@@ -22,7 +36,7 @@ export default function WorkerDetailPage({ params }: { params: { id: string } })
   }
   
   const inss = worker.salary * 0.03;
-  const irt = (worker.salary - inss) * 0.10;
+  const irt = (worker.salary - inss) * 0.10; // Simple calc, might need complex rules
   const netSalary = worker.salary - inss - irt;
 
   return (
@@ -31,74 +45,171 @@ export default function WorkerDetailPage({ params }: { params: { id: string } })
         <Button variant="outline"><Edit className="mr-2 h-4 w-4" /> Editar Perfil</Button>
       </DashboardHeader>
 
-      <div className="grid gap-8 lg:grid-cols-3">
-        <div className="lg:col-span-1 space-y-8">
-            <Card>
-                <CardHeader className="items-center">
-                    <Avatar className="h-24 w-24 mb-4">
-                        <AvatarImage src={`https://picsum.photos/seed/${worker.id}/200/200`} />
-                        <AvatarFallback>{worker.name.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <CardTitle className="font-headline text-2xl">{worker.name}</CardTitle>
-                    <CardDescription>{worker.role}</CardDescription>
-                    <Badge variant={worker.contractStatus === 'Ativo' ? 'default' : 'secondary'}>{worker.contractStatus}</Badge>
-                </CardHeader>
-                <CardContent className="text-sm">
-                    <div className="flex justify-between py-2 border-b">
-                        <span className="text-muted-foreground">Departamento</span>
-                        <span className="font-medium">{worker.department}</span>
-                    </div>
-                    <div className="flex justify-between py-2 border-b">
-                        <span className="text-muted-foreground">Email</span>
-                        <span className="font-medium">n/a</span>
-                    </div>
-                    <div className="flex justify-between py-2">
-                        <span className="text-muted-foreground">Telefone</span>
-                        <span className="font-medium">n/a</span>
-                    </div>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader><CardTitle className="font-headline text-lg">Ações de RH</CardTitle></CardHeader>
-                <CardContent className="space-y-2">
-                    <Button variant="outline" className="w-full justify-start gap-2"><FileText className="h-4 w-4"/> Gerar Contrato</Button>
-                    <Button variant="outline" className="w-full justify-start gap-2"><Hand className="h-4 w-4"/> Gerar Passe de Trabalho</Button>
-                    <Button variant="outline" className="w-full justify-start gap-2"><User className="h-4 w-4"/> Gerar Ficha do Trabalhador</Button>
-                    <Button variant="outline" className="w-full justify-start gap-2"><Gavel className="h-4 w-4"/> Processo Disciplinar</Button>
-                </CardContent>
-            </Card>
-        </div>
-        <div className="lg:col-span-2 space-y-8">
-            <Card>
-                <CardHeader><CardTitle className="font-headline text-lg">Detalhes do Contrato</CardTitle></CardHeader>
-                <CardContent className="grid md:grid-cols-2 gap-4 text-sm">
-                    <div><p className="text-muted-foreground">Data de Início</p><p className="font-medium">2023-01-15</p></div>
-                    <div><p className="text-muted-foreground">Data de Fim</p><p className="font-medium">N/A</p></div>
-                    <div><p className="text-muted-foreground">Tipo de Contrato</p><p className="font-medium">Permanente</p></div>
-                    <div><p className="text-muted-foreground">ID do Trabalhador</p><p className="font-medium">{worker.id}</p></div>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader>
-                    <CardTitle className="font-headline text-lg">Salário e Deduções</CardTitle>
-                    <CardDescription>Com base num salário bruto de Kz {worker.salary.toLocaleString()}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="space-y-4 text-sm">
-                        <div className="flex justify-between items-center"><p>Salário Bruto</p><p className="font-medium">Kz {worker.salary.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</p></div>
-                        <div className="flex justify-between items-center"><p>INSS (3%)</p><p className="font-medium text-red-600">- Kz {inss.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</p></div>
-                        <div className="flex justify-between items-center"><p>IRT (10%)</p><p className="font-medium text-red-600">- Kz {irt.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</p></div>
-                        <Separator className="my-2" />
-                        <div className="flex justify-between items-center text-base">
-                            <p className="font-semibold">Salário Líquido</p>
-                            <p className="font-bold text-primary">Kz {netSalary.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</p>
+      <Tabs defaultValue="overview">
+        <div className="grid gap-8 lg:grid-cols-4">
+          <div className="lg:col-span-1 space-y-6">
+              <Card>
+                  <CardHeader className="items-center text-center">
+                      <Avatar className="h-24 w-24 mb-4">
+                          <AvatarImage src={`https://picsum.photos/seed/${worker.id}/200/200`} />
+                          <AvatarFallback>{worker.name.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <CardTitle className="font-headline text-2xl">{worker.name}</CardTitle>
+                      <CardDescription>{worker.role}</CardDescription>
+                      <Badge variant={worker.contractStatus === 'Ativo' ? 'default' : 'secondary'}>{worker.contractStatus}</Badge>
+                  </CardHeader>
+                  <CardContent>
+                       <TabsList className="grid w-full grid-cols-1 h-auto">
+                        <TabsTrigger value="overview">Visão Geral</TabsTrigger>
+                        <TabsTrigger value="disciplinary">Processos Disciplinares</TabsTrigger>
+                        <TabsTrigger value="documents">Documentação</TabsTrigger>
+                      </TabsList>
+                  </CardContent>
+              </Card>
+              <Card>
+                  <CardHeader><CardTitle className="font-headline text-lg">Ações de RH</CardTitle></CardHeader>
+                  <CardContent className="space-y-2">
+                      <Button variant="outline" className="w-full justify-start gap-2"><FileText className="h-4 w-4"/> Gerar Contrato</Button>
+                      <Button variant="outline" className="w-full justify-start gap-2"><Hand className="h-4 w-4"/> Gerar Passe de Trabalho</Button>
+                      <Button variant="outline" className="w-full justify-start gap-2"><User className="h-4 w-4"/> Gerar Ficha do Trabalhador</Button>
+                  </CardContent>
+              </Card>
+          </div>
+          <div className="lg:col-span-3">
+              <TabsContent value="overview" className="space-y-8 mt-0">
+                  <Card>
+                      <CardHeader><CardTitle className="font-headline text-lg">Informações Pessoais</CardTitle></CardHeader>
+                      <CardContent className="grid md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
+                          <div><p className="text-muted-foreground">Nacionalidade</p><p className="font-medium">Angolana</p></div>
+                          <div><p className="text-muted-foreground">Estado Civil</p><p className="font-medium">N/A</p></div>
+                          <div><p className="text-muted-foreground">Data de Nascimento</p><p className="font-medium">N/A</p></div>
+                          <div><p className="text-muted-foreground">Gênero</p><p className="font-medium">Masculino</p></div>
+                          <div className="md:col-span-2"><p className="text-muted-foreground">Residência</p><p className="font-medium">Luanda-Viana/ Estalagem</p></div>
+                          <div><p className="text-muted-foreground">NIF</p><p className="font-medium">N/A</p></div>
+                          <div><p className="text-muted-foreground">Nº Seg. Social</p><p className="font-medium">N/A</p></div>
+                          <div><p className="text-muted-foreground">Nº B.I.</p><p className="font-medium">006158685LA044</p></div>
+                          <div className="md:col-span-2"><p className="text-muted-foreground">Email</p><p className="font-medium">emanuelcosta63@gmail.com</p></div>
+                          <div><p className="text-muted-foreground">Contacto</p><p className="font-medium">N/A</p></div>
+                      </CardContent>
+                  </Card>
+                  <Card>
+                      <CardHeader><CardTitle className="font-headline text-lg">Informações Profissionais</CardTitle></CardHeader>
+                      <CardContent className="grid md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
+                          <div><p className="text-muted-foreground">Local de Alocação/Cliente</p><p className="font-medium">CUCA</p></div>
+                          <div><p className="text-muted-foreground">Departamento</p><p className="font-medium">{worker.department}</p></div>
+                          <div><p className="text-muted-foreground">Estado</p><p className="font-medium">{worker.contractStatus}</p></div>
+                          <div><p className="text-muted-foreground">Data de Admissão</p><p className="font-medium">N/A</p></div>
+                          <div><p className="text-muted-foreground">Tipo de Contrato</p><p className="font-medium">N/A</p></div>
+                           <div><p className="text-muted-foreground">ID do Trabalhador</p><p className="font-medium">{worker.id}</p></div>
+                      </CardContent>
+                  </Card>
+                  <Card>
+                      <CardHeader><CardTitle className="font-headline text-lg">Salários e Encargos</CardTitle></CardHeader>
+                      <CardContent>
+                          <div className="grid md:grid-cols-2 gap-x-8">
+                            <div className="space-y-4 text-sm">
+                                <div className="flex justify-between items-center"><p>Salário Base</p><p className="font-medium">Kz {worker.salary.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</p></div>
+                                <div className="flex justify-between items-center"><p>INSS (3%)</p><p className="font-medium text-red-600">- Kz {inss.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</p></div>
+                                <div className="flex justify-between items-center"><p>IRT</p><p className="font-medium text-red-600">- Kz {irt.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</p></div>
+                                <Separator className="my-2" />
+                                <div className="flex justify-between items-center text-base">
+                                    <p className="font-semibold">Salário Líquido</p>
+                                    <p className="font-bold text-primary">Kz {netSalary.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</p>
+                                </div>
+                            </div>
+                            <div className="space-y-4 text-sm">
+                                <div className="flex justify-between items-center"><p>Subsídio de Alimentação</p><p className="font-medium">Kz 0,00</p></div>
+                                <div className="flex justify-between items-center"><p>Subsídio de Transporte</p><p className="font-medium">Kz 0,00</p></div>
+                                <div className="flex justify-between items-center"><p>Subsídio de Turno</p><p className="font-medium">N/A</p></div>
+                                <div className="flex justify-between items-center"><p>Subsídio de Prémio</p><p className="font-medium">Kz 0,00</p></div>
+                                <div className="flex justify-between items-center"><p>Subsídio de Comissões</p><p className="font-medium">Kz 0,00</p></div>
+                            </div>
+                          </div>
+                      </CardContent>
+                  </Card>
+              </TabsContent>
+
+               <TabsContent value="disciplinary" className="space-y-6 mt-0">
+                 <Card>
+                    <CardHeader>
+                      <CardTitle className="font-headline text-lg">Registo de Processos Disciplinares</CardTitle>
+                      <CardDescription>Adicione e consulte ocorrências disciplinares.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="space-y-4 rounded-lg border p-4">
+                           <h4 className="font-semibold">Adicionar Nova Ocorrência</h4>
+                            <div className="grid md:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="occurrence-type">Tipo</Label>
+                                    <Select>
+                                        <SelectTrigger id="occurrence-type"><SelectValue placeholder="Selecione o tipo" /></SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="verbal">Verbal</SelectItem>
+                                            <SelectItem value="escrita">Advertência Escrita</SelectItem>
+                                            <SelectItem value="suspensao">Suspensão</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="occurrence-date">Data da Ocorrência</Label>
+                                    <Input id="occurrence-date" type="date" />
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="occurrence-description">Descrição Detalhada da Falta</Label>
+                                <Textarea id="occurrence-description" placeholder="Descreva a ocorrência..." />
+                            </div>
+                             <div className="space-y-2">
+                                <Label htmlFor="occurrence-result">Resultado/Ação</Label>
+                                <Input id="occurrence-result" placeholder="Ex: Suspensão 1 dia" />
+                            </div>
+                            <Button><Gavel className="mr-2 h-4 w-4" /> Adicionar e Gerar Documento</Button>
                         </div>
-                    </div>
-                    <Button className="mt-6 w-full md:w-auto"><FilePlus className="mr-2 h-4 w-4" /> Gerar Folha de Salário</Button>
-                </CardContent>
-            </Card>
+                         {/* History would be listed here */}
+                        <div className="text-center text-muted-foreground py-8">Nenhum processo disciplinar registado.</div>
+                    </CardContent>
+                  </Card>
+              </TabsContent>
+
+               <TabsContent value="documents" className="space-y-6 mt-0">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="font-headline text-lg">Documentação do Trabalhador</CardTitle>
+                      <CardDescription>Carregue e gira os documentos relevantes.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="space-y-4 rounded-lg border p-4">
+                            <h4 className="font-semibold">Carregar Novo Documento</h4>
+                            <div className="grid md:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="doc-name">Nome do documento</Label>
+                                    <Input id="doc-name" />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="doc-expiry">Expira?</Label>
+                                    <Input id="doc-expiry" type="date" />
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="doc-notes">Notas (opcional)</Label>
+                                <Textarea id="doc-notes" />
+                            </div>
+                             <div className="space-y-2">
+                                <Label htmlFor="doc-file">Ficheiro</Label>
+                                <Input id="doc-file" type="file" />
+                            </div>
+                            <Button><Upload className="mr-2 h-4 w-4"/> Adicionar à Lista</Button>
+                        </div>
+                        {/* Uploaded documents would be listed here */}
+                         <div className="text-center text-muted-foreground py-8">Nenhum documento carregado.</div>
+                    </CardContent>
+                  </Card>
+              </TabsContent>
+          </div>
         </div>
-      </div>
+      </Tabs>
     </>
   );
 }
+
+    
