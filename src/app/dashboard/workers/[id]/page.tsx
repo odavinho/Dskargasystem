@@ -2,7 +2,7 @@
 'use client';
 
 import { workers } from "@/lib/data";
-import { notFound } from "next/navigation";
+import { notFound, useParams } from "next/navigation";
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -28,8 +28,10 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FilePlus, FileText, Gavel, Hand, User, Edit, Upload } from "lucide-react";
 
-export default function WorkerDetailPage({ params }: { params: { id: string } }) {
-  const worker = workers.find((w) => w.id === params.id);
+export default function WorkerDetailPage() {
+  const params = useParams();
+  const id = Array.isArray(params.id) ? params.id[0] : params.id;
+  const worker = workers.find((w) => w.id === id);
 
   if (!worker) {
     notFound();
@@ -211,5 +213,3 @@ export default function WorkerDetailPage({ params }: { params: { id: string } })
     </>
   );
 }
-
-    
