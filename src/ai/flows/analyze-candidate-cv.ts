@@ -23,14 +23,14 @@ export type AnalyzeCandidateCvInput = z.infer<typeof AnalyzeCandidateCvInputSche
 const AnalyzeCandidateCvOutputSchema = z.object({
   name: z.string().describe('The name of the candidate.'),
   age: z.number().optional().describe('The age of the candidate.'),
-  qualifications: z.string().describe('The educational qualifications of the candidate.'),
+  qualifications: z.string().optional().describe('The educational qualifications of the candidate.'),
   course: z.string().optional().describe('The course the candidate studied.'),
   address: z.string().optional().describe('The address of the candidate.'),
-  skills: z.string().describe('The skills of the candidate.'),
+  skills: z.string().optional().describe('The skills of the candidate.'),
   certifications: z.string().optional().describe('The certifications or professional courses of the candidate.'),
   previousCompanies: z.string().optional().describe('The previous companies the candidate worked for.'),
-  areaOfSpecialization: z.string().describe('The area of specialization of the candidate according to the CV.'),
-  workExperience: z.string().describe('The work experience of the candidate.'),
+  areaOfSpecialization: z.string().optional().describe('The area of specialization of the candidate according to the CV.'),
+  workExperience: z.string().optional().describe('The work experience of the candidate.'),
   phoneNumber: z.string().optional().describe('The phone number of the candidate.'),
   email: z.string().optional().describe('The email of the candidate.'),
 });
