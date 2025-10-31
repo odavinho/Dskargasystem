@@ -105,7 +105,6 @@ export function EpiDeliveryDialog({ open, onOpenChange, workers, epis }: EpiDeli
           epiName: selectedEpiItem.name
       });
       form.reset();
-      // Don't close the dialog, show the receipt instead
     } catch (error) {
       console.error('Error registering delivery: ', error);
       toast({
