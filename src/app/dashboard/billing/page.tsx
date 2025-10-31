@@ -30,7 +30,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Checkbox } from '@/components/ui/checkbox';
-import { Calendar as CalendarIcon, FileDown, Printer, Trash2, PlusCircle } from "lucide-react";
+import { Calendar as CalendarIcon, FileDown, Printer, PlusCircle } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Separator } from "@/components/ui/separator";
@@ -47,20 +47,35 @@ interface InvoiceItem {
     discount: number;
 }
 
-const clients = [
+interface Client {
+    id: string;
+    name: string;
+    nif: string;
+    address: string;
+    province: string;
+    country: string;
+    city: string; // Kept for backward compatibility, can be merged into address
+}
+
+
+const clients: Client[] = [
     {
         id: 'client-1',
         name: 'Hotel Ekuikui I',
         nif: '54170778298',
-        address: 'Rua Torres Garcia, Cidade Alta – Huambo',
-        city: 'Huambo - Angola'
+        address: 'Rua Torres Garcia, Cidade Alta',
+        city: 'Huambo', // city is now province
+        province: 'Huambo',
+        country: 'Angola'
     },
     {
         id: 'client-2',
         name: 'Cliente B',
         nif: '12345678901',
         address: 'Outro Endereço',
-        city: 'Luanda - Angola'
+        city: 'Luanda',
+        province: 'Luanda',
+        country: 'Angola'
     }
 ];
 
@@ -100,10 +115,6 @@ export default function BillingPage() {
         setNewItem({ description: '', quantity: 1, price: 0, discount: 0 });
     };
     
-    const handleRemoveItem = (id: number) => {
-        setItems(items.filter(item => item.id !== id));
-    };
-
     const totals = useMemo(() => {
         const totalIliquido = items.reduce((acc, item) => acc + (item.price * item.quantity * (1 - item.discount / 100)), 0);
         const imposto = totalIliquido * (ivaRate / 100);
@@ -264,7 +275,7 @@ export default function BillingPage() {
                                 <p className="font-bold">Exmo.(s) Sr(s)</p>
                                 <p>{selectedClient.name}</p>
                                 <p>{selectedClient.address}</p>
-                                <p>{selectedClient.city}</p>
+                                <p>{selectedClient.province} - {selectedClient.country}</p>
                            </div>
                            )}
                         </div>
@@ -343,9 +354,9 @@ export default function BillingPage() {
                             </div>
                             <div className="mt-4">
                                 <h4 className="font-bold border-b border-black">Dados Bancários</h4>
-                                <p className="mt-1">Banco BIC Beneficiário: DS KARGA SISTEM</p>
-                                <p>Nº de Conta: AO06.0051.0000.8632.9691.1018.6</p>
-                                <p>IBAN: AO06.0051.0000.8632.9691.1018.6</p>
+                                <p className="mt-1 font-semibold">BENEFICIARIO DS ENGENHOSOS COMERC PREST SERV LDA</p>
+                                <p>IBAN: 005100003087088015180</p>
+                                <p>SWIFT/BIC: BCCBAOLUXXX</p>
                             </div>
                         </div>
                         <div className="w-1/3 p-4 bg-gray-100 dark:bg-gray-800">
