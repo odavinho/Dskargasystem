@@ -1,6 +1,7 @@
 
 'use client';
 
+import { useMemo } from "react";
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -9,8 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { PlusCircle, Siren } from "lucide-react";
+import { Siren, Loader2 } from "lucide-react";
 import {
     Table,
     TableBody,
@@ -21,8 +21,49 @@ import {
   } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { AccidentReportDialog } from "@/components/dashboard/accident-report-dialog";
+import { useCollection, useFirestore } from "@/firebase";
+import { collection, query, orderBy } from "firebase/firestore";
+import { format } from 'date-fns';
+
+interface Accident {
+    id: string;
+    datetime: { seconds: number };
+    workerName: string;
+    type: 'sem-baixa' | 'com-baixa' | 'quase-acidente';
+    severity: 'leve' | 'moderado' | 'grave';
+}
 
 export default function AccidentsPage() {
+  const firestore = useFirestore();
+
+  const accidentsQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'work-accidents'), orderBy('datetime', 'desc'));
+  }, [firestore]);
+
+  const { data: accidents, loading } = useCollection<Accident>(accidentsQuery);
+
+  const totalAccidents = accidents?.length || 0;
+  const severeAccidents = accidents?.filter(a => a.severity === 'grave').length || 0;
+
+  const getSeverityBadge = (severity: Accident['severity']) => {
+    switch (severity) {
+        case 'leve': return <Badge variant="secondary">Leve</Badge>;
+        case 'moderado': return <Badge variant="outline">Moderado</Badge>;
+        case 'grave': return <Badge variant="destructive">Grave</Badge>;
+        default: return <Badge>N/A</Badge>;
+    }
+  }
+   const getAccidentType = (type: Accident['type']) => {
+    switch (type) {
+        case 'sem-baixa': return 'Acidente sem Baixa';
+        case 'com-baixa': return 'Acidente com Baixa';
+        case 'quase-acidente': return 'Quase Acidente';
+        default: return 'N/A';
+    }
+  }
+
+
   return (
     <>
       <DashboardHeader title="Acidentes de Trabalho">
@@ -36,7 +77,7 @@ export default function AccidentsPage() {
                 <Siren className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-                <div className="text-2xl font-bold">28</div>
+                <div className="text-2xl font-bold">{loading ? <Loader2 className="h-6 w-6 animate-spin" /> : totalAccidents}</div>
                 <p className="text-xs text-muted-foreground">No último ano</p>
             </CardContent>
         </Card>
@@ -46,7 +87,7 @@ export default function AccidentsPage() {
                 <Siren className="h-4 w-4 text-destructive" />
             </CardHeader>
             <CardContent>
-                <div className="text-2xl font-bold">4</div>
+                <div className="text-2xl font-bold">{loading ? <Loader2 className="h-6 w-6 animate-spin" /> : severeAccidents}</div>
                 <p className="text-xs text-muted-foreground">Com necessidade de hospitalização</p>
             </CardContent>
         </Card>
@@ -70,6 +111,11 @@ export default function AccidentsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {loading ? (
+             <div className="flex justify-center items-center h-64">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+             </div>
+          ) : (
           <Table>
             <TableHeader>
                 <TableRow>
@@ -80,20 +126,24 @@ export default function AccidentsPage() {
                 </TableRow>
             </TableHeader>
             <TableBody>
-                <TableRow>
-                    <TableCell className="font-medium">Igor Santos</TableCell>
-                    <TableCell>2024-05-15</TableCell>
-                    <TableCell>Queda de objeto</TableCell>
-                    <TableCell><Badge variant="secondary">Leve</Badge></TableCell>
-                </TableRow>
-                <TableRow>
-                    <TableCell className="font-medium">Fábio Gomes</TableCell>
-                    <TableCell>2024-03-22</TableCell>
-                    <TableCell>Escorregamento</TableCell>
-                    <TableCell><Badge variant="destructive">Grave</Badge></TableCell>
-                </TableRow>
+                {accidents && accidents.map(accident => (
+                    <TableRow key={accident.id}>
+                        <TableCell className="font-medium">{accident.workerName || 'N/A'}</TableCell>
+                        <TableCell>{format(new Date(accident.datetime.seconds * 1000), 'dd/MM/yyyy HH:mm')}</TableCell>
+                        <TableCell>{getAccidentType(accident.type)}</TableCell>
+                        <TableCell>{getSeverityBadge(accident.severity)}</TableCell>
+                    </TableRow>
+                ))}
+                 {accidents?.length === 0 && (
+                    <TableRow>
+                        <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                            Nenhum acidente registado.
+                        </TableCell>
+                    </TableRow>
+                )}
             </TableBody>
           </Table>
+          )}
         </CardContent>
       </Card>
     </>
