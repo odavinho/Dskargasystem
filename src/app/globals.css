@@ -10,6 +10,35 @@ body {
   font-family: 'Poppins', sans-serif;
 }
 
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    .print-only, .print-only * {
+        visibility: visible;
+    }
+    .print-only {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    .print\:hidden {
+        display: none;
+    }
+    .print\:shadow-none {
+        box-shadow: none;
+    }
+    .print\:border-none {
+        border: none;
+    }
+    .print\:p-0 {
+        padding: 0;
+    }
+}
+
+
 @layer base {
   :root {
     --background: 208 100% 97%;

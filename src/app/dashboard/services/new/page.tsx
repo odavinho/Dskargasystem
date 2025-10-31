@@ -1,14 +1,14 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 
 import { DashboardHeader } from '@/components/dashboard/header';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
@@ -23,36 +23,44 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { CalendarIcon, PlusCircle, Trash2, Users } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2, Users, Printer, FileDown, Eraser } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useCandidates, type Candidate } from '@/hooks/use-candidates';
+import { Logo } from '@/components/icons';
 
-const serviceSchema = z.object({
-  type: z.enum(['contrato-fixo', 'servico-eventual']),
-  clientId: z.string().min(1, 'Cliente é obrigatório'),
-  startDate: z.date({ required_error: 'Data de início é obrigatória' }),
-  endDate: z.date().optional(),
-  description: z.string().optional(),
-  workersNeeded: z.coerce.number().optional(),
+const requisitionSchema = z.object({
+  guideNumber: z.string(),
+  requestingArea: z.string().min(1, 'Área é obrigatória'),
+  responsible: z.string().min(1, 'Responsável é obrigatório'),
+  requestDate: z.date({ required_error: 'Data é obrigatória' }),
+  reason: z.string().min(1, 'Motivo é obrigatório'),
+  mainActivities: z.string().min(1, 'Atividades são obrigatórias'),
+  estimatedTime: z.string().min(1, 'Tempo estimado é obrigatório'),
+  estimatedStaff: z.coerce.number().min(1, 'Pelo menos 1 pessoa é necessária'),
+  budget: z.coerce.number().optional(),
   assignedWorkers: z.array(z.object({ id: z.string(), name: z.string() })).optional(),
 });
 
-type ServiceFormValues = z.infer<typeof serviceSchema>;
+type RequisitionFormValues = z.infer<typeof requisitionSchema>;
 
-// Mock data, replace with real data
 const clients = [
-    { id: 'client-1', name: 'Cliente A' },
-    { id: 'client-2', name: 'Cliente B' },
+    { id: 'client-1', name: 'CUCA' },
+    { id: 'client-2', name: 'NOCAL' },
+    { id: 'client-3', name: 'BFA' },
 ]
 
 export default function NewServicePage() {
   const { candidates, loading: candidatesLoading } = useCandidates();
   
-  const form = useForm<ServiceFormValues>({
-    resolver: zodResolver(serviceSchema),
+  const generateGuideNumber = () => `GUIA-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`;
+
+  const form = useForm<RequisitionFormValues>({
+    resolver: zodResolver(requisitionSchema),
     defaultValues: {
-      type: 'contrato-fixo',
+      guideNumber: generateGuideNumber(),
+      requestDate: new Date(),
       assignedWorkers: [],
+      estimatedStaff: 1,
     },
   });
 
@@ -61,217 +69,188 @@ export default function NewServicePage() {
     name: 'assignedWorkers',
   });
 
-  const serviceType = form.watch('type');
-
-  const onSubmit = (data: ServiceFormValues) => {
+  const onSubmit = (data: RequisitionFormValues) => {
     console.log(data);
-    // Here you would add logic to save the service to Firestore
+    // Logic to save/submit the requisition
   };
+
+  const handlePrint = () => {
+    window.print();
+  }
   
   const addWorker = (candidate: Candidate) => {
-    // Prevent adding the same worker twice
     if(!fields.some(worker => worker.id === candidate.id)) {
         append({ id: candidate.id, name: candidate.name });
     }
   }
 
+  const resetForm = () => {
+    form.reset({
+        guideNumber: generateGuideNumber(),
+        requestDate: new Date(),
+        assignedWorkers: [],
+        estimatedStaff: 1,
+        requestingArea: '',
+        responsible: '',
+        reason: '',
+        mainActivities: '',
+        estimatedTime: '',
+        budget: 0,
+    });
+  }
+
 
   return (
     <>
-      <DashboardHeader title="Criar Novo Serviço" />
+      <DashboardHeader title="Guia de Requisição de Mão de Obra">
+          <Button variant="outline" onClick={resetForm}><Eraser className="mr-2 h-4 w-4" /> Limpar</Button>
+          <Button onClick={handlePrint}><Printer className="mr-2 h-4 w-4" /> Imprimir Guia</Button>
+          <Button onClick={form.handleSubmit(onSubmit)}>Guardar e Submeter</Button>
+      </DashboardHeader>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <form className="space-y-8">
           <div className="grid gap-8 lg:grid-cols-3">
             <div className="lg:col-span-2 space-y-8">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="font-headline">Detalhes do Serviço</CardTitle>
-                  <CardDescription>
-                    Preencha as informações principais do serviço a ser prestado.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="type"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Tipo de Serviço</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger><SelectValue /></SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="contrato-fixo">Contrato Fixo (Mão de Obra)</SelectItem>
-                            <SelectItem value="servico-eventual">Serviço Eventual</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="clientId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Cliente</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                           <FormControl>
-                            <SelectTrigger><SelectValue placeholder="Selecione um cliente" /></SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {clients.map(client => (
-                                <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                   <div className="grid md:grid-cols-2 gap-6">
-                        <FormField
-                        control={form.control}
-                        name="startDate"
-                        render={({ field }) => (
-                            <FormItem className="flex flex-col">
-                            <FormLabel>Data de Início</FormLabel>
-                            <Popover>
-                                <PopoverTrigger asChild>
-                                <FormControl>
-                                    <Button
-                                    variant={"outline"}
-                                    className={cn(
-                                        "w-full pl-3 text-left font-normal",
-                                        !field.value && "text-muted-foreground"
-                                    )}
-                                    >
-                                    {field.value ? format(field.value, "PPP") : <span>Selecione uma data</span>}
-                                    <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                    </Button>
-                                </FormControl>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0" align="start">
-                                <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
-                                </PopoverContent>
-                            </Popover>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                         <FormField
-                        control={form.control}
-                        name="endDate"
-                        render={({ field }) => (
-                            <FormItem className="flex flex-col">
-                            <FormLabel>Data de Fim (Opcional)</FormLabel>
-                             <Popover>
-                                <PopoverTrigger asChild>
-                                <FormControl>
-                                    <Button
-                                    variant={"outline"}
-                                    className={cn(
-                                        "w-full pl-3 text-left font-normal",
-                                        !field.value && "text-muted-foreground"
-                                    )}
-                                    >
-                                    {field.value ? format(field.value, "PPP") : <span>Selecione uma data</span>}
-                                    <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                    </Button>
-                                </FormControl>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0" align="start">
-                                <Calendar mode="single" selected={field.value} onSelect={field.onChange} />
-                                </PopoverContent>
-                            </Popover>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                   </div>
-                  
-                  {serviceType === 'servico-eventual' && (
-                     <>
-                        <Separator />
-                        <FormField
-                            control={form.control}
-                            name="description"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Descrição do Serviço Eventual</FormLabel>
-                                <FormControl>
-                                    <Textarea placeholder="Descreva o trabalho a ser realizado..." {...field} />
-                                </FormControl>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                         <FormField
-                            control={form.control}
-                            name="workersNeeded"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Nº de Trabalhadores Necessários</FormLabel>
-                                <FormControl>
-                                    <Input type="number" placeholder="Ex: 5" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                     </>
-                  )}
-                </CardContent>
-              </Card>
-
-              {serviceType === 'servico-eventual' && (
-                <Card>
+                <Card className="print:hidden">
                     <CardHeader>
-                        <CardTitle className="font-headline">Alocar Trabalhadores</CardTitle>
-                        <CardDescription>Selecione trabalhadores do banco de talentos para este serviço.</CardDescription>
+                    <CardTitle className="font-headline">Detalhes da Requisição</CardTitle>
+                    <CardDescription>
+                        Preencha as informações para gerar a guia de requisição de serviço eventual.
+                    </CardDescription>
                     </CardHeader>
-                    <CardContent>
-                        <div className="max-h-80 overflow-y-auto pr-2">
-                           {candidatesLoading ? (
-                                <p>A carregar candidatos...</p>
-                           ) : (
-                            <ul className="space-y-2">
-                                {candidates.map(candidate => (
-                                    <li key={candidate.id} className="flex items-center justify-between p-2 border rounded-md">
-                                        <div>
-                                            <p className="font-medium">{candidate.name}</p>
-                                            <p className="text-sm text-muted-foreground">{candidate.role || 'N/A'}</p>
-                                        </div>
-                                        <Button type="button" size="sm" variant="outline" onClick={() => addWorker(candidate)} disabled={fields.some(w => w.id === candidate.id)}>
-                                            <PlusCircle className="mr-2 h-4 w-4" />
-                                            Adicionar
-                                        </Button>
-                                    </li>
-                                ))}
-                            </ul>
-                           )}
+                    <CardContent className="space-y-6">
+                        <div className='grid md:grid-cols-3 gap-4'>
+                            <FormField name="guideNumber" control={form.control} render={({ field }) => (<FormItem><FormLabel>Nº da Guia</FormLabel><FormControl><Input {...field} disabled /></FormControl><FormMessage /></FormItem>)} />
+                            <FormField name="requestingArea" control={form.control} render={({ field }) => (<FormItem><FormLabel>Área Solicitante</FormLabel><FormControl><Input placeholder="Ex: Produção" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                            <FormField name="responsible" control={form.control} render={({ field }) => (<FormItem><FormLabel>Responsável</FormLabel><FormControl><Input placeholder="Nome do responsável" {...field} /></FormControl><FormMessage /></FormItem>)} />
                         </div>
+                        <div className="grid md:grid-cols-3 gap-4">
+                             <FormField
+                                control={form.control}
+                                name="requestDate"
+                                render={({ field }) => (
+                                    <FormItem className="flex flex-col">
+                                    <FormLabel>Data da Solicitação</FormLabel>
+                                    <Popover>
+                                        <PopoverTrigger asChild>
+                                        <FormControl>
+                                            <Button variant={"outline"} className={cn(!field.value && "text-muted-foreground")}>
+                                            {field.value ? format(field.value, "PPP") : <span>Selecione uma data</span>}
+                                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                            </Button>
+                                        </FormControl>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent>
+                                    </Popover>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField name="estimatedStaff" control={form.control} render={({ field }) => (<FormItem><FormLabel>Nº Pessoal Estimado</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                            <FormField name="estimatedTime" control={form.control} render={({ field }) => (<FormItem><FormLabel>Tempo Estimado</FormLabel><FormControl><Input placeholder="Ex: 5 dias, 8 horas" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                        </div>
+                        <FormField name="reason" control={form.control} render={({ field }) => (<FormItem><FormLabel>Motivo da Solicitação</FormLabel><FormControl><Textarea placeholder="Descreva o motivo..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField name="mainActivities" control={form.control} render={({ field }) => (<FormItem><FormLabel>Principais Atividades a Desempenhar</FormLabel><FormControl><Textarea placeholder="Liste as atividades..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField name="budget" control={form.control} render={({ field }) => (<FormItem><FormLabel>Orçamento do Serviço (Opcional)</FormLabel><FormControl><Input type="number" placeholder="Kz" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     </CardContent>
                 </Card>
-              )}
 
+                <Card className="print-only fixed top-0 left-0 w-full h-full bg-white z-[100] p-8 hidden">
+                    <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8">
+                        {/* Header */}
+                        <div className="flex justify-between items-start mb-8">
+                            <div className="w-1/2">
+                                <Logo />
+                                 <div className="text-xs mt-4 space-y-px">
+                                    <p className="font-bold">DS KARGA Engenhosos</p>
+                                    <p>Luanda, Urbanização Nova Vida, Rua 181, Casa 6024</p>
+                                    <p>Contribuinte: 5000870595</p>
+                                </div>
+                            </div>
+                             <div className="w-1/2 text-right">
+                                <h1 className='text-2xl font-bold font-headline'>GUIA DE REQUISIÇÃO DE MÃO DE OBRA</h1>
+                                <p className='font-mono font-bold mt-2'>{form.watch('guideNumber')}</p>
+                            </div>
+                        </div>
+
+                         {/* Details */}
+                        <Card>
+                            <CardContent className="p-4 grid grid-cols-3 gap-4 text-sm">
+                                <div><p className="font-bold">Área Solicitante:</p><p>{form.watch('requestingArea')}</p></div>
+                                <div><p className="font-bold">Responsável:</p><p>{form.watch('responsible')}</p></div>
+                                <div><p className="font-bold">Data:</p><p>{format(form.watch('requestDate'), 'dd/MM/yyyy')}</p></div>
+                            </CardContent>
+                        </Card>
+                        
+                        <div className='my-6 space-y-4 text-sm'>
+                            <div><h4 className='font-bold text-base border-b-2 border-black pb-1 mb-2'>Motivo da Solicitação</h4><p>{form.watch('reason')}</p></div>
+                            <div><h4 className='font-bold text-base border-b-2 border-black pb-1 mb-2'>Principais Atividades</h4><p>{form.watch('mainActivities')}</p></div>
+                        </div>
+
+                        <div className='my-6 grid grid-cols-3 gap-4 text-sm'>
+                             <div className='p-2 border rounded-md'><p className="font-bold">Tempo Estimado:</p><p>{form.watch('estimatedTime')}</p></div>
+                             <div className='p-2 border rounded-md'><p className="font-bold">Pessoal Estimado:</p><p>{form.watch('estimatedStaff')}</p></div>
+                             <div className='p-2 border rounded-md'><p className="font-bold">Orçamento:</p><p>{form.watch('budget')?.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' }) || 'N/A'}</p></div>
+                        </div>
+
+                        {/* Signatures */}
+                        <div className="mt-24 grid grid-cols-3 gap-8 text-center">
+                            <div>
+                                <div className="border-t border-black w-full mx-auto pt-1">Chefe da Área Solicitante</div>
+                            </div>
+                             <div>
+                                <div className="border-t border-black w-full mx-auto pt-1">Recursos Humanos (Cliente)</div>
+                            </div>
+                             <div>
+                                <div className="border-t border-black w-full mx-auto pt-1">Diretor Fabril</div>
+                            </div>
+                        </div>
+
+                         <div className="text-center text-xs mt-16 pt-4 border-t border-black">
+                            <p>Processado por computador - DS KARGA SISTEM</p>
+                        </div>
+
+                    </div>
+                </Card>
 
             </div>
 
-            <div className="lg:col-span-1">
-                <Card className="sticky top-8">
+            <div className="lg:col-span-1 print:hidden">
+                 <Card className="sticky top-8">
                      <CardHeader>
                         <CardTitle className="font-headline flex items-center gap-2">
                             <Users className="h-5 w-5"/>
-                            Trabalhadores Alocados
+                            Alocar Pessoal (Opcional)
                         </CardTitle>
+                        <CardDescription>Selecione candidatos do banco de talentos para este serviço.</CardDescription>
                     </CardHeader>
-                    <CardContent>
-                        {fields.length > 0 ? (
+                    <CardContent className='space-y-4'>
+                        <div className="max-h-60 overflow-y-auto pr-2 space-y-2">
+                           {candidatesLoading ? (
+                                <p className='text-sm text-muted-foreground'>A carregar candidatos...</p>
+                           ) : (
+                            <>
+                                {candidates.map(candidate => (
+                                    <div key={candidate.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
+                                        <div>
+                                            <p className="font-medium">{candidate.name}</p>
+                                            <p className="text-xs text-muted-foreground">{candidate.role || 'N/A'}</p>
+                                        </div>
+                                        <Button type="button" size="sm" variant="outline" onClick={() => addWorker(candidate)} disabled={fields.some(w => w.id === candidate.id)}>
+                                            <PlusCircle className="mr-2 h-4 w-4" />
+                                            Alocar
+                                        </Button>
+                                    </div>
+                                ))}
+                            </>
+                           )}
+                        </div>
+                        <Separator />
+                         <h4 className='font-medium'>Pessoal Alocado</h4>
+                         {fields.length > 0 ? (
                              <ul className="space-y-2">
                                 {fields.map((worker, index) => (
-                                    <li key={worker.id} className="flex items-center justify-between text-sm">
+                                    <li key={worker.id} className="flex items-center justify-between text-sm p-2 bg-muted/50 rounded-md">
                                         <span>{worker.name}</span>
                                         <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => remove(index)}>
                                             <Trash2 className="h-4 w-4 text-destructive" />
@@ -280,14 +259,11 @@ export default function NewServicePage() {
                                 ))}
                             </ul>
                         ) : (
-                            <p className="text-sm text-muted-foreground text-center py-4">Nenhum trabalhador alocado.</p>
+                            <p className="text-sm text-muted-foreground text-center py-2">Nenhum trabalhador alocado.</p>
                         )}
                     </CardContent>
                 </Card>
             </div>
-          </div>
-          <div className="flex justify-end">
-            <Button type="submit">Guardar Serviço</Button>
           </div>
         </form>
       </Form>
