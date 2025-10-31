@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState } from "react";
@@ -21,16 +22,18 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { MoreHorizontal, Search, PlusCircle, List, LayoutGrid } from "lucide-react";
+import { MoreHorizontal, Search, PlusCircle, List, LayoutGrid, Users, Calendar, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import Link from "next/link";
+import { Progress } from "@/components/ui/progress";
 
 import { services } from "@/lib/data";
 import { format } from "date-fns";
+import { pt } from "date-fns/locale";
 
 export default function ServicesPage() {
-  const [view, setView] = useState<'list' | 'grid'>('list');
+  const [view, setView] = useState<'list' | 'grid'>('grid');
 
   return (
     <>
@@ -71,7 +74,8 @@ export default function ServicesPage() {
                   <TableHead>Tipo de Serviço</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead>Data de Início</TableHead>
-                  <TableHead>Ações</TableHead>
+                  <TableHead>Progresso</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -88,9 +92,15 @@ export default function ServicesPage() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {format(new Date(service.startDate), "PPP", {})}
+                      {format(new Date(service.startDate), "dd/MM/yyyy", { locale: pt })}
                     </TableCell>
                     <TableCell>
+                        <div className="flex items-center gap-2">
+                           <Progress value={service.progress} className="w-[60%]" />
+                           <span className="text-xs text-muted-foreground">{service.progress}%</span>
+                        </div>
+                    </TableCell>
+                    <TableCell className="text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 w-8 p-0">
@@ -114,19 +124,41 @@ export default function ServicesPage() {
                 {services.map((service) => (
                   <Card key={service.id} className="flex flex-col">
                     <CardHeader>
-                      <CardTitle className="text-lg font-headline">{service.client}</CardTitle>
-                      <CardDescription>{service.type}</CardDescription>
+                        <div className="flex justify-between items-start">
+                           <div>
+                            <CardTitle className="text-lg font-headline">{service.client}</CardTitle>
+                            <CardDescription>{service.type}</CardDescription>
+                           </div>
+                            <Badge variant={
+                                service.status === 'Ativo' ? 'default' :
+                                service.status === 'Suspenso' ? 'destructive' : 'secondary'
+                            }>
+                                {service.status}
+                            </Badge>
+                        </div>
                     </CardHeader>
-                    <CardContent className="flex-grow space-y-2">
-                        <Badge variant={
-                            service.status === 'Ativo' ? 'default' :
-                            service.status === 'Suspenso' ? 'destructive' : 'secondary'
-                        }>
-                            {service.status}
-                        </Badge>
-                        <p className="text-sm text-muted-foreground pt-2">
-                            Início: {format(new Date(service.startDate), "PPP", {})}
-                        </p>
+                    <CardContent className="flex-grow space-y-4">
+                        <div className="text-sm text-muted-foreground space-y-2">
+                            <div className="flex items-center gap-2">
+                               <Calendar className="h-4 w-4"/>
+                               <span>{format(new Date(service.startDate), "dd/MM/yy", { locale: pt })} - {service.endDate ? format(new Date(service.endDate), "dd/MM/yy", { locale: pt }) : 'N/A'}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                               <Users className="h-4 w-4"/>
+                               <span>{service.workerCount} Trabalhadores</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                               <DollarSign className="h-4 w-4"/>
+                               <span>{service.budget ? service.budget.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' }) : 'N/A'}</span>
+                            </div>
+                        </div>
+                        <div>
+                            <span className="text-xs font-medium text-muted-foreground">Progresso</span>
+                            <div className="flex items-center gap-2">
+                               <Progress value={service.progress} className="w-full" />
+                               <span className="text-xs font-bold">{service.progress}%</span>
+                            </div>
+                        </div>
                     </CardContent>
                     <CardFooter>
                         <Button variant="outline" className="w-full">Ver Detalhes</Button>

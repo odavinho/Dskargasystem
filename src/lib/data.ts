@@ -23,14 +23,19 @@ export type Service = {
   type: 'Mão de obra' | 'Baseado em evento';
   status: 'Ativo' | 'Concluído' | 'Suspenso';
   startDate: string;
+  endDate?: string;
+  workerCount: number;
+  budget?: number;
+  progress: number;
 };
 
 export const services: Service[] = [
-  { id: 'SRV-001', client: 'Cliente A', type: 'Mão de obra', status: 'Ativo', startDate: '2023-01-15' },
-  { id: 'SRV-002', client: 'Cliente B', type: 'Baseado em evento', status: 'Concluído', startDate: '2023-05-20' },
-  { id: 'SRV-003', client: 'Cliente C', type: 'Mão de obra', status: 'Suspenso', startDate: '2022-11-10' },
-  { id: 'SRV-004', client: 'Cliente A', type: 'Baseado em evento', status: 'Ativo', startDate: '2023-08-01' },
+  { id: 'SRV-001', client: 'CUCA', type: 'Mão de obra', status: 'Ativo', startDate: '2024-06-01', endDate: '2024-12-31', workerCount: 12, budget: 12000000, progress: 30 },
+  { id: 'SRV-002', client: 'NOCAL', type: 'Baseado em evento', status: 'Concluído', startDate: '2024-05-20', endDate: '2024-06-20', workerCount: 8, budget: 2500000, progress: 100 },
+  { id: 'SRV-003', client: 'BFA', type: 'Mão de obra', status: 'Suspenso', startDate: '2023-11-10', endDate: '2024-11-09', workerCount: 5, budget: 7500000, progress: 65 },
+  { id: 'SRV-004', client: 'Cliente D', type: 'Baseado em evento', status: 'Ativo', startDate: '2024-07-15', endDate: '2024-07-25', workerCount: 15, budget: 1800000, progress: 75 },
 ];
+
 
 export type RecentActivity = {
   id: string;

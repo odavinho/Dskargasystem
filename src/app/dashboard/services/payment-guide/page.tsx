@@ -1,7 +1,8 @@
 
+
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -35,6 +36,7 @@ const paymentSchema = z.object({
       category: z.string().optional(),
       daysWorked: z.coerce.number().default(0),
       baseSalary: z.coerce.number().default(0),
+      dailyValue: z.coerce.number().default(0),
     })
   ),
 });
@@ -54,26 +56,50 @@ export default function PaymentGuidePage() {
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentSchema),
     defaultValues: {
-      workers: [{ name: '', department: '', category: '', daysWorked: 22, baseSalary: 0 }],
+      workers: [{ name: '', department: '', category: '', daysWorked: 22, baseSalary: 0, dailyValue: 0 }],
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, update } = useFieldArray({
     control: form.control,
     name: 'workers',
   });
 
   const watchWorkers = form.watch('workers');
 
+  const handleValueChange = (index: number, field: 'baseSalary' | 'dailyValue' | 'daysWorked', value: number) => {
+    const worker = watchWorkers[index];
+    let { baseSalary, dailyValue, daysWorked } = worker;
+
+    if (field === 'daysWorked') {
+        daysWorked = value;
+        if (dailyValue > 0) {
+            baseSalary = dailyValue * 22; // Recalculate base salary based on daily value
+        } else if (baseSalary > 0) {
+            dailyValue = daysWorked > 0 ? baseSalary / 22 : 0;
+        }
+    } else if (field === 'dailyValue') {
+      dailyValue = value;
+      baseSalary = dailyValue * 22; // Assume 22 working days for base salary
+    } else if (field === 'baseSalary') {
+      baseSalary = value;
+      dailyValue = baseSalary / 22;
+    }
+
+    // Update form state for all potentially changed fields
+    form.setValue(`workers.${index}.daysWorked`, daysWorked, { shouldValidate: true });
+    form.setValue(`workers.${index}.dailyValue`, dailyValue, { shouldValidate: true });
+    form.setValue(`workers.${index}.baseSalary`, baseSalary, { shouldValidate: true });
+  };
+
+
   const calculatedValues = watchWorkers.map(worker => {
-      const { daysWorked, baseSalary } = worker;
-      const dailyValue = daysWorked > 0 ? baseSalary / daysWorked : 0;
+      const { daysWorked, dailyValue } = worker;
       const grossTotal = dailyValue * daysWorked;
       const retention = grossTotal * 0.065;
       const netTotal = grossTotal - retention;
       
       return {
-          dailyValue,
           grossTotal,
           retention,
           netTotal
@@ -124,13 +150,13 @@ export default function PaymentGuidePage() {
                             <FormField control={form.control} name={`workers.${index}.category`} render={({ field }) => ( <FormItem><FormControl><Input {...field} /></FormControl></FormItem>)} />
                         </TableCell>
                          <TableCell>
-                             <FormField control={form.control} name={`workers.${index}.daysWorked`} render={({ field }) => ( <FormItem><FormControl><Input type="number" {...field} /></FormControl></FormItem>)} />
+                             <FormField control={form.control} name={`workers.${index}.daysWorked`} render={({ field }) => ( <FormItem><FormControl><Input type="number" {...field} onChange={(e) => handleValueChange(index, 'daysWorked', parseFloat(e.target.value) || 0)} /></FormControl></FormItem>)} />
                         </TableCell>
                         <TableCell>
-                             <FormField control={form.control} name={`workers.${index}.baseSalary`} render={({ field }) => ( <FormItem><FormControl><Input type="number" {...field} /></FormControl></FormItem>)} />
+                             <FormField control={form.control} name={`workers.${index}.baseSalary`} render={({ field }) => ( <FormItem><FormControl><Input type="number" {...field} onChange={(e) => handleValueChange(index, 'baseSalary', parseFloat(e.target.value) || 0)} /></FormControl></FormItem>)} />
                         </TableCell>
-                         <TableCell className="font-medium">
-                           {numberFormat(calculatedValues[index]?.dailyValue || 0)}
+                         <TableCell>
+                           <FormField control={form.control} name={`workers.${index}.dailyValue`} render={({ field }) => ( <FormItem><FormControl><Input type="number" {...field} onChange={(e) => handleValueChange(index, 'dailyValue', parseFloat(e.target.value) || 0)} /></FormControl></FormItem>)} />
                         </TableCell>
                         <TableCell className="font-medium">
                            {numberFormat(calculatedValues[index]?.grossTotal || 0)}
@@ -156,7 +182,7 @@ export default function PaymentGuidePage() {
                 variant="outline"
                 size="sm"
                 className="mt-4"
-                onClick={() => append({ name: '', department: '', category: '', daysWorked: 22, baseSalary: 0 })}
+                onClick={() => append({ name: '', department: '', category: '', daysWorked: 22, baseSalary: 0, dailyValue: 0 })}
               >
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Adicionar Trabalhador
