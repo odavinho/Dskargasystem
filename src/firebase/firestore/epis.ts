@@ -7,6 +7,7 @@ import {
   doc,
   runTransaction,
   serverTimestamp,
+  getDoc,
 } from 'firebase/firestore';
 
 interface EpiDeliveryData {
@@ -24,41 +25,48 @@ export async function registerEpiDelivery(
   }
 
   const { workerId, epiId, quantity } = deliveryData;
+
   const epiRef = doc(firestore, 'epis', epiId);
+  const workerRef = doc(firestore, 'workers', workerId);
   const deliveriesCollection = collection(firestore, 'epi-deliveries');
 
   try {
+    const epiDoc = await getDoc(epiRef);
+    if (!epiDoc.exists()) {
+      throw new Error('Equipamento não encontrado!');
+    }
+
+    const workerDoc = await getDoc(workerRef);
+    if (!workerDoc.exists()) {
+      throw new Error("Trabalhador não encontrado!");
+    }
+
+    const currentQuantity = epiDoc.data().quantity;
+    if (currentQuantity < quantity) {
+      throw new Error('Stock insuficiente!');
+    }
+
     await runTransaction(firestore, async (transaction) => {
-      const epiDoc = await transaction.get(epiRef);
-      if (!epiDoc.exists()) {
-        throw new Error('Equipamento não encontrado!');
-      }
-
-      const currentQuantity = epiDoc.data().quantity;
-      if (currentQuantity < quantity) {
-        throw new Error('Stock insuficiente!');
-      }
-
       const newQuantity = currentQuantity - quantity;
       transaction.update(epiRef, { quantity: newQuantity });
       
-      const workerDoc = await transaction.get(doc(firestore, 'workers', workerId));
-      if (!workerDoc.exists()) {
-          throw new Error("Trabalhador não encontrado!");
-      }
-
-      // Add to deliveries subcollection
-      await addDoc(deliveriesCollection, {
-        workerId,
-        workerName: workerDoc.data().name,
-        epiId,
-        epiName: epiDoc.data().name,
-        quantity,
-        date: serverTimestamp(),
+      transaction.set(doc(deliveriesCollection), {
+          workerId,
+          workerName: workerDoc.data().name,
+          epiId,
+          epiName: epiDoc.data().name,
+          quantity,
+          date: serverTimestamp(),
+          responsible: 'Admin' // Assuming a default responsible user
       });
     });
+
   } catch (e) {
     console.error('Transaction failed: ', e);
-    throw e;
+    // As the error is likely a string from our checks, or a Firestore error, we re-throw it.
+    if (e instanceof Error) {
+        throw e;
+    }
+    throw new Error('Ocorreu um erro durante a transação.');
   }
 }

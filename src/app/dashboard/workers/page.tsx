@@ -46,7 +46,7 @@ export default function WorkersPage() {
         <div className="flex items-center gap-2">
             <Button variant={view === 'list' ? 'secondary' : 'ghost'} size="icon" onClick={() => setView('list')}>
                 <List className="h-4 w-4" />
-                <span className="sr-only">Lista</span>_
+                <span className="sr-only">Lista</span>
             </Button>
             <Button variant={view === 'grid' ? 'secondary' : 'ghost'} size="icon" onClick={() => setView('grid')}>
                 <LayoutGrid className="h-4 w-4" />

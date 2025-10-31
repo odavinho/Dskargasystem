@@ -74,22 +74,22 @@ export function EpiDeliveryDialog({ open, onOpenChange, workers, epis }: EpiDeli
     },
   });
 
-  const selectedEpi = form.watch('epiId');
-  const maxQuantity = epis.find(e => e.id === selectedEpi)?.quantity ?? 0;
+  const selectedEpiId = form.watch('epiId');
+  const selectedEpi = epis.find(e => e.id === selectedEpiId);
+  const maxQuantity = selectedEpi?.quantity ?? 0;
 
   const onSubmit = async (data: DeliveryFormValues) => {
     if (!firestore) return;
 
     const selectedWorker = workers.find((w) => w.id === data.workerId);
-    const selectedEpiItem = epis.find((e) => e.id === data.epiId);
-
-    if (!selectedWorker || !selectedEpiItem) {
+    
+    if (!selectedWorker || !selectedEpi) {
         toast({ title: 'Erro', description: 'Trabalhador ou EPI inválido.', variant: 'destructive'});
         return;
     }
 
-    if (data.quantity > selectedEpiItem.quantity) {
-        form.setError('quantity', { message: 'Quantidade excede o stock.' });
+    if (data.quantity > selectedEpi.quantity) {
+        form.setError('quantity', { message: `Quantidade excede o stock. Disponível: ${selectedEpi.quantity}` });
         return;
     }
 
@@ -97,28 +97,29 @@ export function EpiDeliveryDialog({ open, onOpenChange, workers, epis }: EpiDeli
       await registerEpiDelivery(firestore, data);
       toast({
         title: 'Entrega Registada!',
-        description: `${data.quantity}x ${selectedEpiItem.name} entregue(s) a ${selectedWorker.name}.`,
+        description: `${data.quantity}x ${selectedEpi.name} entregue(s) a ${selectedWorker.name}.`,
       });
       setDeliveryDetails({
           ...data,
           workerName: selectedWorker.name,
-          epiName: selectedEpiItem.name
+          epiName: selectedEpi.name
       });
       form.reset();
     } catch (error) {
       console.error('Error registering delivery: ', error);
+      const errorMessage = error instanceof Error ? error.message : 'Não foi possível registar a entrega.';
       toast({
         title: 'Erro ao Registar',
-        description: 'Não foi possível registar a entrega.',
+        description: errorMessage,
         variant: 'destructive',
       });
     }
   };
   
   const handleClose = () => {
-    onOpenChange(false);
     setDeliveryDetails(null);
     form.reset();
+    onOpenChange(false);
   };
   
   const handlePrint = () => {
@@ -208,7 +209,7 @@ export function EpiDeliveryDialog({ open, onOpenChange, workers, epis }: EpiDeli
                         <FormControl>
                         <SelectTrigger>
                             <SelectValue placeholder="Selecione um equipamento" />
-                        </Trigger>
+                        </SelectTrigger>
                         </FormControl>
                         <SelectContent>
                         {epis.filter(e => e.quantity > 0).map(epi => (
@@ -234,10 +235,10 @@ export function EpiDeliveryDialog({ open, onOpenChange, workers, epis }: EpiDeli
                 )}
                 />
                 <DialogFooter>
-                    <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
+                    <Button type="button" variant="outline" onClick={handleClose}>Cancelar</Button>
                     <Button type="submit" disabled={form.formState.isSubmitting}>
                         {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Registar Entrega
+                        Registar e Gerar Termo
                     </Button>
                 </DialogFooter>
             </form>
