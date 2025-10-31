@@ -38,7 +38,16 @@ const navItems = [
   { href: '/dashboard', icon: Home, label: 'Painel' },
   { href: '/dashboard/candidates', icon: Users, label: 'Candidatos' },
   { href: '/dashboard/workers', icon: User, label: 'Trabalhadores' },
-  { href: '/dashboard/services', icon: Briefcase, label: 'Serviços' },
+  { 
+    id: 'services',
+    icon: Briefcase, 
+    label: 'Serviços',
+    subItems: [
+        { href: '/dashboard/services', icon: LayoutDashboard, label: 'Gestão de Serviços' },
+        { href: '/dashboard/services/new', icon: FileText, label: 'Nova Requisição' },
+        { href: '/dashboard/services/payment-guide', icon: Wallet, label: 'Guias de Pagamento' },
+    ]
+  },
   { 
     id: 'purchasing',
     icon: ShoppingCart, 
@@ -99,6 +108,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     accounting: pathname.startsWith('/dashboard/accounting'),
     epi: pathname.startsWith('/dashboard/epi'),
     purchasing: pathname.startsWith('/dashboard/purchasing'),
+    services: pathname.startsWith('/dashboard/services'),
   });
 
   const toggleMenu = (id: string) => {

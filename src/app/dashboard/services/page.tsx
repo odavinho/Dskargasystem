@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from "react";
@@ -52,12 +53,6 @@ export default function ServicesPage() {
                 <span className="sr-only">Grelha</span>
             </Button>
         </div>
-        <Button asChild>
-          <Link href="/dashboard/services/new">
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Novo Serviço
-          </Link>
-        </Button>
       </DashboardHeader>
 
       <Card>
