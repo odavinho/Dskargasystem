@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import {
   BarChart, Briefcase, CalendarCheck, FileText, Home, Settings, User, Users, Shield, Siren, Banknote, Landmark,
-  LayoutDashboard, Book, FolderKanban, Scale, GanttChart, BrainCircuit, Receipt, GitBranch
+  LayoutDashboard, Book, FolderKanban, Scale, GanttChart, BrainCircuit, Receipt, GitBranch, Truck, Contact, Wallet
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import {
@@ -39,8 +39,18 @@ const navItems = [
   { href: '/dashboard/candidates', icon: Users, label: 'Candidatos' },
   { href: '/dashboard/workers', icon: User, label: 'Trabalhadores' },
   { href: '/dashboard/services', icon: Briefcase, label: 'Serviços' },
-  { href: '/dashboard/epi', icon: Shield, label: 'EPI' },
+  { 
+    id: 'epi',
+    icon: Shield, 
+    label: 'Gestão de EPI',
+    subItems: [
+        { href: '/dashboard/epi', icon: LayoutDashboard, label: 'Inventário EPI' },
+        { href: '/dashboard/epi/deliveries', icon: Truck, label: 'Entregas EPI' },
+        { href: '/dashboard/epi/suppliers', icon: Contact, label: 'Fornecedores EPI' },
+    ]
+  },
   { href: '/dashboard/attendance', icon: CalendarCheck, label: 'Assiduidade' },
+  { href: '/dashboard/payroll', icon: Wallet, label: 'Folha de Pagamento'},
   { href: '/dashboard/accidents', icon: Siren, label: 'Acidentes' },
   { 
     id: 'finance',
@@ -76,6 +86,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({
     finance: pathname.startsWith('/dashboard/finance') || pathname.startsWith('/dashboard/billing') || pathname.startsWith('/dashboard/cash-flow') || pathname.startsWith('/dashboard/bank-reconciliation') || pathname.startsWith('/dashboard/accounts-payable-receivable') || pathname.startsWith('/dashboard/kpi-analysis') || pathname.startsWith('/dashboard/ai-analysis') || pathname.startsWith('/dashboard/financial-statements'),
     accounting: pathname.startsWith('/dashboard/accounting'),
+    epi: pathname.startsWith('/dashboard/epi'),
   });
 
   const toggleMenu = (id: string) => {

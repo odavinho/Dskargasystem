@@ -1,3 +1,7 @@
+
+'use client';
+
+import { useState } from 'react';
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Table,
@@ -21,15 +25,52 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Upload, FileText, ChevronLeft, ChevronRight } from "lucide-react";
+import { Input } from '@/components/ui/input';
 
 import { workers } from "@/lib/data";
 
 const weekDays = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
 export default function AttendancePage() {
+    const [attendance, setAttendance] = useState<Record<string, {entry: string, exit: string}>>({});
+
+    const handleTimeChange = (workerId: string, type: 'entry' | 'exit', value: string) => {
+        setAttendance(prev => ({
+            ...prev,
+            [workerId]: {
+                ...prev[workerId],
+                [type]: value,
+            }
+        }));
+    };
+
+    const calculateAbsence = (entry: string, exit: string) => {
+        if (!entry || !exit) return 'N/A';
+        try {
+            const entryTime = new Date(`1970-01-01T${entry}`);
+            const exitTime = new Date(`1970-01-01T${exit}`);
+            
+            const standardEntry = new Date(`1970-01-01T08:00`);
+            const standardExit = new Date(`1970-01-01T17:00`);
+            
+            let workedMillis = exitTime.getTime() - entryTime.getTime();
+            // Assuming 1 hour lunch break
+            const standardWorkMillis = (standardExit.getTime() - standardEntry.getTime()) - (60 * 60 * 1000);
+
+            let absenceMillis = standardWorkMillis - workedMillis;
+            if (absenceMillis < 0) absenceMillis = 0;
+
+            const hours = Math.floor(absenceMillis / (1000 * 60 * 60));
+            const minutes = Math.floor((absenceMillis % (1000 * 60 * 60)) / (1000 * 60));
+
+            return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+        } catch(e) {
+            return 'Inválido';
+        }
+    }
+
   return (
     <>
       <DashboardHeader title="Assiduidade">
@@ -65,7 +106,7 @@ export default function AttendancePage() {
                 </Select>
                 <div className="flex items-center gap-2">
                     <Button variant="outline" size="icon"><ChevronLeft className="h-4 w-4" /></Button>
-                    <span className="font-medium text-sm">Esta Semana</span>
+                    <span className="font-medium text-sm">Hoje</span>
                     <Button variant="outline" size="icon"><ChevronRight className="h-4 w-4" /></Button>
                 </div>
               </div>
@@ -77,20 +118,34 @@ export default function AttendancePage() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-[200px]">Trabalhador</TableHead>
-                  {weekDays.map(day => <TableHead key={day} className="text-center">{day}</TableHead>)}
-                  <TableHead className="text-right">Total de Dias</TableHead>
+                  <TableHead className="text-center">Hora de Entrada</TableHead>
+                  <TableHead className="text-center">Hora de Saída</TableHead>
+                  <TableHead className="text-center">Horas de Ausência</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {workers.filter(w => w.department === "Logística").map((worker) => (
                   <TableRow key={worker.id}>
                     <TableCell className="font-medium">{worker.name}</TableCell>
-                    {weekDays.map(day => (
-                      <TableCell key={day} className="text-center">
-                        <Checkbox />
-                      </TableCell>
-                    ))}
-                    <TableCell className="text-right font-bold">0</TableCell>
+                    <TableCell className="text-center">
+                      <Input 
+                        type="time" 
+                        defaultValue="08:00" 
+                        className="w-32 mx-auto" 
+                        onChange={(e) => handleTimeChange(worker.id, 'entry', e.target.value)}
+                        />
+                    </TableCell>
+                     <TableCell className="text-center">
+                      <Input 
+                        type="time" 
+                        defaultValue="17:00" 
+                        className="w-32 mx-auto" 
+                        onChange={(e) => handleTimeChange(worker.id, 'exit', e.target.value)}
+                        />
+                    </TableCell>
+                    <TableCell className="text-center font-bold">
+                        {calculateAbsence(attendance[worker.id]?.entry || '08:00', attendance[worker.id]?.exit || '17:00')}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

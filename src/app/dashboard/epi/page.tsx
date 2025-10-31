@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { DashboardHeader } from '@/components/dashboard/header';
 import {
   Card,
@@ -10,7 +11,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Shield, Truck, FileText, Loader2 } from 'lucide-react';
+import { PlusCircle, Shield, Truck, FileText, Loader2, ArrowUpDown, Search, PackagePlus } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -19,12 +20,19 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+  } from "@/components/ui/select";
+import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { EpiDeliveryDialog } from '@/components/dashboard/epi-delivery-dialog';
 import { useCollection } from '@/firebase';
 import { useFirestore } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
-import { useMemo } from 'react';
 import { format } from 'date-fns';
 
 interface EpiItem {
@@ -33,19 +41,11 @@ interface EpiItem {
   category: string;
   quantity: number;
   lowStockThreshold: number;
+  expiryDate?: string;
+  location?: string;
 }
 
-interface EpiDelivery {
-  id: string;
-  workerName: string;
-  epiName: string;
-  quantity: number;
-  date: {
-    seconds: number;
-  };
-}
-
-export default function EpiPage() {
+export default function EpiInventoryPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const firestore = useFirestore();
 
@@ -54,30 +54,8 @@ export default function EpiPage() {
     return query(collection(firestore, 'epis'), orderBy('name'));
   }, [firestore]);
 
-  const deliveriesQuery = useMemo(() => {
-    if (!firestore) return null;
-    return query(
-      collection(firestore, 'epi-deliveries'),
-      orderBy('date', 'desc')
-    );
-  }, [firestore]);
-
   const { data: epis, loading: episLoading } = useCollection<EpiItem>(episQuery);
-  const { data: deliveries, loading: deliveriesLoading } = useCollection<EpiDelivery>(deliveriesQuery);
-
-  const stats = useMemo(() => {
-    if (!epis) {
-      return { total: 0, lowStock: 0, outOfStock: 0 };
-    }
-    return {
-      total: epis.reduce((sum, item) => sum + item.quantity, 0),
-      lowStock: epis.filter(
-        (item) => item.quantity > 0 && item.quantity <= item.lowStockThreshold
-      ).length,
-      outOfStock: epis.filter((item) => item.quantity === 0).length,
-    };
-  }, [epis]);
-
+  
   const getStockStatus = (item: EpiItem) => {
     if (item.quantity === 0) {
       return <Badge variant="destructive">Fora de Stock</Badge>;
@@ -88,86 +66,55 @@ export default function EpiPage() {
     return <Badge>Em Stock</Badge>;
   };
 
-  const isLoading = episLoading || deliveriesLoading;
-
   return (
     <>
-      <DashboardHeader title="Gestão de EPI">
-        <EpiDeliveryDialog open={dialogOpen} onOpenChange={setDialogOpen} workers={[]} epis={epis || []} />
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" /> Novo Equipamento
-        </Button>
+      <DashboardHeader title="Inventário de EPIs e Materiais">
+        <p className="text-sm text-muted-foreground hidden lg:block">Lista de todos os itens em stock.</p>
+        <div className='flex-1' />
+        <Button variant="outline"><PackagePlus className="mr-2 h-4 w-4" /> Entrada em Stock</Button>
+        <Button><PlusCircle className="mr-2 h-4 w-4" /> Adicionar Novo Item</Button>
       </DashboardHeader>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-8">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Itens em Stock</CardTitle>
-            <Shield className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            {episLoading ? (
-               <Loader2 className="h-6 w-6 animate-spin" />
-            ) : (
-                <>
-                    <div className="text-2xl font-bold">{stats.total}</div>
-                    <p className="text-xs text-muted-foreground">Total de todos os equipamentos</p>
-                </>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Stock Baixo</CardTitle>
-            <Shield className="h-4 w-4 text-orange-500" />
-          </CardHeader>
-          <CardContent>
-             {episLoading ? (
-               <Loader2 className="h-6 w-6 animate-spin" />
-            ) : (
-                <>
-                    <div className="text-2xl font-bold">{stats.lowStock}</div>
-                    <p className="text-xs text-muted-foreground">Itens a precisar de reabastecimento</p>
-                </>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Fora de Stock</CardTitle>
-            <Shield className="h-4 w-4 text-destructive" />
-          </CardHeader>
-          <CardContent>
-            {episLoading ? (
-               <Loader2 className="h-6 w-6 animate-spin" />
-            ) : (
-                <>
-                    <div className="text-2xl font-bold">{stats.outOfStock}</div>
-                    <p className="text-xs text-muted-foreground">Itens sem stock</p>
-                </>
-            )}
-          </CardContent>
-        </Card>
-      </div>
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">Inventário de EPI</CardTitle>
-            <CardDescription>
-              Acompanhe o stock de todos os equipamentos de proteção individual.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+      <Card>
+        <CardHeader>
+            <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div className="flex items-center gap-4 w-full md:w-auto">
+                     <Select defaultValue="all">
+                        <SelectTrigger className="w-full md:w-[180px]">
+                            <SelectValue placeholder="Filtrar por Categoria" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Todos</SelectItem>
+                            <SelectItem value="protecao-cabeca">Proteção de Cabeça</SelectItem>
+                            <SelectItem value="protecao-ocular">Proteção Ocular</SelectItem>
+                            <SelectItem value="protecao-respiratoria">Proteção Respiratória</SelectItem>
+                        </SelectContent>
+                    </Select>
+                     <div className="relative flex-1 md:flex-initial">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input placeholder="Nome ou código..." className="pl-8" />
+                    </div>
+                </div>
+                <Button variant="ghost">
+                    Ordenar por Stock (Desc)
+                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                </Button>
+            </div>
+        </CardHeader>
+        <CardContent>
             {episLoading ? (
-                <div className="flex justify-center items-center h-48"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+                <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
             ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Equipamento</TableHead>
+                  <TableHead>Produto</TableHead>
                   <TableHead>Categoria</TableHead>
-                  <TableHead className="text-center">Quantidade</TableHead>
-                  <TableHead className="text-center">Estado</TableHead>
+                  <TableHead className="text-center">Stock Atual</TableHead>
+                  <TableHead className="text-center">Stock Mín.</TableHead>
+                  <TableHead>Validade</TableHead>
+                  <TableHead>Localização</TableHead>
+                  <TableHead className='text-center'>Estado</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -175,51 +122,18 @@ export default function EpiPage() {
                   <TableRow key={item.id}>
                     <TableCell className="font-medium">{item.name}</TableCell>
                     <TableCell>{item.category}</TableCell>
-                    <TableCell className="text-center">{item.quantity}</TableCell>
+                    <TableCell className="text-center font-bold">{item.quantity}</TableCell>
+                    <TableCell className="text-center text-muted-foreground">{item.lowStockThreshold}</TableCell>
+                    <TableCell>{item.expiryDate ? format(new Date(item.expiryDate), 'dd/MM/yyyy') : 'N/A'}</TableCell>
+                    <TableCell>{item.location || 'N/A'}</TableCell>
                     <TableCell className="text-center">{getStockStatus(item)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
             )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">Histórico de Entregas</CardTitle>
-            <CardDescription>
-                Registo de todos os EPIs entregues aos trabalhadores.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-             {deliveriesLoading ? (
-                <div className="flex justify-center items-center h-48"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
-            ) : (
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Trabalhador</TableHead>
-                        <TableHead>Equipamento</TableHead>
-                        <TableHead className="text-center">Qtd.</TableHead>
-                        <TableHead>Data</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {deliveries?.map((delivery) => (
-                        <TableRow key={delivery.id}>
-                            <TableCell className="font-medium">{delivery.workerName}</TableCell>
-                            <TableCell>{delivery.epiName}</TableCell>
-                            <TableCell className="text-center">{delivery.quantity}</TableCell>
-                            <TableCell>{format(new Date(delivery.date.seconds * 1000), 'dd/MM/yyyy')}</TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+        </CardContent>
+      </Card>
     </>
   );
 }
