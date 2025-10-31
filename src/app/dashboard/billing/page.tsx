@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -120,6 +121,10 @@ export default function BillingPage() {
 
         return { totalIliquido, imposto, retencao, total, desconto: 0 }; // 'desconto' field kept for summary structure
     }, [items, ivaRate, applyRetention]);
+
+    const handlePrint = () => {
+      window.print();
+    }
 
   return (
     <>
@@ -246,8 +251,8 @@ export default function BillingPage() {
                         <CardDescription>{docType} n.º {invoiceNumber}</CardDescription>
                     </div>
                     <div className="flex gap-2">
-                        <Button variant="outline" size="icon" onClick={() => window.print()}><Printer className="h-4 w-4"/></Button>
-                        <Button variant="outline" size="icon"><FileDown className="h-4 w-4"/></Button>
+                        <Button variant="outline" size="icon" onClick={handlePrint} disabled={items.length === 0}><Printer className="h-4 w-4"/></Button>
+                        <Button variant="outline" size="icon" onClick={handlePrint} disabled={items.length === 0}><FileDown className="h-4 w-4"/></Button>
                     </div>
                 </CardHeader>
                 <CardContent className="p-8 border-t bg-white text-black dark:bg-gray-950 dark:text-white print:p-0 print:border-none">
@@ -379,3 +384,4 @@ export default function BillingPage() {
     </>
   );
 }
+
