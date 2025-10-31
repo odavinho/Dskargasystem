@@ -1,24 +1,29 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, onSnapshot, QuerySnapshot, DocumentData } from 'firebase/firestore';
+import { collection, onSnapshot, QuerySnapshot, DocumentData, orderBy, query } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 
 export interface Candidate {
   id: string;
   name: string;
-  age?: number;
-  qualifications?: string;
-  course?: string;
-  address?: string;
-  skills?: string;
-  certifications?: string;
-  previousCompanies?: string;
-  areaOfSpecialization?: string;
-  workExperience?: string;
-  phoneNumber?: string;
+  role?: string;
   email?: string;
+  phoneNumber?: string;
+  seniority?: string;
+  gender?: string;
+  age?: number;
+  areaOfSpecialization?: string;
+  yearsOfExperience?: number;
+  course?: string;
+  skills?: string;
+  qualifications?: string;
+  languages?: string;
+  previousCompanies?: string;
+  certifications?: string;
+  experienceSummary?: string;
   status: 'Pendente' | 'Em entrevista' | 'Contratado' | 'Rejeitado';
+  createdAt: any;
 }
 
 export function useCandidates() {
@@ -30,14 +35,17 @@ export function useCandidates() {
     if (!firestore) return;
 
     setLoading(true);
-    const candidatesCollection = collection(firestore, 'candidates');
+    const candidatesQuery = query(collection(firestore, 'candidates'), orderBy('createdAt', 'desc'));
     
-    const unsubscribe = onSnapshot(candidatesCollection, (snapshot: QuerySnapshot<DocumentData>) => {
+    const unsubscribe = onSnapshot(candidatesQuery, (snapshot: QuerySnapshot<DocumentData>) => {
       const candidatesData = snapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data(),
       } as Candidate));
       setCandidates(candidatesData);
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching candidates:", error);
       setLoading(false);
     });
 

@@ -5,156 +5,121 @@ import { useState } from "react";
 import { DashboardHeader } from "@/components/dashboard/header";
 import { CandidateAnalysis } from "@/components/dashboard/candidate-analysis";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  CardFooter,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { MoreHorizontal, Search, List, LayoutGrid, User, Loader2 } from "lucide-react";
+import { Search, Filter, Briefcase, Code, User, Phone, Calendar, Users, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useCandidates } from "@/hooks/use-candidates";
+import { useCandidates, type Candidate } from "@/hooks/use-candidates";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { CandidateDetailDialog } from "@/components/dashboard/candidate-detail-dialog";
 
+const recruiters = ['Ana', 'Beatriz', 'Carlos'];
 
 export default function CandidatesPage() {
-  const [view, setView] = useState<'list' | 'grid'>('list');
   const { candidates, loading } = useCandidates();
+  const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
+
+  const getRecruiter = (candidateId: string) => {
+      const hash = candidateId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+      return recruiters[hash % recruiters.length];
+  }
 
   return (
     <>
-      <DashboardHeader title="Candidatos">
-        <div className="relative ml-auto flex-1 md:grow-0">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Procurar candidatos..."
-            className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
-          />
-        </div>
-        <div className="flex items-center gap-2">
-            <Button variant={view === 'list' ? 'secondary' : 'ghost'} size="icon" onClick={() => setView('list')}>
-                <List className="h-4 w-4" />
-                <span className="sr-only">Lista</span>
-            </Button>
-            <Button variant={view === 'grid' ? 'secondary' : 'ghost'} size="icon" onClick={() => setView('grid')}>
-                <LayoutGrid className="h-4 w-4" />
-                <span className="sr-only">Grelha</span>
-            </Button>
-        </div>
+      <DashboardHeader title="Gestão de Candidatos">
+        <p className="text-sm text-muted-foreground hidden lg:block">
+            Pesquise, visualize e gerencie todos os candidatos em seu banco de talentos.
+        </p>
+        <div className="flex-1" />
         <CandidateAnalysis />
       </DashboardHeader>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="font-headline">Base de Dados de Candidatos</CardTitle>
-          <CardDescription>
-            Navegue, pesquise e gira todos os potenciais candidatos.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
+            <div className="flex flex-col md:flex-row gap-4 mb-6">
+                <div className="relative flex-1">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input placeholder="Buscar por nome..." className="pl-8" />
+                </div>
+                 <div className="relative flex-1">
+                    <Briefcase className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input placeholder="Buscar por cargo..." className="pl-8" />
+                </div>
+                 <div className="relative flex-1">
+                    <Code className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input placeholder="Habilidades: React, Node.js..." className="pl-8" />
+                </div>
+                <Select>
+                    <SelectTrigger className="w-full md:w-[180px]">
+                        <SelectValue placeholder="Todas as Áreas" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="tecnologia">Tecnologia</SelectItem>
+                        <SelectItem value="design">Design</SelectItem>
+                        <SelectItem value="gerenciamento">Gerenciamento</SelectItem>
+                        <SelectItem value="dados">Dados</SelectItem>
+                    </SelectContent>
+                </Select>
+                 <Button variant="outline">
+                    <Filter className="mr-2 h-4 w-4" />
+                    Filtros
+                </Button>
+            </div>
+
+            <div className="text-sm text-muted-foreground mb-4">
+                {loading ? 'A carregar...' : `Exibindo ${candidates.length} de ${candidates.length} candidatos.`}
+            </div>
+
           {loading ? (
-             <div className="flex justify-center items-center h-64">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+             <div className="flex justify-center items-center h-96">
+                <Loader2 className="h-12 w-12 animate-spin text-muted-foreground" />
              </div>
-          ) : view === 'list' ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead>Especialização</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead>Competências</TableHead>
-                  <TableHead>Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {candidates.map((candidate) => (
-                  <TableRow key={candidate.id}>
-                    <TableCell className="font-medium">{candidate.name}</TableCell>
-                    <TableCell>{candidate.areaOfSpecialization}</TableCell>
-                    <TableCell>
-                      <Badge variant={
-                        candidate.status === 'Contratado' ? 'default' : 
-                        candidate.status === 'Em entrevista' ? 'secondary' : 
-                        candidate.status === 'Rejeitado' ? 'destructive' : 'outline'
-                      }>
-                        {candidate.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {candidate.skills?.split(',').map((skill) => (
-                          <Badge key={skill} variant="secondary" className="font-normal">{skill.trim()}</Badge>
-                        ))}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                          <span className="sr-only">Abrir menu</span>
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem>Ver Detalhes</DropdownMenuItem>
-                        <DropdownMenuItem>Editar</DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive">Apagar</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {candidates.map((candidate) => (
-                <Card key={candidate.id} className="flex flex-col">
-                  <CardHeader className="flex flex-col items-center text-center">
-                    <Avatar className="w-16 h-16 mb-4">
+                <Card key={candidate.id} className="flex flex-col p-4">
+                  <div className="flex items-start gap-4">
+                    <Avatar className="w-12 h-12 border">
                       <AvatarImage src={`https://picsum.photos/seed/${candidate.id}/100/100`} />
-                      <AvatarFallback>{candidate.name.charAt(0)}</AvatarFallback>
+                      <AvatarFallback>{candidate.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
                     </Avatar>
-                    <CardTitle className="text-lg font-headline">{candidate.name}</CardTitle>
-                    <CardDescription>{candidate.areaOfSpecialization}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex-grow space-y-2">
-                    <Badge variant={
-                        candidate.status === 'Contratado' ? 'default' : 
-                        candidate.status === 'Em entrevista' ? 'secondary' : 
-                        candidate.status === 'Rejeitado' ? 'destructive' : 'outline'
-                      } className="w-full justify-center">
-                        {candidate.status}
-                    </Badge>
-                     <div className="flex flex-wrap gap-1 justify-center pt-2">
-                      {candidate.skills?.split(',').map((skill) => (
-                        <Badge key={skill} variant="secondary" className="font-normal">{skill.trim()}</Badge>
-                      ))}
+                    <div className="flex-1">
+                        <h3 className="font-bold text-base font-headline">{candidate.name}</h3>
+                        <p className="text-sm text-muted-foreground">{candidate.role || 'N/A'}</p>
                     </div>
-                  </CardContent>
-                  <CardFooter>
-                    <Button variant="outline" className="w-full">Ver Perfil</Button>
-                  </CardFooter>
+                  </div>
+                  <div className="flex-grow space-y-2 mt-4 text-sm">
+                    <div className="flex items-center gap-2 text-muted-foreground"><Briefcase className="h-4 w-4" /> <span>{candidate.areaOfSpecialization || 'N/A'}</span></div>
+                    <div className="flex items-center gap-2 text-muted-foreground"><Calendar className="h-4 w-4" /> <span>{candidate.yearsOfExperience ?? 'N/A'} anos de exp.</span></div>
+                    <div className="flex items-center gap-2 text-muted-foreground"><Phone className="h-4 w-4" /> <span>{candidate.phoneNumber || 'N/A'}</span></div>
+                    <div className="flex items-center gap-2 text-muted-foreground"><User className="h-4 w-4" /> <span>{candidate.age ?? 'N/A'} anos</span></div>
+                    <div className="flex items-center gap-2 text-muted-foreground"><Users className="h-4 w-4" /> <span>Recrutador(a): {getRecruiter(candidate.id)}</span></div>
+                  </div>
+                  <Button variant="outline" className="w-full mt-4" onClick={() => setSelectedCandidate(candidate)}>
+                    Visualizar Perfil
+                  </Button>
                 </Card>
               ))}
             </div>
           )}
         </CardContent>
       </Card>
+      
+      <CandidateDetailDialog 
+        candidate={selectedCandidate}
+        recruiter={selectedCandidate ? getRecruiter(selectedCandidate.id) : ''}
+        open={!!selectedCandidate}
+        onOpenChange={(isOpen) => !isOpen && setSelectedCandidate(null)}
+      />
     </>
   );
 }

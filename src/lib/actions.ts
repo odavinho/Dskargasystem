@@ -1,6 +1,6 @@
 'use server';
 
-import { analyzeCandidateCv } from '@/ai/flows/analyze-candidate-cv';
+import { analyzeCandidateCv, AnalyzeCandidateCvOutput } from '@/ai/flows/analyze-candidate-cv';
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 
@@ -11,7 +11,7 @@ const CvAnalysisSchema = z.object({
 type State = {
   success: boolean;
   message: string;
-  data?: any;
+  data?: AnalyzeCandidateCvOutput;
 };
 
 // A helper function to convert a File to a Data URI
@@ -51,6 +51,7 @@ export async function analyzeCvAction(prevState: State, formData: FormData): Pro
     return { success: true, message: 'CV analyzed successfully.', data: analysisResult };
   } catch (error) {
     console.error('Error analyzing CV:', error);
-    return { success: false, message: 'An unexpected error occurred.' };
+    const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred.';
+    return { success: false, message: errorMessage };
   }
 }

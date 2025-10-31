@@ -9,17 +9,21 @@ import {
 
 export interface CandidateData {
   name: string;
-  age?: number;
-  qualifications?: string;
-  course?: string;
-  address?: string;
-  skills?: string;
-  certifications?: string;
-  previousCompanies?: string;
-  areaOfSpecialization?: string;
-  workExperience?: string;
-  phoneNumber?: string;
+  role?: string;
   email?: string;
+  phoneNumber?: string;
+  seniority?: string;
+  gender?: string;
+  age?: number;
+  areaOfSpecialization?: string;
+  yearsOfExperience?: number;
+  course?: string;
+  skills?: string;
+  qualifications?: string;
+  languages?: string;
+  previousCompanies?: string;
+  certifications?: string;
+  experienceSummary?: string;
 }
 
 export async function addCandidate(
