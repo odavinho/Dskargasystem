@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -25,12 +25,17 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { PlusCircle, Trash2, Printer } from 'lucide-react';
 import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { services, type Service } from '@/lib/data';
+
 
 const paymentSchema = z.object({
   workers: z.array(
     z.object({
+      id: z.string().optional(),
       name: z.string().optional(),
       department: z.string().optional(),
       category: z.string().optional(),
@@ -53,19 +58,42 @@ const numberFormat = (value: number) => {
 
 
 export default function PaymentGuidePage() {
+  const [selectedService, setSelectedService] = useState<Service | null>(null);
+
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentSchema),
     defaultValues: {
-      workers: [{ name: '', department: '', category: '', daysWorked: 22, baseSalary: 0, dailyValue: 0 }],
+      workers: [],
     },
   });
 
-  const { fields, append, remove, update } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
     name: 'workers',
   });
 
   const watchWorkers = form.watch('workers');
+  
+  const handleServiceChange = (serviceId: string) => {
+    const service = services.find(s => s.id === serviceId);
+    if (service) {
+      setSelectedService(service);
+      const allocated = service.allocatedWorkers?.map(w => ({
+        id: w.id,
+        name: w.name,
+        department: '',
+        category: '',
+        daysWorked: 22,
+        baseSalary: 0,
+        dailyValue: 0,
+      })) || [];
+      replace(allocated);
+    } else {
+        setSelectedService(null);
+        replace([]);
+    }
+  };
+
 
   const handleValueChange = (index: number, field: 'baseSalary' | 'dailyValue' | 'daysWorked', value: number) => {
     const worker = watchWorkers[index];
@@ -83,7 +111,7 @@ export default function PaymentGuidePage() {
       baseSalary = dailyValue * 22; // Assume 22 working days for base salary
     } else if (field === 'baseSalary') {
       baseSalary = value;
-      dailyValue = baseSalary / 22;
+      dailyValue = baseSalary > 0 ? baseSalary / 22 : 0;
     }
 
     // Update form state for all potentially changed fields
@@ -113,10 +141,29 @@ export default function PaymentGuidePage() {
       </DashboardHeader>
       <Card>
         <CardHeader>
-          <CardTitle className="font-headline">Gerar Guia de Pagamento</CardTitle>
-          <CardDescription>
-            Preencha os dados para calcular o pagamento dos trabalhadores de serviços eventuais.
-          </CardDescription>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+                <CardTitle className="font-headline">Gerar Guia de Pagamento</CardTitle>
+                <CardDescription>
+                    Selecione um serviço para preencher automaticamente os trabalhadores.
+                </CardDescription>
+            </div>
+             <div className="space-y-2 w-full md:w-auto md:min-w-[250px]">
+                <Label>Selecionar Serviço</Label>
+                 <Select onValueChange={handleServiceChange}>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Selecione um serviço..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {services.filter(s => s.type === 'Baseado em evento').map(service => (
+                            <SelectItem key={service.id} value={service.id}>
+                                {service.client} - {service.id}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -138,7 +185,13 @@ export default function PaymentGuidePage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {fields.map((field, index) => (
+                    {fields.length === 0 ? (
+                        <TableRow>
+                            <TableCell colSpan={10} className='text-center py-10 text-muted-foreground'>
+                                Selecione um serviço para ver os trabalhadores alocados.
+                            </TableCell>
+                        </TableRow>
+                    ) : fields.map((field, index) => (
                       <TableRow key={field.id}>
                         <TableCell>
                           <FormField control={form.control} name={`workers.${index}.name`} render={({ field }) => ( <FormItem><FormControl><Input {...field} /></FormControl></FormItem>)} />

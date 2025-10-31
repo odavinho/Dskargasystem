@@ -28,9 +28,14 @@ export default function CandidatesPage() {
   const { candidates, loading } = useCandidates();
   const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
 
+  // Function to get a consistent recruiter based on candidate ID
   const getRecruiter = (candidateId: string) => {
-      const hash = candidateId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-      return recruiters[hash % recruiters.length];
+    const hash = candidateId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    return recruiters[hash % recruiters.length];
+  }
+
+  const getCandidateRecruiter = (candidate: Candidate) => {
+      return candidate.recruiter || getRecruiter(candidate.id);
   }
 
   return (
@@ -102,7 +107,7 @@ export default function CandidatesPage() {
                     <div className="flex items-center gap-2 text-muted-foreground"><Calendar className="h-4 w-4" /> <span>{candidate.yearsOfExperience ?? 'N/A'} anos de exp.</span></div>
                     <div className="flex items-center gap-2 text-muted-foreground"><Phone className="h-4 w-4" /> <span>{candidate.phoneNumber || 'N/A'}</span></div>
                     <div className="flex items-center gap-2 text-muted-foreground"><User className="h-4 w-4" /> <span>{candidate.age ?? 'N/A'} anos</span></div>
-                    <div className="flex items-center gap-2 text-muted-foreground"><Users className="h-4 w-4" /> <span>Recrutador(a): {getRecruiter(candidate.id)}</span></div>
+                    <div className="flex items-center gap-2 text-muted-foreground"><Users className="h-4 w-4" /> <span>Recrutador(a): {getCandidateRecruiter(candidate)}</span></div>
                   </div>
                   <Button variant="outline" className="w-full mt-4" onClick={() => setSelectedCandidate(candidate)}>
                     Visualizar Perfil
@@ -116,7 +121,7 @@ export default function CandidatesPage() {
       
       <CandidateDetailDialog 
         candidate={selectedCandidate}
-        recruiter={selectedCandidate ? getRecruiter(selectedCandidate.id) : ''}
+        recruiter={selectedCandidate ? getCandidateRecruiter(selectedCandidate) : ''}
         open={!!selectedCandidate}
         onOpenChange={(isOpen) => !isOpen && setSelectedCandidate(null)}
       />
