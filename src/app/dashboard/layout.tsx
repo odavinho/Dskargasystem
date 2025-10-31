@@ -3,20 +3,15 @@
 
 import Link from 'next/link';
 import {
-  BarChart,
-  Briefcase,
-  CalendarCheck,
-  FileText,
-  Home,
-  Settings,
-  User,
-  Users,
-  Shield,
-  Siren,
-  Banknote,
-  Landmark,
+  BarChart, Briefcase, CalendarCheck, FileText, Home, Settings, User, Users, Shield, Siren, Banknote, Landmark,
+  LayoutDashboard, Book, FolderKanban, Scale, GanttChart, BrainCircuit, Receipt, GitBranch
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 
 import {
   SidebarProvider,
@@ -27,12 +22,17 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarFooter,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Logo } from '@/components/icons';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { cn } from '@/lib/utils';
+
 
 const navItems = [
   { href: '/dashboard', icon: Home, label: 'Painel' },
@@ -42,15 +42,45 @@ const navItems = [
   { href: '/dashboard/epi', icon: Shield, label: 'EPI' },
   { href: '/dashboard/attendance', icon: CalendarCheck, label: 'Assiduidade' },
   { href: '/dashboard/accidents', icon: Siren, label: 'Acidentes' },
-  { href: '/dashboard/billing', icon: FileText, label: 'Faturação' },
-  { href: '/dashboard/payroll', icon: Banknote, label: 'Salários' },
-  { href: '/dashboard/cash-flow', icon: Landmark, label: 'Fluxo de Caixa' },
+  { 
+    id: 'finance',
+    icon: Banknote, 
+    label: 'Gestão Financeira',
+    subItems: [
+        { href: '/dashboard/finance', icon: LayoutDashboard, label: 'Dashboard' },
+        { href: '/dashboard/billing', icon: FileText, label: 'Faturação' },
+        { href: '/dashboard/bank-reconciliation', icon: GitBranch, label: 'Conciliação Bancária' },
+        { href: '/dashboard/accounts-payable-receivable', icon: Scale, label: 'Contas a Pagar/Receber' },
+        { href: '/dashboard/cash-flow', icon: Landmark, label: 'Fluxo de Caixa' },
+        { href: '/dashboard/kpi-analysis', icon: GanttChart, label: 'Análise de KPIs' },
+        { href: '/dashboard/ai-analysis', icon: BrainCircuit, label: 'Análise com IA' },
+        { href: '/dashboard/financial-statements', icon: Receipt, label: 'Demonstrações' },
+    ]
+  },
+  { 
+    id: 'accounting',
+    icon: Book, 
+    label: 'Gestão Contabilística',
+    subItems: [
+        { href: '/dashboard/accounting', icon: LayoutDashboard, label: 'Dashboard' },
+        { href: '/dashboard/accounting/chart-of-accounts', icon: FolderKanban, label: 'Plano de Contas' },
+        { href: '/dashboard/accounting/journal', icon: Scale, label: 'Lançamentos' },
+    ]
+  },
   { href: '/dashboard/reports', icon: BarChart, label: 'Relatórios' },
   { href: '/dashboard/settings', icon: Settings, label: 'Configurações' },
 ];
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({
+    finance: pathname.startsWith('/dashboard/finance') || pathname.startsWith('/dashboard/billing') || pathname.startsWith('/dashboard/cash-flow') || pathname.startsWith('/dashboard/bank-reconciliation') || pathname.startsWith('/dashboard/accounts-payable-receivable') || pathname.startsWith('/dashboard/kpi-analysis') || pathname.startsWith('/dashboard/ai-analysis') || pathname.startsWith('/dashboard/financial-statements'),
+    accounting: pathname.startsWith('/dashboard/accounting'),
+  });
+
+  const toggleMenu = (id: string) => {
+    setOpenMenus(prev => ({...prev, [id]: !prev[id]}));
+  }
 
   return (
     <FirebaseClientProvider>
@@ -64,18 +94,51 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <SidebarContent>
             <SidebarMenu>
               {navItems.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                   <SidebarMenuButton
-                      asChild
-                      isActive={pathname === item.href}
-                      tooltip={item.label}
-                    >
-                      <Link href={item.href}>
-                        <item.icon />
-                        <span>{item.label}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
+                item.subItems ? (
+                  <Collapsible key={item.id} open={openMenus[item.id]} onOpenChange={() => toggleMenu(item.id)}>
+                    <SidebarMenuItem>
+                        <CollapsibleTrigger asChild>
+                            <SidebarMenuButton
+                                className="w-full justify-between"
+                                isActive={pathname.startsWith(`/dashboard/${item.id}`)}
+                                tooltip={item.label}
+                                >
+                                <div className='flex items-center gap-2'>
+                                  <item.icon />
+                                  <span>{item.label}</span>
+                                </div>
+                            </SidebarMenuButton>
+                       </CollapsibleTrigger>
+                    </SidebarMenuItem>
+                    <CollapsibleContent>
+                       <SidebarMenuSub>
+                          {item.subItems.map(subItem => (
+                            <SidebarMenuSubItem key={subItem.href}>
+                               <SidebarMenuSubButton asChild isActive={pathname === subItem.href}>
+                                <Link href={subItem.href}>
+                                    <subItem.icon />
+                                    <span>{subItem.label}</span>
+                                </Link>
+                               </SidebarMenuSubButton>
+                            </SidebarMenuSubItem>
+                          ))}
+                       </SidebarMenuSub>
+                    </CollapsibleContent>
+                  </Collapsible>
+                ) : (
+                  <SidebarMenuItem key={item.href}>
+                     <SidebarMenuButton
+                        asChild
+                        isActive={pathname === item.href}
+                        tooltip={item.label}
+                      >
+                        <Link href={item.href!}>
+                          <item.icon />
+                          <span>{item.label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
               ))}
             </SidebarMenu>
           </SidebarContent>
