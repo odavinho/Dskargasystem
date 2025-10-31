@@ -1,6 +1,7 @@
 
 'use client';
 
+import { useState, useMemo, useEffect } from 'react';
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -19,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Table,
   TableBody,
@@ -27,105 +29,213 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-import { Calendar as CalendarIcon, FileDown, Printer } from "lucide-react";
+import { Checkbox } from '@/components/ui/checkbox';
+import { Calendar as CalendarIcon, FileDown, Printer, Trash2, PlusCircle } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Separator } from "@/components/ui/separator";
 import { Logo } from "@/components/icons";
 import Image from "next/image";
+import { format } from 'date-fns';
+import { pt } from 'date-fns/locale';
 
-const invoiceItems = [
+interface InvoiceItem {
+    id: number;
+    description: string;
+    quantity: number;
+    price: number;
+    discount: number;
+}
+
+const clients = [
     {
-      code: 'ESVRV',
-      description: 'EQUIPAMENTO SISTEMA VRV dos 72 Quartos, Corredores 12 Unidades',
-      price: 146736261.00,
-      quantity: 1,
-      tax: 14.00,
-      discount: 0.00,
+        id: 'client-1',
+        name: 'Hotel Ekuikui I',
+        nif: '54170778298',
+        address: 'Rua Torres Garcia, Cidade Alta – Huambo',
+        city: 'Huambo - Angola'
     },
     {
-      code: 'SAD',
-      description: 'SERVICOS DE ALVENARIA 6 PISOS',
-      price: 1053333.33,
-      quantity: 6,
-      tax: 14.00,
-      discount: 0.00,
-    },
-    {
-      code: 'SVIVRV',
-      description: 'SERVICO DE REMOCAO E INSTALACAO DE SISTEMA VRV',
-      price: 45000000.00,
-      quantity: 1,
-      tax: 14.00,
-      discount: 0.00,
-    },
+        id: 'client-2',
+        name: 'Cliente B',
+        nif: '12345678901',
+        address: 'Outro Endereço',
+        city: 'Luanda - Angola'
+    }
 ];
 
-const calculateTotals = () => {
-    const totalIliquido = invoiceItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
-    const imposto = totalIliquido * 0.14; // Assuming a flat 14% tax for simplicity from the image
-    const total = totalIliquido + imposto;
-    
-    return {
-        totalIliquido,
-        imposto,
-        total,
-        desconto: 0,
-        retencao: 0,
-    };
-};
-
 export default function BillingPage() {
-    const { totalIliquido, imposto, total, desconto, retencao } = calculateTotals();
+    const [docType, setDocType] = useState('Fatura');
+    const [invoiceNumber, setInvoiceNumber] = useState(`FT ${new Date().getFullYear()}/${Math.floor(Math.random() * 1000)}`);
+    
+    const [selectedClientId, setSelectedClientId] = useState(clients[0].id);
+    const [issueDate, setIssueDate] = useState<Date | undefined>(new Date());
+    const [dueDate, setDueDate] = useState<Date | undefined>();
+
+    const [items, setItems] = useState<InvoiceItem[]>([]);
+    const [newItem, setNewItem] = useState({ description: '', quantity: 1, price: 0, discount: 0 });
+    
+    const [observations, setObservations] = useState('');
+    const [ivaRate, setIvaRate] = useState(14);
+    const [applyRetention, setApplyRetention] = useState(false);
+
+    const selectedClient = useMemo(() => clients.find(c => c.id === selectedClientId), [selectedClientId]);
+
+    useEffect(() => {
+        const prefix = {
+            'Fatura': 'FT',
+            'Fatura Proforma': 'FP',
+            'Orçamento': 'ORC',
+            'Nota de Crédito': 'NC',
+        }[docType] || 'DOC';
+        setInvoiceNumber(`${prefix} ${new Date().getFullYear()}/${Math.floor(Math.random() * 1000)}`);
+    }, [docType]);
+
+    const handleAddItem = () => {
+        if (!newItem.description || newItem.quantity <= 0 || newItem.price <= 0) {
+            // Basic validation
+            return;
+        }
+        setItems([...items, { ...newItem, id: Date.now() }]);
+        setNewItem({ description: '', quantity: 1, price: 0, discount: 0 });
+    };
+    
+    const handleRemoveItem = (id: number) => {
+        setItems(items.filter(item => item.id !== id));
+    };
+
+    const totals = useMemo(() => {
+        const totalIliquido = items.reduce((acc, item) => acc + (item.price * item.quantity * (1 - item.discount / 100)), 0);
+        const imposto = totalIliquido * (ivaRate / 100);
+        const retencao = applyRetention ? totalIliquido * 0.065 : 0;
+        const total = totalIliquido + imposto - retencao;
+
+        return { totalIliquido, imposto, retencao, total, desconto: 0 }; // 'desconto' field kept for summary structure
+    }, [items, ivaRate, applyRetention]);
 
   return (
     <>
       <DashboardHeader title="Faturação" />
       <div className="grid gap-8 md:grid-cols-3">
-        <div className="md:col-span-1">
+        <div className="md:col-span-1 flex flex-col gap-6">
           <Card>
             <CardHeader>
-              <CardTitle className="font-headline">Gerar Fatura</CardTitle>
-              <CardDescription>Preencha os detalhes para criar uma nova fatura.</CardDescription>
+              <CardTitle className="font-headline">Gerar Documento</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-4">
                 <div className="space-y-2">
-                    <Label>Cliente</Label>
-                    <Select>
-                        <SelectTrigger><SelectValue placeholder="Selecione um cliente" /></SelectTrigger>
+                    <Label>Tipo de Documento</Label>
+                    <Select value={docType} onValueChange={setDocType}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="client-a">Hotel Ekuikui I</SelectItem>
-                            <SelectItem value="client-b">Cliente B</SelectItem>
+                            <SelectItem value="Fatura">Fatura</SelectItem>
+                            <SelectItem value="Fatura Proforma">Fatura Proforma</SelectItem>
+                            <SelectItem value="Orçamento">Orçamento</SelectItem>
+                            <SelectItem value="Nota de Crédito">Nota de Crédito</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
                 <div className="space-y-2">
-                    <Label>Data de Emissão</Label>
-                    <Popover>
-                        <PopoverTrigger asChild>
-                            <Button variant="outline" className="w-full justify-start text-left font-normal">
-                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                <span>26 de Junho, 2025</span>
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0"><Calendar /></PopoverContent>
-                    </Popover>
+                    <Label>Cliente</Label>
+                    <Select value={selectedClientId} onValueChange={setSelectedClientId}>
+                        <SelectTrigger><SelectValue placeholder="Selecione um cliente" /></SelectTrigger>
+                        <SelectContent>
+                            {clients.map(client => (
+                                <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                 </div>
-                <div className="space-y-2">
-                    <Label htmlFor="reference">Referência (PP)</Label>
-                    <Input id="reference" defaultValue="PP 2025/30" />
+                <div className='grid grid-cols-2 gap-4'>
+                    <div className="space-y-2">
+                        <Label>Data de Emissão</Label>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button variant="outline" className="w-full justify-start text-left font-normal">
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {issueDate ? format(issueDate, 'PPP', { locale: pt }) : <span>Selecione a data</span>}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={issueDate} onSelect={setIssueDate} initialFocus /></PopoverContent>
+                        </Popover>
+                    </div>
+                     <div className="space-y-2">
+                        <Label>Data de Vencimento</Label>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button variant="outline" className="w-full justify-start text-left font-normal">
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {dueDate ? format(dueDate, 'PPP', { locale: pt }) : <span>Selecione a data</span>}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={dueDate} onSelect={setDueDate} /></PopoverContent>
+                        </Popover>
+                    </div>
                 </div>
-                <Button className="w-full">Gerar Fatura</Button>
             </CardContent>
           </Card>
+
+           <Card>
+              <CardHeader>
+                <CardTitle className="font-headline text-lg">Itens</CardTitle>
+              </CardHeader>
+              <CardContent className='space-y-4'>
+                <div className='space-y-2'>
+                    <Label>Descrição</Label>
+                    <Input placeholder="Descrição do serviço/produto" value={newItem.description} onChange={(e) => setNewItem({...newItem, description: e.target.value})} />
+                </div>
+                 <div className="grid grid-cols-3 gap-2">
+                    <div className='space-y-2'>
+                        <Label>Qtd.</Label>
+                        <Input type="number" value={newItem.quantity} onChange={(e) => setNewItem({...newItem, quantity: parseFloat(e.target.value) || 1})} />
+                    </div>
+                     <div className='space-y-2'>
+                        <Label>Preço Unit.</Label>
+                        <Input type="number" placeholder="0" value={newItem.price} onChange={(e) => setNewItem({...newItem, price: parseFloat(e.target.value) || 0})} />
+                    </div>
+                     <div className='space-y-2'>
+                        <Label>Desc. (%)</Label>
+                        <Input type="number" placeholder="0" value={newItem.discount} onChange={(e) => setNewItem({...newItem, discount: parseFloat(e.target.value) || 0})} />
+                    </div>
+                 </div>
+                 <Button className="w-full" onClick={handleAddItem}><PlusCircle className="mr-2 h-4 w-4"/> Adicionar Item</Button>
+              </CardContent>
+           </Card>
+
+            <Card>
+                <CardHeader>
+                   <CardTitle className="font-headline text-lg">Detalhes Adicionais</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                        <Label>Observações</Label>
+                        <Textarea value={observations} onChange={(e) => setObservations(e.target.value)} />
+                    </div>
+                     <div className="space-y-2">
+                        <Label>Taxa de IVA (%)</Label>
+                        <Input type="number" value={ivaRate} onChange={(e) => setIvaRate(parseFloat(e.target.value) || 0)} />
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        <Checkbox id="retention" checked={applyRetention} onCheckedChange={(checked) => setApplyRetention(Boolean(checked))} />
+                        <label htmlFor="retention" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                            Aplicar Retenção na Fonte (6.5%)
+                        </label>
+                    </div>
+                    <Separator />
+                    <div className='text-right'>
+                        <p className='text-muted-foreground'>Total:</p>
+                        <p className='text-2xl font-bold'>{totals.total.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</p>
+                    </div>
+                </CardContent>
+            </Card>
+
         </div>
         <div className="md:col-span-2">
             <Card className="print:shadow-none print:border-none">
                 <CardHeader className="flex flex-row items-center justify-between print:hidden">
                     <div>
-                        <CardTitle className="font-headline">Pré-visualização da Fatura</CardTitle>
-                        <CardDescription>Factura n.º FT 2025/152</CardDescription>
+                        <CardTitle className="font-headline">Pré-visualização</CardTitle>
+                        <CardDescription>{docType} n.º {invoiceNumber}</CardDescription>
                     </div>
                     <div className="flex gap-2">
                         <Button variant="outline" size="icon" onClick={() => window.print()}><Printer className="h-4 w-4"/></Button>
@@ -137,80 +247,84 @@ export default function BillingPage() {
                         <div className="w-2/3">
                             <Logo />
                             <div className="text-xs mt-4 space-y-px">
-                                <p className="font-bold">DS Karga Sistem Formação e Consultoria Empresarial</p>
-                                <p>Morro Bento, Rua da Imetro, Casa S/N Luanda-Angola</p>
-                                <p>Tel: (244) 935463191</p>
-                                <p>Web: www.dskargasistem.com</p>
-                                <p>E-mail: info@dskargasistem.com</p>
-                                <p>Contribuinte: 5000205133</p>
+                                <p className="font-bold">DS KARGA Engenhosos</p>
+                                <p>Luanda, Urbanização Nova Vida, Rua 181, Casa 6024</p>
+                                <p>Tel: (244) 935404823</p>
+                                <p>Web: www.dskarga.com</p>
+                                <p>E-mail: geral@dskarga.com</p>
+                                <p>Contribuinte: 5000870595</p>
                             </div>
                         </div>
                         <div className="w-1/3 text-right">
                            <div className="w-24 h-24 ml-auto mb-4">
                              <Image src="https://api.qrserver.com/v1/create-qr-code/?size=96x96&data=DSKargaSistem" alt="QR Code" width={96} height={96} />
                            </div>
-                           <div className="text-xs">
+                           {selectedClient && (
+                            <div className="text-xs">
                                 <p className="font-bold">Exmo.(s) Sr(s)</p>
-                                <p>Hotel Ekuikui I</p>
-                                <p>Rua Torres Garcia, Cidade Alta – Huambo</p>
-                                <p>Huambo - Angola</p>
+                                <p>{selectedClient.name}</p>
+                                <p>{selectedClient.address}</p>
+                                <p>{selectedClient.city}</p>
                            </div>
+                           )}
                         </div>
                     </div>
                     
                     <div className="mb-4 text-sm font-bold border-b-2 border-black pb-1">
-                        Factura n.º FT 2025/152 (Referente a PP 2025/30)
+                        {docType} n.º {invoiceNumber}
                     </div>
 
                     <div className="grid grid-cols-4 gap-4 text-xs border-b-2 border-black pb-2">
                         <div>
                             <p className="font-bold">Data de emissão</p>
-                            <p>2025-06-26</p>
+                            <p>{issueDate ? format(issueDate, 'yyyy-MM-dd') : 'N/A'}</p>
                         </div>
                         <div>
                             <p className="font-bold">Contribuinte</p>
-                            <p>54170778298</p>
+                            <p>{selectedClient?.nif}</p>
                         </div>
                         <div>
                             <p className="font-bold">Vencimento</p>
-                            <p>2025-06-26</p>
+                            <p>{dueDate ? format(dueDate, 'yyyy-MM-dd') : (issueDate ? format(issueDate, 'yyyy-MM-dd') : 'N/A')}</p>
                         </div>
                         <div>
                             <p className="font-bold">V/ Ref.</p>
                         </div>
                     </div>
-                    <div className="mt-2 text-xs border-b-2 border-black pb-2">
+                    <div className="mt-2 text-xs border-b-2 border-black pb-2 min-h-[40px]">
                         <p className="font-bold">Observações</p>
+                        <p>{observations}</p>
                     </div>
 
                     <div className="my-4">
                         <Table>
                             <TableHeader>
                                 <TableRow className="bg-gray-100 dark:bg-gray-800 text-xs">
-                                    <TableHead className="text-black dark:text-white">Código</TableHead>
+                                    <TableHead className="text-black dark:text-white w-[80px]">Código</TableHead>
                                     <TableHead className="text-black dark:text-white">Descrição</TableHead>
                                     <TableHead className="text-right text-black dark:text-white">Preço Uni.</TableHead>
                                     <TableHead className="text-center text-black dark:text-white">Qtd.</TableHead>
-                                    <TableHead className="text-center text-black dark:text-white">Taxa/IVA %</TableHead>
                                     <TableHead className="text-center text-black dark:text-white">Desc. %</TableHead>
                                     <TableHead className="text-right text-black dark:text-white">Total</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody className="text-xs">
-                                {invoiceItems.map((item) => {
-                                    const itemTotal = item.price * item.quantity;
+                                {items.map((item) => {
+                                    const itemTotal = item.price * item.quantity * (1 - item.discount / 100);
                                     return (
-                                    <TableRow key={item.code} className="border-b border-gray-300">
-                                        <TableCell className="font-medium">{item.code}</TableCell>
-                                        <TableCell>{item.description}</TableCell>
+                                    <TableRow key={item.id} className="border-b border-gray-300">
+                                        <TableCell></TableCell>
+                                        <TableCell className="font-medium">{item.description}</TableCell>
                                         <TableCell className="text-right">{item.price.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</TableCell>
                                         <TableCell className="text-center">{item.quantity.toFixed(2)}</TableCell>
-                                        <TableCell className="text-center">{item.tax.toFixed(2)}%</TableCell>
                                         <TableCell className="text-center">{item.discount.toFixed(2)}%</TableCell>
                                         <TableCell className="text-right font-bold">{itemTotal.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</TableCell>
                                     </TableRow>
                                     );
                                 })}
+                                 {items.length === 0 && (
+                                    <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">Nenhum item adicionado.</TableCell></TableRow>
+                                )}
                             </TableBody>
                         </Table>
                     </div>
@@ -219,9 +333,9 @@ export default function BillingPage() {
                         <div className="w-2/3">
                             <h4 className="font-bold border-b border-black">Imposto/IVA</h4>
                             <div className="flex justify-between mt-1">
-                                <span>IVA (14.00%)</span>
-                                <span>{totalIliquido.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</span>
-                                <span className="font-bold">{imposto.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</span>
+                                <span>IVA ({ivaRate.toFixed(2)}%)</span>
+                                <span>{totals.totalIliquido.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</span>
+                                <span className="font-bold">{totals.imposto.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</span>
                             </div>
                             <div className="mt-4">
                                 <h4 className="font-bold border-b border-black">Bens e Serviços</h4>
@@ -230,22 +344,25 @@ export default function BillingPage() {
                             <div className="mt-4">
                                 <h4 className="font-bold border-b border-black">Dados Bancários</h4>
                                 <p className="mt-1">Banco BIC Beneficiário: DS KARGA SISTEM</p>
-                                <p>Nº de Conta: 1234567891011</p>
-                                <p>IBAN: AO06005100001234567891011</p>
+                                <p>Nº de Conta: AO06.0051.0000.8632.9691.1018.6</p>
+                                <p>IBAN: AO06.0051.0000.8632.9691.1018.6</p>
                             </div>
                         </div>
                         <div className="w-1/3 p-4 bg-gray-100 dark:bg-gray-800">
                             <h4 className="font-bold text-center border-b border-gray-400 pb-1 mb-2">Sumário</h4>
                             <div className="space-y-1">
-                                <div className="flex justify-between"><p>Total ilíquido:</p><p>{totalIliquido.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</p></div>
-                                <div className="flex justify-between"><p>Desconto:</p><p>{desconto.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</p></div>
-                                <div className="flex justify-between"><p>Sem Imposto/IVA/c Desc.:</p><p>{totalIliquido.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</p></div>
-                                <div className="flex justify-between"><p>Imposto/IVA:</p><p>{imposto.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</p></div>
-                                <div className="flex justify-between"><p>Retenção: (0,00%)</p><p>{retencao.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</p></div>
+                                <div className="flex justify-between"><p>Total ilíquido:</p><p>{totals.totalIliquido.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</p></div>
+                                <div className="flex justify-between"><p>Desconto:</p><p>{(items.reduce((acc, item) => acc + item.price * item.quantity * (item.discount / 100) ,0)).toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</p></div>
+                                <div className="flex justify-between"><p>Imposto/IVA:</p><p>{totals.imposto.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</p></div>
+                                {applyRetention && <div className="flex justify-between"><p>Retenção: (6.5%)</p><p>- {totals.retencao.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</p></div>}
                                 <Separator className="my-2 bg-gray-400" />
-                                <div className="flex justify-between font-bold text-sm"><p>Total:</p><p>{total.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</p></div>
+                                <div className="flex justify-between font-bold text-sm"><p>Total:</p><p>{totals.total.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</p></div>
                             </div>
                         </div>
+                    </div>
+                    <div className="text-center text-xs mt-8 pt-4 border-t border-black">
+                        <p>Processado por computador</p>
+                        <p>DS KARGA ENGENHOSOS - Transformando Ideias em Realidade com Engenhosidade e Paixão</p>
                     </div>
                 </CardContent>
             </Card>
@@ -254,5 +371,3 @@ export default function BillingPage() {
     </>
   );
 }
-
-    
