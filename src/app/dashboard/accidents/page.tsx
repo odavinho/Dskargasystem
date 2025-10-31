@@ -1,3 +1,6 @@
+
+'use client';
+
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -17,14 +20,13 @@ import {
     TableRow,
   } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { AccidentReportDialog } from "@/components/dashboard/accident-report-dialog";
 
 export default function AccidentsPage() {
   return (
     <>
       <DashboardHeader title="Acidentes de Trabalho">
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" /> Novo Registo de Acidente
-        </Button>
+        <AccidentReportDialog />
       </DashboardHeader>
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-8">

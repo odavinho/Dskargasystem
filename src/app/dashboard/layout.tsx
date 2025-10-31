@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import {
   BarChart, Briefcase, CalendarCheck, FileText, Home, Settings, User, Users, Shield, Siren, Banknote, Landmark,
-  LayoutDashboard, Book, FolderKanban, Scale, GanttChart, BrainCircuit, Receipt, GitBranch, Truck, Contact, Wallet
+  LayoutDashboard, Book, FolderKanban, Scale, GanttChart, BrainCircuit, Receipt, GitBranch, Truck, Contact, Wallet, ShoppingCart
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import {
@@ -39,6 +39,17 @@ const navItems = [
   { href: '/dashboard/candidates', icon: Users, label: 'Candidatos' },
   { href: '/dashboard/workers', icon: User, label: 'Trabalhadores' },
   { href: '/dashboard/services', icon: Briefcase, label: 'Serviços' },
+  { 
+    id: 'purchasing',
+    icon: ShoppingCart, 
+    label: 'Gestão de Compras',
+    subItems: [
+        { href: '/dashboard/purchasing', icon: LayoutDashboard, label: 'Dashboard' },
+        { href: '/dashboard/purchasing/requests', icon: FileText, label: 'Solicitações' },
+        { href: '/dashboard/purchasing/orders', icon: Briefcase, label: 'Ordens de Compra' },
+        { href: '/dashboard/purchasing/suppliers', icon: Contact, label: 'Fornecedores' },
+    ]
+  },
   { 
     id: 'epi',
     icon: Shield, 
@@ -87,6 +98,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     finance: pathname.startsWith('/dashboard/finance') || pathname.startsWith('/dashboard/billing') || pathname.startsWith('/dashboard/cash-flow') || pathname.startsWith('/dashboard/bank-reconciliation') || pathname.startsWith('/dashboard/accounts-payable-receivable') || pathname.startsWith('/dashboard/kpi-analysis') || pathname.startsWith('/dashboard/ai-analysis') || pathname.startsWith('/dashboard/financial-statements'),
     accounting: pathname.startsWith('/dashboard/accounting'),
     epi: pathname.startsWith('/dashboard/epi'),
+    purchasing: pathname.startsWith('/dashboard/purchasing'),
   });
 
   const toggleMenu = (id: string) => {
