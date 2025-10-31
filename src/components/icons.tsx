@@ -27,7 +27,7 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
           fontSize="28"
         >
           DS KARGA 
-          <tspan className="logo-text-sistem"> SISTEM</tspan>
+          <tspan className="logo-text-sistem">SISTEM</tspan>
         </text>
       </g>
     </svg>

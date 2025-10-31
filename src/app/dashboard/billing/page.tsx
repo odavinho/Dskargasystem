@@ -54,7 +54,6 @@ interface Client {
     address: string;
     province: string;
     country: string;
-    city: string; // Kept for backward compatibility, can be merged into address
 }
 
 
@@ -64,7 +63,6 @@ const clients: Client[] = [
         name: 'Hotel Ekuikui I',
         nif: '54170778298',
         address: 'Rua Torres Garcia, Cidade Alta',
-        city: 'Huambo', // city is now province
         province: 'Huambo',
         country: 'Angola'
     },
@@ -73,7 +71,6 @@ const clients: Client[] = [
         name: 'Cliente B',
         nif: '12345678901',
         address: 'Outro Endereço',
-        city: 'Luanda',
         province: 'Luanda',
         country: 'Angola'
     }
@@ -373,7 +370,7 @@ export default function BillingPage() {
                     </div>
                     <div className="text-center text-xs mt-8 pt-4 border-t border-black">
                         <p>Processado por computador</p>
-                        <p>DS KARGA ENGENHOSOS - Transformando Ideias em Realidade com Engenhosidade e Paixão</p>
+                        <p>DS KARGA - Tornando leve a sua Karga</p>
                     </div>
                 </CardContent>
             </Card>
