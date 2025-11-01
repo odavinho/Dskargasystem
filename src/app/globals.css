@@ -21,18 +21,12 @@ body {
     .print-only, .print-only * {
         visibility: visible;
     }
-    .print-this {
+    .print-this, .print-only {
         position: absolute;
         left: 0;
         top: 0;
         width: 100%;
-    }
-     .print-only {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        height: 100%;
+        height: auto;
         margin: 0;
         padding: 0;
     }
