@@ -33,7 +33,7 @@ import { useFirestore } from '@/firebase';
 import { addRequisition } from '@/firebase/firestore/requisitions';
 
 const requisitionSchema = z.object({
-  guideNumber: z.string(),
+  guideNumber: z.string().optional(),
   requestingArea: z.string().min(1, 'Área é obrigatória'),
   responsible: z.string().min(1, 'Responsável é obrigatório'),
   requestDate: z.date({ required_error: 'Data é obrigatória' }),
@@ -59,12 +59,9 @@ export default function NewServicePage() {
   const { toast } = useToast();
   const firestore = useFirestore();
   
-  const generateGuideNumber = () => `GUIA-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`;
-
   const form = useForm<RequisitionFormValues>({
     resolver: zodResolver(requisitionSchema),
     defaultValues: {
-      guideNumber: generateGuideNumber(),
       requestDate: new Date(),
       assignedWorkers: [],
       estimatedStaff: 1,
@@ -95,8 +92,9 @@ export default function NewServicePage() {
   };
 
   const handlePrint = () => {
+    const guideNumber = form.getValues('guideNumber') || 'GUIA-A-GERAR';
     const originalTitle = document.title;
-    document.title = form.getValues('guideNumber');
+    document.title = guideNumber;
     window.print();
     document.title = originalTitle;
   }
@@ -109,7 +107,6 @@ export default function NewServicePage() {
 
   const resetForm = () => {
     form.reset({
-        guideNumber: generateGuideNumber(),
         requestDate: new Date(),
         assignedWorkers: [],
         estimatedStaff: 1,
@@ -155,7 +152,12 @@ export default function NewServicePage() {
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <div className='grid md:grid-cols-3 gap-4'>
-                            <FormField name="guideNumber" control={form.control} render={({ field }) => (<FormItem><FormLabel>Nº da Guia</FormLabel><FormControl><Input {...field} disabled /></FormControl><FormMessage /></FormItem>)} />
+                            <FormItem>
+                                <FormLabel>Nº da Guia</FormLabel>
+                                <FormControl>
+                                    <Input value="A ser gerado" disabled />
+                                </FormControl>
+                            </FormItem>
                             <FormField name="requestingArea" control={form.control} render={({ field }) => (<FormItem><FormLabel>Área Solicitante</FormLabel><FormControl><Input placeholder="Ex: Produção" {...field} /></FormControl><FormMessage /></FormItem>)} />
                             <FormField name="responsible" control={form.control} render={({ field }) => (<FormItem><FormLabel>Responsável</FormLabel><FormControl><Input placeholder="Nome do responsável" {...field} /></FormControl><FormMessage /></FormItem>)} />
                         </div>
@@ -256,7 +258,7 @@ export default function NewServicePage() {
         </form>
       </Form>
 
-       <div className="print-only">
+       <div className="hidden print:block print-only">
             <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8 flex flex-col">
                 <div className="flex justify-between items-start mb-8">
                     <div className="w-1/2">
@@ -271,9 +273,9 @@ export default function NewServicePage() {
                         <div className='flex justify-end items-center gap-4'>
                           <div>
                             <h1 className='text-2xl font-bold font-headline'>GUIA DE REQUISIÇÃO DE MÃO DE OBRA</h1>
-                            <p className='font-mono font-bold mt-2'>{form.watch('guideNumber')}</p>
+                            <p className='font-mono font-bold mt-2'>{form.watch('guideNumber') || 'GUIA-A-GERAR'}</p>
                           </div>
-                           <Image src={`https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${form.watch('guideNumber')}`} alt="QR Code" width={80} height={80} />
+                           <Image src={`https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${form.watch('guideNumber') || 'GUIA-A-GERAR'}`} alt="QR Code" width={80} height={80} />
                         </div>
                     </div>
                 </div>
