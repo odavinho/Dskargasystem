@@ -194,7 +194,7 @@ export default function NewServicePage() {
                         </div>
                         <FormField name="reason" control={form.control} render={({ field }) => (<FormItem><FormLabel>Motivo da Solicitação</FormLabel><FormControl><Textarea placeholder="Descreva o motivo..." {...field} /></FormControl><FormMessage /></FormItem>)} />
                         <FormField name="mainActivities" control={form.control} render={({ field }) => (<FormItem><FormLabel>Principais Atividades a Desempenhar</FormLabel><FormControl><Textarea placeholder="Liste as atividades..." {...field} /></FormControl><FormMessage /></FormItem>)} />
-                        <FormField name="budget" control={form.control} render={({ field }) => (<FormItem><FormLabel>Orçamento do Serviço (Opcional)</FormLabel><FormControl><Input type="number" placeholder="Kz" value={field.value || ''} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField name="budget" control={form.control} render={({ field }) => (<FormItem><FormLabel>Orçamento do Serviço (Opcional)</FormLabel><FormControl><Input type="number" placeholder="Kz" value={field.value ?? 0} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>)} />
                     </CardContent>
                 </Card>
             </div>

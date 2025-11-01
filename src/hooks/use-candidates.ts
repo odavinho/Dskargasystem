@@ -4,7 +4,6 @@
 import { useState, useEffect } from 'react';
 import { collection, onSnapshot, QuerySnapshot, DocumentData, orderBy, query } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
-import { candidates as staticCandidates } from '@/lib/data';
 
 export interface Candidate {
   id: string;
@@ -35,8 +34,7 @@ export function useCandidates() {
 
   useEffect(() => {
     if (!firestore) {
-        // Fallback to static data if firestore is not available
-        setCandidates(staticCandidates);
+        setCandidates([]);
         setLoading(false);
         return;
     }
@@ -50,13 +48,11 @@ export function useCandidates() {
         ...doc.data(),
       } as Candidate));
       
-      // You can decide if you want to merge or just use firestore data
       setCandidates(candidatesData);
       setLoading(false);
     }, (error) => {
       console.error("Error fetching candidates:", error);
-      // Fallback to static data on error
-      setCandidates(staticCandidates); 
+      setCandidates([]); 
       setLoading(false);
     });
 
