@@ -75,6 +75,30 @@ const pgcAccounts = [
   { code: '88', name: 'Resultado Líquido do Exercício' },
 ];
 
+const transactionTemplates = {
+    'salary': {
+        description: 'Pagamento de salários referente ao mês de ',
+        lines: [
+            { accountId: '631', type: 'debit' },
+            { accountId: '41', type: 'credit' },
+        ]
+    },
+    'sales': {
+        description: 'Venda de mercadorias a ',
+        lines: [
+            { accountId: '43', type: 'debit' }, // Caixa
+            { accountId: '71', type: 'credit' }, // Vendas
+        ]
+    },
+    'purchase': {
+        description: 'Compra de mercadorias a ',
+        lines: [
+            { accountId: '211', type: 'debit' }, // Mercadorias
+            { accountId: '41', type: 'credit' }, // Depósitos à Ordem
+        ]
+    }
+};
+
 
 const entryLineSchema = z.object({
     accountId: z.string().min(1, 'Conta é obrigatória'),
@@ -91,7 +115,7 @@ const journalEntrySchema = z.object({
 }).superRefine((data, ctx) => {
     const totalDebit = data.lines.reduce((acc, line) => acc + line.debit, 0);
     const totalCredit = data.lines.reduce((acc, line) => acc + line.credit, 0);
-    if (totalDebit !== totalCredit) {
+    if (Math.abs(totalDebit - totalCredit) > 0.001) { // Use tolerance for float comparison
         ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: 'O total de débitos e créditos deve ser igual.',
@@ -115,7 +139,6 @@ export function JournalEntryDialog() {
     const { toast } = useToast();
     const firestore = useFirestore();
     const [open, setOpen] = useState(false);
-    const [accountSearch, setAccountSearch] = useState('');
     
     const form = useForm<JournalEntryFormValues>({
         resolver: zodResolver(journalEntrySchema),
@@ -124,18 +147,54 @@ export function JournalEntryDialog() {
             description: '',
             documentRef: '',
             lines: [
-                { accountId: '', debit: 0, credit: 0 },
-                { accountId: '', debit: 0, credit: 0 },
+                { accountId: '', accountName: '', debit: 0, credit: 0 },
+                { accountId: '', accountName: '', debit: 0, credit: 0 },
             ],
         },
     });
 
-    const { fields, append, remove } = useFieldArray({
+    const { fields, append, remove, replace } = useFieldArray({
         control: form.control,
         name: "lines",
     });
 
     const watchLines = form.watch('lines');
+
+    const handleTransactionTypeChange = (type: keyof typeof transactionTemplates) => {
+        const template = transactionTemplates[type];
+        const monthName = format(form.getValues('date'), 'MMMM', { locale: pt });
+        form.setValue('description', template.description + (type === 'salary' ? monthName : ''));
+
+        const newLines = template.lines.map(line => {
+            const account = pgcAccounts.find(a => a.code === line.accountId);
+            return {
+                accountId: account?.code || '',
+                accountName: account?.name || '',
+                debit: 0,
+                credit: 0
+            }
+        });
+        replace(newLines);
+    };
+
+    const handleValueChange = (index: number, field: 'debit' | 'credit', value: number) => {
+        const currentLines = form.getValues('lines');
+        const otherField = field === 'debit' ? 'credit' : 'debit';
+        
+        // Update the field that was changed
+        currentLines[index][field] = value;
+        currentLines[index][otherField] = 0; // Ensure only one value per line
+
+        // Simple auto-balance for 2 lines
+        if(currentLines.length === 2) {
+            const otherIndex = index === 0 ? 1 : 0;
+            currentLines[otherIndex][otherField] = value;
+            currentLines[otherIndex][field] = 0;
+        }
+
+        replace(currentLines);
+    }
+
     const totals = useMemo(() => {
         return watchLines.reduce((acc, line) => ({
             debit: acc.debit + (line.debit || 0),
@@ -143,7 +202,7 @@ export function JournalEntryDialog() {
         }), { debit: 0, credit: 0 });
     }, [watchLines]);
 
-    const isBalanced = useMemo(() => totals.debit > 0 && totals.debit === totals.credit, [totals]);
+    const isBalanced = useMemo(() => totals.debit > 0 && Math.abs(totals.debit - totals.credit) < 0.001, [totals]);
 
     const onSubmit = async (data: JournalEntryFormValues) => {
         console.log("Submitting", data);
@@ -176,7 +235,20 @@ export function JournalEntryDialog() {
                 </DialogHeader>
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                        <div className="grid md:grid-cols-3 gap-4">
+                        <div className="grid md:grid-cols-3 gap-4 items-end">
+                             <FormItem>
+                                <FormLabel>Tipo de Transação (Modelo)</FormLabel>
+                                 <Select onValueChange={(value) => handleTransactionTypeChange(value as keyof typeof transactionTemplates)}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Selecione um modelo..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="salary">Pagamento de Salários</SelectItem>
+                                        <SelectItem value="sales">Venda a Dinheiro</SelectItem>
+                                        <SelectItem value="purchase">Compra a Dinheiro</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </FormItem>
                             <FormField name="date" control={form.control} render={({ field }) => (
                                 <FormItem>
                                 <FormLabel>Data do Lançamento</FormLabel>
@@ -262,13 +334,13 @@ export function JournalEntryDialog() {
                                                 />
                                             </TableCell>
                                             <TableCell>
-                                                <FormField control={form.control} name={`lines.${index}.debit`} render={({ field }) => (<FormItem><FormControl><Input type="number" className="text-right" {...field} /></FormControl></FormItem>)} />
+                                                <FormField control={form.control} name={`lines.${index}.debit`} render={({ field }) => (<FormItem><FormControl><Input type="number" className="text-right" value={field.value} onChange={(e) => handleValueChange(index, 'debit', parseFloat(e.target.value) || 0)} /></FormControl></FormItem>)} />
                                             </TableCell>
                                             <TableCell>
-                                                <FormField control={form.control} name={`lines.${index}.credit`} render={({ field }) => (<FormItem><FormControl><Input type="number" className="text-right" {...field} /></FormControl></FormItem>)} />
+                                                <FormField control={form.control} name={`lines.${index}.credit`} render={({ field }) => (<FormItem><FormControl><Input type="number" className="text-right" value={field.value} onChange={(e) => handleValueChange(index, 'credit', parseFloat(e.target.value) || 0)}/></FormControl></FormItem>)} />
                                             </TableCell>
                                             <TableCell>
-                                                 <Button variant="ghost" size="icon" onClick={() => remove(index)} disabled={fields.length <= 2}>
+                                                 <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={fields.length <= 2}>
                                                     <Trash2 className="h-4 w-4 text-destructive" />
                                                 </Button>
                                             </TableCell>
@@ -277,7 +349,7 @@ export function JournalEntryDialog() {
                                 </TableBody>
                                  <TableFooter>
                                     <TableRow>
-                                        <TableCell><Button type="button" variant="outline" size="sm" onClick={() => append({ accountId: '', debit: 0, credit: 0 })}><PlusCircle className="mr-2"/>Adicionar Linha</Button></TableCell>
+                                        <TableCell><Button type="button" variant="outline" size="sm" onClick={() => append({ accountId: '', accountName: '', debit: 0, credit: 0 })}><PlusCircle className="mr-2"/>Adicionar Linha</Button></TableCell>
                                         <TableCell className="text-right font-bold">{numberFormat(totals.debit)}</TableCell>
                                         <TableCell className="text-right font-bold">{numberFormat(totals.credit)}</TableCell>
                                         <TableCell></TableCell>
@@ -286,7 +358,7 @@ export function JournalEntryDialog() {
                             </Table>
                         </div>
                          {form.formState.errors.lines && (
-                             <p className="text-sm font-medium text-destructive">{form.formState.errors.lines.message}</p>
+                             <p className="text-sm font-medium text-destructive">{form.formState.errors.lines.root?.message}</p>
                          )}
 
                         <DialogFooter>
