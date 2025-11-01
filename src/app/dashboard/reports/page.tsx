@@ -15,60 +15,78 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { BarChart, Calendar as CalendarIcon, Download, FileText, PieChart, TrendingUp, Users, Shield } from "lucide-react";
+import { BarChart, Calendar as CalendarIcon, Download, FileText, PieChart, TrendingUp, Users, Shield, MoreVertical } from "lucide-react";
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
 import { pt } from "date-fns/locale";
+import * as XLSX from 'xlsx';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+  } from "@/components/ui/dropdown-menu";
+import { ReportsPrintLayout } from '@/components/dashboard/reports-print-layout';
 
 // Mock data for reports - in a real app, this would come from state or API calls
 const reportData = {
     finance: [
-        { label: 'Total Faturado', value: 5250130 },
-        { label: 'Total Despesas', value: 3120450 },
-        { label: 'Lucro Bruto', value: 2129680 },
+        { Categoria: 'Total Faturado', Valor: 5250130 },
+        { Categoria: 'Total Despesas', Valor: 3120450 },
+        { Categoria: 'Lucro Bruto', Valor: 2129680 },
     ],
     rh: [
-        { label: 'Trabalhadores Ativos', value: 852 },
-        { label: 'Taxa de Assiduidade Média (%)', value: 98.5 },
-        { label: 'Total Salários Processados', value: 15480000 },
+        { Categoria: 'Trabalhadores Ativos', Valor: 852 },
+        { Categoria: 'Taxa de Assiduidade Média (%)', Valor: 98.5 },
+        { Categoria: 'Total Salários Processados', Valor: 15480000 },
     ],
     services: [
-        { label: 'Requisições Totais', value: 48 },
-        { label: 'Aprovadas', value: 35 },
-        { label: 'Pendentes', value: 10 },
-        { label: 'Rejeitadas', value: 3 },
+        { Categoria: 'Requisições Totais', Valor: 48 },
+        { Categoria: 'Aprovadas', Valor: 35 },
+        { Categoria: 'Pendentes', Valor: 10 },
+        { Categoria: 'Rejeitadas', Valor: 3 },
     ],
     purchasing: [
-        { label: 'Ordens de Compra Emitidas', value: 124 },
-        { label: 'Valor Total Gasto', value: 8975200 },
-        { label: 'Principal Fornecedor', value: 'Fornecedor de EPIs Lda' },
+        { Categoria: 'Ordens de Compra Emitidas', Valor: 124 },
+        { Categoria: 'Valor Total Gasto', Valor: 8975200 },
+        { Categoria: 'Principal Fornecedor', Valor: 'Fornecedor de EPIs Lda' },
     ],
     inventory: [
-        { label: 'Itens em Stock Baixo', value: 5 },
-        { label: 'Itens Fora de Stock', value: 2 },
-        { label: 'Valor Total do Inventário', value: 1230800 },
+        { Categoria: 'Itens em Stock Baixo', Valor: 5 },
+        { Categoria: 'Itens Fora de Stock', Valor: 2 },
+        { Categoria: 'Valor Total do Inventário', Valor: 1230800 },
     ],
 };
 
-function downloadCSV(data: { label: string, value: string | number }[], filename: string) {
-    const csvContent = "data:text/csv;charset=utf-8,"
-        + "Categoria,Valor\n"
-        + data.map(e => `"${e.label}",${typeof e.value === 'string' ? `"${e.value}"` : e.value}`).join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `${filename}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-}
+type ReportData = { Categoria: string, Valor: string | number }[];
+type ReportKey = keyof typeof reportData;
 
+function downloadXLSX(data: ReportData, filename: string) {
+    const worksheet = XLSX.utils.json_to_sheet(data);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Relatório');
+    XLSX.writeFile(workbook, `${filename}.xlsx`);
+}
 
 export default function ReportsPage() {
     const [date, setDate] = useState<DateRange | undefined>({
         from: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
         to: addDays(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0), 0),
-      })
+    });
+
+    const [printData, setPrintData] = useState<{title: string; data: ReportData} | null>(null);
+
+    const handlePrint = (title: string, data: ReportData) => {
+        setPrintData({ title, data });
+        setTimeout(() => {
+            window.print();
+            setPrintData(null);
+        }, 100); 
+    };
+
+    if (printData) {
+        return <ReportsPrintLayout title={printData.title} dateRange={date} data={printData.data} />;
+    }
 
   return (
     <>
@@ -140,7 +158,15 @@ export default function ReportsPage() {
                 <div className='flex justify-between'><span className='text-muted-foreground'>Lucro Bruto:</span> <span className='font-bold text-green-600'>Kz 2,129,680.00</span></div>
             </CardContent>
             <CardFooter>
-                 <Button variant="outline" className='w-full' onClick={() => downloadCSV(reportData.finance, 'relatorio_financeiro')}><Download className='mr-2'/> Exportar Detalhes</Button>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="w-full"><Download className="mr-2 h-4 w-4" /> Exportar</Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                        <DropdownMenuItem onClick={() => downloadXLSX(reportData.finance, 'relatorio_financeiro')}>Exportar para Excel (.xlsx)</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handlePrint('Relatório Financeiro', reportData.finance)}>Exportar para PDF</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </CardFooter>
         </Card>
          <Card>
@@ -159,7 +185,15 @@ export default function ReportsPage() {
                 <div className='flex justify-between'><span className='text-muted-foreground'>Total Salários Processados:</span> <span className='font-bold'>Kz 15,480,000.00</span></div>
             </CardContent>
             <CardFooter>
-                 <Button variant="outline" className='w-full' onClick={() => downloadCSV(reportData.rh, 'relatorio_rh')}><Download className='mr-2'/> Exportar Detalhes</Button>
+                 <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="w-full"><Download className="mr-2 h-4 w-4" /> Exportar</Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                        <DropdownMenuItem onClick={() => downloadXLSX(reportData.rh, 'relatorio_rh')}>Exportar para Excel (.xlsx)</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handlePrint('Relatório de RH', reportData.rh)}>Exportar para PDF</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </CardFooter>
         </Card>
         <Card>
@@ -179,7 +213,15 @@ export default function ReportsPage() {
                  <div className='flex justify-between'><span className='text-muted-foreground'>Rejeitadas:</span> <span className='font-bold text-red-600'>3</span></div>
             </CardContent>
             <CardFooter>
-                 <Button variant="outline" className='w-full' onClick={() => downloadCSV(reportData.services, 'relatorio_servicos')}><Download className='mr-2'/> Exportar Detalhes</Button>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="w-full"><Download className="mr-2 h-4 w-4" /> Exportar</Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                        <DropdownMenuItem onClick={() => downloadXLSX(reportData.services, 'relatorio_servicos')}>Exportar para Excel (.xlsx)</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handlePrint('Relatório de Serviços', reportData.services)}>Exportar para PDF</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </CardFooter>
         </Card>
          <Card>
@@ -198,7 +240,15 @@ export default function ReportsPage() {
                 <div className='flex justify-between'><span className='text-muted-foreground'>Principal Fornecedor:</span> <span className='font-bold'>Fornecedor de EPIs Lda</span></div>
             </CardContent>
             <CardFooter>
-                 <Button variant="outline" className='w-full' onClick={() => downloadCSV(reportData.purchasing, 'relatorio_compras')}><Download className='mr-2'/> Exportar Detalhes</Button>
+                 <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="w-full"><Download className="mr-2 h-4 w-4" /> Exportar</Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                        <DropdownMenuItem onClick={() => downloadXLSX(reportData.purchasing, 'relatorio_compras')}>Exportar para Excel (.xlsx)</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handlePrint('Relatório de Compras', reportData.purchasing)}>Exportar para PDF</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </CardFooter>
         </Card>
          <Card>
@@ -217,7 +267,15 @@ export default function ReportsPage() {
                 <div className='flex justify-between'><span className='text-muted-foreground'>Valor Total do Inventário:</span> <span className='font-bold'>Kz 1,230,800.00</span></div>
             </CardContent>
             <CardFooter>
-                 <Button variant="outline" className='w-full' onClick={() => downloadCSV(reportData.inventory, 'relatorio_inventario')}><Download className='mr-2'/> Exportar Detalhes</Button>
+                 <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="w-full"><Download className="mr-2 h-4 w-4" /> Exportar</Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                        <DropdownMenuItem onClick={() => downloadXLSX(reportData.inventory, 'relatorio_inventario')}>Exportar para Excel (.xlsx)</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handlePrint('Relatório de Inventário', reportData.inventory)}>Exportar para PDF</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </CardFooter>
         </Card>
       </div>
