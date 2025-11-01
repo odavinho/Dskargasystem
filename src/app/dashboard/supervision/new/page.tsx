@@ -83,6 +83,8 @@ export default function NewSupervisionReportPage() {
             staffAbsences: 0,
             staffNormalHours: 0,
             staffExtraHours: 0,
+            safetyEpi: 'conforme',
+            safetyBriefing: 'realizado'
         },
     });
 
@@ -106,7 +108,17 @@ export default function NewSupervisionReportPage() {
             await addSupervisionReport(firestore, data);
             toast({ title: 'Sucesso!', description: 'Relatório diário submetido com sucesso.'});
             setLastReport(data);
-            form.reset();
+            form.reset({
+                supervisor: 'Admin',
+                client: '',
+                activity: '',
+                staffAllocated: 0,
+                staffAbsences: 0,
+                staffNormalHours: 0,
+                staffExtraHours: 0,
+                safetyEpi: 'conforme',
+                safetyBriefing: 'realizado'
+            });
         } catch (error) {
             console.error('Failed to submit report:', error);
             toast({ title: 'Erro', description: 'Não foi possível submeter o relatório.', variant: 'destructive'});
