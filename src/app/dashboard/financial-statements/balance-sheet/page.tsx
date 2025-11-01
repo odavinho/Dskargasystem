@@ -119,8 +119,8 @@ export default function BalanceSheetPage() {
                     <Button><Download className="mr-2 h-4 w-4" /> Baixar Relatório</Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
-                    <DropdownMenuItem onSelect={downloadXLSX}>Exportar para Excel (.xlsx)</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={handlePrint}>Exportar para PDF</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={(e) => { e.preventDefault(); downloadXLSX(); }}>Exportar para Excel (.xlsx)</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handlePrint(); }}>Exportar para PDF</DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
         </DashboardHeader>
