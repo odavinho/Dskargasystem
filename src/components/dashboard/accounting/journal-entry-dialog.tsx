@@ -69,7 +69,7 @@ const pgcAccounts = [
   { code: '61', name: 'Custo das Mercadorias Vendidas e Matérias Consumidas' },
   { code: '62', name: 'Fornecimentos e Serviços Externos' },
   { code: '631', name: 'Remunerações' },
-  { code: '635', name 'Encargos sobre Remunerações' },
+  { code: '635', name: 'Encargos sobre Remunerações' },
   { code: '71', name: 'Vendas' },
   { code: '72', name: 'Prestações de Serviços' },
   { code: '88', name: 'Resultado Líquido do Exercício' },
