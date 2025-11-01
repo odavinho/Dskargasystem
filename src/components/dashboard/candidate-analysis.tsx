@@ -22,7 +22,7 @@ import { useFirestore } from "@/firebase";
 import { type AnalyzeCandidateCvOutput } from "@/ai/flows/analyze-candidate-cv";
 import { Separator } from "../ui/separator";
 
-const initialState = { success: false, message: "" };
+const initialState: { success: boolean; message: string; data?: AnalyzeCandidateCvOutput; } = { success: false, message: "" };
 
 type AnalysisState = 'idle' | 'file-selected' | 'analyzing' | 'preview' | 'saving' | 'error';
 
@@ -64,7 +64,7 @@ export function CandidateAnalysis() {
             variant: "destructive"
         });
     }
-  }, [isAnalyzing, state]);
+  }, [isAnalyzing, state, toast]);
 
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -76,10 +76,9 @@ export function CandidateAnalysis() {
   };
 
   const handleAnalyzeClick = () => {
-    if (!file) return;
-    const formData = new FormData();
-    formData.append('cvFile', file);
-    formAction(formData);
+    if (formRef.current) {
+        formRef.current.requestSubmit();
+    }
   }
   
   const handleSave = async () => {
@@ -134,7 +133,7 @@ export function CandidateAnalysis() {
         </DialogHeader>
         
         <div className="space-y-4 py-4 min-h-[200px]">
-            <form ref={formRef}>
+            <form ref={formRef} action={formAction}>
                 <input
                     type="file"
                     name="cvFile"
@@ -176,7 +175,10 @@ export function CandidateAnalysis() {
                             <X className="h-4 w-4" />
                         </Button>
                     </div>
-                    <Button className="w-full" onClick={handleAnalyzeClick}>Analisar CV</Button>
+                    <Button className="w-full" onClick={handleAnalyzeClick} disabled={isAnalyzing}>
+                        {isAnalyzing && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                        Analisar CV
+                    </Button>
                 </div>
             )}
             
@@ -197,6 +199,10 @@ export function CandidateAnalysis() {
                     <PreviewItem label="Área" value={analysisResult.areaOfSpecialization} />
                     <PreviewItem label="Anos de Experiência" value={analysisResult.yearsOfExperience} />
                     <div className="col-span-2"><PreviewItem label="Habilidades" value={analysisResult.skills} /></div>
+                    <div className="col-span-2"><PreviewItem label="Qualificações" value={analysisResult.qualifications} /></div>
+                    <div className="col-span-2"><PreviewItem label="Empresas Anteriores" value={analysisResult.previousCompanies} /></div>
+                    <div className="col-span-2"><PreviewItem label="Certificações" value={analysisResult.certifications} /></div>
+                    <div className="col-span-2"><PreviewItem label="Idiomas" value={analysisResult.languages} /></div>
                 </div>
               </div>
             )}
@@ -216,4 +222,3 @@ export function CandidateAnalysis() {
     </Dialog>
   );
 }
-
