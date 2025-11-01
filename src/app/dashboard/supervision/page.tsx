@@ -30,6 +30,7 @@ import { DateRange } from "react-day-picker"
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface SupervisionReport {
   id: string;
@@ -52,6 +53,7 @@ export default function SupervisionPage() {
       from: new Date(new Date().setMonth(new Date().getMonth() - 1)),
       to: new Date(),
     });
+    const [selectedClient, setSelectedClient] = useState<string>('all');
 
     const reportsQuery = useMemo(() => {
         if (!firestore) return null;
@@ -60,19 +62,34 @@ export default function SupervisionPage() {
 
     const { data: allReports, loading } = useCollection<SupervisionReport>(reportsQuery);
 
+    const clients = useMemo(() => {
+        if (!allReports) return [];
+        const clientSet = new Set(allReports.map(r => r.client));
+        return ['all', ...Array.from(clientSet)];
+    }, [allReports]);
+
     const filteredReports = useMemo(() => {
       if (!allReports) return [];
-      if (!date?.from) return allReports;
+      
+      let reports = allReports;
+
+      // Filter by client
+      if (selectedClient !== 'all') {
+          reports = reports.filter(report => report.client === selectedClient);
+      }
+
+      // Filter by date
+      if (!date?.from) return reports;
 
       const from = date.from;
       const to = date.to ? addDays(date.to, 1) : addDays(from, 1); // if no 'to', filter for single day
 
-      return allReports.filter(report => {
-        if (!report.createdAt) return false; // Safety check
+      return reports.filter(report => {
+        if (!report.createdAt) return false;
         const reportDate = report.createdAt.toDate();
         return reportDate >= from && reportDate < to;
       });
-    }, [allReports, date]);
+    }, [allReports, date, selectedClient]);
     
     const totalHours = filteredReports?.reduce((acc, r) => acc + (r.staffNormalHours || 0) + (r.staffExtraHours || 0), 0) || 0;
     const totalIncidents = filteredReports?.filter(r => r.safetyIncidents && r.safetyIncidents.length > 0).length || 0;
@@ -83,6 +100,18 @@ export default function SupervisionPage() {
     <>
       <DashboardHeader title="Dashboard de Supervisão">
         <div className='flex items-center gap-2'>
+            <Select value={selectedClient} onValueChange={setSelectedClient}>
+                <SelectTrigger className="w-[180px]">
+                    <SelectValue placeholder="Filtrar por cliente..." />
+                </SelectTrigger>
+                <SelectContent>
+                    {clients.map(client => (
+                        <SelectItem key={client} value={client}>
+                            {client === 'all' ? 'Todos os Clientes' : client}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
            <Popover>
               <PopoverTrigger asChild>
                 <Button
@@ -215,7 +244,7 @@ export default function SupervisionPage() {
                {filteredReports?.length === 0 && (
                     <TableRow>
                         <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                            Nenhum relatório encontrado para o período selecionado.
+                            Nenhum relatório encontrado para os filtros selecionados.
                         </TableCell>
                     </TableRow>
                 )}

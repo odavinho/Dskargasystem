@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams, notFound, useRouter } from 'next/navigation';
 import { useFirestore, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
@@ -13,7 +13,7 @@ import { format } from 'date-fns';
 import { SupervisionReportPrintLayout } from '@/components/dashboard/supervision-report-print-layout';
 
 // This should match the structure of your data in Firestore
-interface SupervisionReport {
+export interface SupervisionReport {
   id: string;
   supervisor: string;
   reportDate: string;
@@ -166,7 +166,7 @@ export default function SupervisionReportDetailPage() {
       </div>
 
       <div className="hidden print-only">
-        {<SupervisionReportPrintLayout report={report} />}
+        <SupervisionReportPrintLayout report={report} />
       </div>
     </>
   );

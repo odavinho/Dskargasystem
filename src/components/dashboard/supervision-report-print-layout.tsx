@@ -3,10 +3,10 @@
 
 import { Logo } from "@/components/icons";
 import { format } from 'date-fns';
-import { type SupervisionReportFormValues } from "@/app/dashboard/supervision/new/page";
+import { type SupervisionReport } from "@/app/dashboard/supervision/[id]/page";
 
 interface PrintLayoutProps {
-    report: SupervisionReportFormValues;
+    report: SupervisionReport;
 }
 
 const DetailSection = ({ title, children }: { title: string; children: React.ReactNode }) => (
