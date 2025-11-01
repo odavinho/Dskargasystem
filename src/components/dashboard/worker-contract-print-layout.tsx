@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { Worker } from "@/lib/data";
@@ -7,6 +8,7 @@ import { pt } from "date-fns/locale";
 
 interface ContractPrintLayoutProps {
     worker: Worker;
+    contractData: any;
 }
 
 const numberToWords = require('number-to-words');
@@ -18,13 +20,13 @@ const toWordsInKwanza = (num: number): string => {
 };
 
 
-export function ContractPrintLayout({ worker }: ContractPrintLayoutProps) {
+export function ContractPrintLayout({ worker, contractData }: ContractPrintLayoutProps) {
     const today = new Date();
     const formattedDate = format(today, "dd 'de' MMMM 'de' yyyy", { locale: pt });
-    const salaryInWords = toWordsInKwanza(worker.baseSalary);
+    const salaryInWords = toWordsInKwanza(contractData.baseSalary || 0);
     
   return (
-    <div className="print-only">
+    <div className="print-this">
       <div className="w-[210mm] min-h-[297mm] mx-auto bg-white text-black p-12 text-sm leading-relaxed font-serif">
         <h1 className="text-center font-bold text-lg mb-6">CONTRATO DE TRABALHO A TERMO INCERTO</h1>
         <p className="text-center mb-6">Artigo 15.º da Lei Geral do Trabalho</p>
@@ -36,7 +38,7 @@ export function ContractPrintLayout({ worker }: ContractPrintLayoutProps) {
 
         <p className="font-bold mb-2">E</p>
         <p className="mb-6">
-            <span className="font-bold">{worker.name || 'N/A'}</span>, de nacionalidade Angolana, residente habitualmente em Luanda, solteiro, nascido aos 01/02/1993, titular do B.I nº {worker.id || 'N/A'} emitido pelos Serviços de Identificação, Doravante a partir deste contrato designado <span className="font-bold">TRABALHADOR</span>.
+            <span className="font-bold">{contractData.name || 'N/A'}</span>, de nacionalidade {contractData.nationality || 'Angolana'}, residente habitualmente em {contractData.address || 'Luanda'}, {contractData.maritalStatus || 'solteiro'}, nascido aos {contractData.birthDate || 'N/A'}, titular do B.I nº {contractData.bi || 'N/A'} emitido pelos Serviços de Identificação, Doravante a partir deste contrato designado <span className="font-bold">TRABALHADOR</span>.
         </p>
 
         <ul className="list-disc list-inside space-y-2 mb-6">
@@ -54,7 +56,7 @@ export function ContractPrintLayout({ worker }: ContractPrintLayoutProps) {
 
         <p className="font-bold">Cláusula 2ª (Função Ocupacional)</p>
         <ol className="list-decimal list-inside space-y-2 mb-4 pl-4">
-            <li>Ao TRABALHADOR é garantida a ocupação do posto de trabalho exercendo a função de {worker.role || 'N/A'}, pertencente ao seu qualificador ocupacional da escala.</li>
+            <li>Ao TRABALHADOR é garantida a ocupação do posto de trabalho exercendo a função de {contractData.role || 'N/A'}, pertencente ao seu qualificador ocupacional da escala.</li>
         </ol>
 
         <p className="font-bold">Cláusula 3ª (Início e Duração)</p>
@@ -66,7 +68,7 @@ export function ContractPrintLayout({ worker }: ContractPrintLayoutProps) {
         <p className="font-bold">Cláusula 4ª (Remuneração)</p>
          <p className="mb-2">Em contrapartida desse trabalho, o TRABALHADOR terá direito a:</p>
         <ol className="list-decimal list-inside space-y-2 mb-4 pl-4">
-            <li>Uma remuneração mensal Base, no valor de {worker.baseSalary.toLocaleString('pt-AO')} akz ({salaryInWords} Kwanzas).</li>
+            <li>Uma remuneração mensal Base, no valor de {contractData.baseSalary.toLocaleString('pt-AO')} akz ({salaryInWords} Kwanzas).</li>
             <li>Subsídio de férias: 50% do salário base correspondente à proporcionalidade dos dias trabalhados, correspondente ao período de férias.</li>
             <li>Subsídio de Natal: 50% do salário base correspondente à proporcionalidade dos dias trabalhados.</li>
             <li>Os pontos anteriores são passíveis de descontos relativos a:</li>
@@ -98,7 +100,6 @@ export function ContractPrintLayout({ worker }: ContractPrintLayoutProps) {
             <li>O TRABALHADOR ficará sujeito ao regime de prestação de trabalho determinado pelo Cliente, nomeadamente, no que toca ao seguinte: a. Transferência de local de trabalho. Dentro dos limites da lei, o Cliente poderá transferir o TRABALHADOR para qualquer outro local onde exerça atividade em Angola. b. Variações ao horário de trabalho. O TRABALHADOR está sujeito às variações de horário de trabalho resultantes do regime de funcionamento do centro de trabalho onde exerça as suas funções, e não poderá recusar-se a prestar trabalho extraordinário quando o recurso ao mesmo esteja legalmente justificado, nomeadamente sempre que necessidades urgentes e/ou imperiosas de produção e serviço assim o exijam e, das mesmas merecerá remuneração conforme a LGT. c. Ferramentas de trabalho. O Cliente fornecerá ao TRABALHADOR toda a informação, material e equipamentos necessários ao exercício das respetivas funções. Na data de cessação do Contrato, o TRABALHADOR deverá devolver ao Cliente todas as ferramentas de trabalho e outros materiais, documentos, etc. que recebeu do Cliente ou que obteve, preparou ou ajudou a preparar, no decurso do desempenho das suas funções (incluindo cópias).</li>
         </ol>
         
-        {/* The rest of the clauses follow the same pattern... */}
         <p className="font-bold">Cláusula 9ª (Férias)</p>
         <ol className="list-decimal list-inside mb-4 pl-4"><li>O TRABALHADOR tem direito a férias nos termos previstos na LGT.</li></ol>
 
@@ -187,7 +188,7 @@ export function ContractPrintLayout({ worker }: ContractPrintLayoutProps) {
             <div className="text-center">
                 <p className="font-bold">O TRABALHADOR</p>
                 <div className="border-b-2 border-black mt-16 mb-1 w-64"></div>
-                <p>{worker.name}</p>
+                <p>{contractData.name}</p>
             </div>
         </div>
 

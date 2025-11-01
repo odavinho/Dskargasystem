@@ -37,7 +37,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ContractPrintLayout } from '@/components/dashboard/worker-contract-print-layout';
+import Link from 'next/link';
 
 
 export default function WorkerDetailPage() {
@@ -46,17 +46,6 @@ export default function WorkerDetailPage() {
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const worker = workers.find((w) => w.id === id);
 
-  const [isPrintingContract, setIsPrintingContract] = useState(false);
-
-  useState(() => {
-    if (isPrintingContract) {
-      const timer = setTimeout(() => {
-        window.print();
-        setIsPrintingContract(false);
-      }, 100);
-      return () => clearTimeout(timer);
-    }
-  });
 
   if (!worker) {
     notFound();
@@ -65,10 +54,6 @@ export default function WorkerDetailPage() {
   const inss = (worker.baseSalary || 0) * 0.03;
   const irt = ((worker.baseSalary || 0) - inss) * 0.10; // Simple calc, might need complex rules
   const netSalary = (worker.baseSalary || 0) - inss - irt;
-
-  if (isPrintingContract) {
-    return <ContractPrintLayout worker={worker} />;
-  }
 
   return (
     <>
@@ -107,7 +92,11 @@ export default function WorkerDetailPage() {
               <Card>
                   <CardHeader><CardTitle className="font-headline text-lg">Ações de RH</CardTitle></CardHeader>
                   <CardContent className="space-y-2">
-                      <Button variant="outline" className="w-full justify-start gap-2" onClick={() => setIsPrintingContract(true)}><FileText className="h-4 w-4"/> Gerar Contrato</Button>
+                       <Button variant="outline" className="w-full justify-start gap-2" asChild>
+                            <Link href={`/dashboard/workers/${worker.id}/contract`}>
+                                <FileText className="h-4 w-4"/> Gerar Contrato
+                            </Link>
+                        </Button>
                       <Button variant="outline" className="w-full justify-start gap-2"><Hand className="h-4 w-4"/> Gerar Passe de Trabalho</Button>
                       <Button variant="outline" className="w-full justify-start gap-2"><User className="h-4 w-4"/> Gerar Ficha do Trabalhador</Button>
                       <Button variant="outline" className="w-full justify-start gap-2"><LogOut className="h-4 w-4"/> Admissão / Desligamento</Button>
