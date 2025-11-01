@@ -33,11 +33,15 @@ export default function CandidatesPage() {
             Pesquise, visualize e gerencie todos os candidatos em seu banco de talentos.
         </p>
         <div className="flex-1 flex justify-end items-center gap-2">
-            <Button variant="outline">
-                <Upload className="mr-2 h-4 w-4" />
-                Adicionar em Massa
-            </Button>
-            <CandidateAnalysis />
+            <CandidateAnalysis bulk={true}>
+              <Button variant="outline">
+                  <Upload className="mr-2 h-4 w-4" />
+                  Adicionar em Massa
+              </Button>
+            </CandidateAnalysis>
+            <CandidateAnalysis>
+              <Button>Adicionar Candidato</Button>
+            </CandidateAnalysis>
         </div>
       </DashboardHeader>
 

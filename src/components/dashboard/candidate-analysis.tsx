@@ -1,11 +1,11 @@
 
 "use client";
 
-import { useActionState, useRef, useState, useEffect } from "react";
-import { Loader2, UploadCloud, X, CheckCircle, FileText, User } from "lucide-react";
+import { useActionState, useRef, useState, useEffect, ReactNode } from "react";
+import { Loader2, UploadCloud, X, FileText, User } from "lucide-react";
 
 import { analyzeCvAction } from "@/lib/actions";
-import { addCandidate, type CandidateData } from "@/firebase/firestore/candidates";
+import { addCandidate } from "@/firebase/firestore/candidates";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,7 +20,6 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore } from "@/firebase";
 import { type AnalyzeCandidateCvOutput } from "@/ai/flows/analyze-candidate-cv";
-import { Separator } from "../ui/separator";
 
 const initialState: { success: boolean; message: string; data?: AnalyzeCandidateCvOutput; } = { success: false, message: "" };
 
@@ -37,7 +36,12 @@ const PreviewItem = ({ label, value }: { label: string; value: string | number |
   )
 }
 
-export function CandidateAnalysis() {
+interface CandidateAnalysisProps {
+    children: ReactNode;
+    bulk?: boolean;
+}
+
+export function CandidateAnalysis({ children, bulk = false }: CandidateAnalysisProps) {
   const [open, setOpen] = useState(false);
   const [analysisStep, setAnalysisStep] = useState<AnalysisState>('idle');
   const [analysisResult, setAnalysisResult] = useState<AnalyzeCandidateCvOutput | null>(null);
@@ -122,13 +126,15 @@ export function CandidateAnalysis() {
   return (
     <Dialog open={open} onOpenChange={(isOpen) => { if(!isOpen) resetDialog(); else setOpen(true); }}>
       <DialogTrigger asChild>
-        <Button>Adicionar Candidato</Button>
+        {children}
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-headline">Adicionar Novo Candidato via Análise de CV</DialogTitle>
+          <DialogTitle className="font-headline">
+            { bulk ? "Adicionar Candidatos em Massa" : "Adicionar Novo Candidato via Análise de CV" }
+          </DialogTitle>
           <DialogDescription>
-             Use a IA para analisar um CV e pré-preencher os dados do candidato.
+             { bulk ? "Carregue múltiplos ficheiros de CV (até 10)." : "Use a IA para analisar um CV e pré-preencher os dados do candidato." }
           </DialogDescription>
         </DialogHeader>
         
@@ -142,6 +148,7 @@ export function CandidateAnalysis() {
                     className="hidden"
                     accept=".pdf,.doc,.docx,.txt"
                     disabled={isAnalyzing || isSaving}
+                    multiple={bulk}
                 />
             </form>
             
@@ -151,8 +158,8 @@ export function CandidateAnalysis() {
                     onClick={handleTriggerClick}
                 >
                     <UploadCloud className="h-12 w-12 text-gray-400" />
-                    <h3 className="text-lg font-medium">Carregar CV</h3>
-                    <p className="text-sm text-muted-foreground text-center">Clique para carregar um arquivo (PDF, DOCX).</p>
+                    <h3 className="text-lg font-medium">Carregar CV(s)</h3>
+                    <p className="text-sm text-muted-foreground text-center">Clique para carregar ficheiros (PDF, DOCX, etc.).</p>
                 </div>
             )}
 
