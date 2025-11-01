@@ -194,7 +194,7 @@ export default function NewServicePage() {
                         </div>
                         <FormField name="reason" control={form.control} render={({ field }) => (<FormItem><FormLabel>Motivo da Solicitação</FormLabel><FormControl><Textarea placeholder="Descreva o motivo..." {...field} /></FormControl><FormMessage /></FormItem>)} />
                         <FormField name="mainActivities" control={form.control} render={({ field }) => (<FormItem><FormLabel>Principais Atividades a Desempenhar</FormLabel><FormControl><Textarea placeholder="Liste as atividades..." {...field} /></FormControl><FormMessage /></FormItem>)} />
-                        <FormField name="budget" control={form.control} render={({ field }) => (<FormItem><FormLabel>Orçamento do Serviço (Opcional)</FormLabel><FormControl><Input type="number" placeholder="Kz" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField name="budget" control={form.control} render={({ field }) => (<FormItem><FormLabel>Orçamento do Serviço (Opcional)</FormLabel><FormControl><Input type="number" placeholder="Kz" value={field.value || ''} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>)} />
                     </CardContent>
                 </Card>
             </div>
@@ -206,13 +206,13 @@ export default function NewServicePage() {
                             <Users className="h-5 w-5"/>
                             Alocar Pessoal (Opcional)
                         </CardTitle>
-                        <CardDescription>Selecione candidatos do banco de talentos para este serviço.</CardDescription>
+                        <CardDescription>Selecione trabalhadores do banco de talentos para este serviço.</CardDescription>
                     </CardHeader>
                     <CardContent className='space-y-4'>
                         <div className="relative">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                             <Input 
-                                placeholder="Pesquisar candidato..." 
+                                placeholder="Pesquisar trabalhador..." 
                                 className="pl-8"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -220,7 +220,7 @@ export default function NewServicePage() {
                         </div>
                         <div className="max-h-60 overflow-y-auto pr-2 space-y-2">
                            {candidatesLoading ? (
-                                <p className='text-sm text-muted-foreground'>A carregar candidatos...</p>
+                                <p className='text-sm text-muted-foreground'>A carregar trabalhadores...</p>
                            ) : (
                             <>
                                 {filteredCandidates.map(candidate => (
@@ -236,7 +236,7 @@ export default function NewServicePage() {
                                     </div>
                                 ))}
                                 {filteredCandidates.length === 0 && !candidatesLoading && (
-                                     <p className="text-sm text-muted-foreground text-center py-4">Nenhum candidato encontrado.</p>
+                                     <p className="text-sm text-muted-foreground text-center py-4">Nenhum trabalhador encontrado.</p>
                                 )}
                             </>
                            )}
@@ -329,9 +329,3 @@ export default function NewServicePage() {
     </>
   );
 }
-
-    
-
-    
-
-    
