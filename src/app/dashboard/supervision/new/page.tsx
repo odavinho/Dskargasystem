@@ -132,7 +132,8 @@ export default function NewSupervisionReportPage() {
     };
     
     const handlePrint = () => {
-        if (!lastReport) return;
+        const formData = form.getValues();
+        setLastReport(formData);
         setIsPrinting(true);
     };
 

@@ -137,7 +137,7 @@ export default function SupervisionPage() {
             <TableBody>
               {reports?.map((report) => (
                 <TableRow key={report.id}>
-                  <TableCell className="font-medium">{format(new Date(report.reportDate), 'dd/MM/yyyy HH:mm', { locale: pt })}</TableCell>
+                  <TableCell className="font-medium">{report.reportDate ? format(new Date(report.reportDate), 'dd/MM/yyyy HH:mm', { locale: pt }) : 'N/A'}</TableCell>
                   <TableCell>{report.client}</TableCell>
                   <TableCell>{report.activity}</TableCell>
                   <TableCell>{report.staffAllocated}</TableCell>
