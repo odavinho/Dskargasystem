@@ -62,9 +62,15 @@ export default function NewServicePage() {
   const form = useForm<RequisitionFormValues>({
     resolver: zodResolver(requisitionSchema),
     defaultValues: {
+      requestingArea: '',
+      responsible: '',
       requestDate: new Date(),
+      reason: '',
+      mainActivities: '',
+      estimatedTime: '',
       assignedWorkers: [],
       estimatedStaff: 1,
+      budget: 0,
     },
   });
   
@@ -115,7 +121,7 @@ export default function NewServicePage() {
         reason: '',
         mainActivities: '',
         estimatedTime: '',
-        budget: undefined,
+        budget: 0,
     });
   }
   
@@ -323,6 +329,8 @@ export default function NewServicePage() {
     </>
   );
 }
+
+    
 
     
 
