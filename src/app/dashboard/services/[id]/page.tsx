@@ -60,7 +60,11 @@ export default function ServiceDetailPage() {
     };
     
     const handlePrint = () => {
+        if (!service) return;
+        const originalTitle = document.title;
+        document.title = service.guideNumber;
         window.print();
+        document.title = originalTitle;
     }
 
     if (loading) {
@@ -174,9 +178,8 @@ export default function ServiceDetailPage() {
         </div>
       </div>
 
-       <div className="print-only hidden print:block">
-            <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8">
-                {/* Header */}
+       <div className="print-only print:block">
+            <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8 flex flex-col">
                 <div className="flex justify-between items-start mb-8">
                     <div className="w-1/2">
                         <Logo />
@@ -192,7 +195,6 @@ export default function ServiceDetailPage() {
                     </div>
                 </div>
 
-                 {/* Details */}
                 <Card className='shadow-none border-gray-400'>
                     <CardContent className="p-4 grid grid-cols-3 gap-4 text-sm">
                         <div><p className="font-bold">Área Solicitante:</p><p>{service.requestingArea}</p></div>
@@ -212,8 +214,9 @@ export default function ServiceDetailPage() {
                      <div className='p-2 border rounded-md border-gray-400'><p className="font-bold">Orçamento:</p><p>{service.budget?.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' }) || 'N/A'}</p></div>
                 </div>
 
-                {/* Signatures */}
-                <div className="absolute bottom-24 left-8 right-8">
+                <div className="flex-grow"></div>
+
+                <div className="space-y-12">
                     <div className="grid grid-cols-3 gap-8 text-center">
                         <div>
                             <div className="border-t border-black w-full mx-auto pt-1">Chefe da Área Solicitante</div>
@@ -226,7 +229,7 @@ export default function ServiceDetailPage() {
                         </div>
                     </div>
 
-                     <div className="text-center text-xs mt-16 pt-4 border-t border-black">
+                     <div className="text-center text-xs pt-4 border-t border-black">
                         <p>Processado por computador - DS KARGA SISTEM</p>
                     </div>
                 </div>
