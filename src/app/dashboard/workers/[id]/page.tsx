@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { workers } from "@/lib/data";
@@ -37,9 +38,9 @@ export default function WorkerDetailPage() {
     notFound();
   }
   
-  const inss = worker.salary * 0.03;
-  const irt = (worker.salary - inss) * 0.10; // Simple calc, might need complex rules
-  const netSalary = worker.salary - inss - irt;
+  const inss = (worker.baseSalary || 0) * 0.03;
+  const irt = ((worker.baseSalary || 0) - inss) * 0.10; // Simple calc, might need complex rules
+  const netSalary = (worker.baseSalary || 0) - inss - irt;
 
   return (
     <>
@@ -110,7 +111,7 @@ export default function WorkerDetailPage() {
                       <CardContent>
                           <div className="grid md:grid-cols-2 gap-x-8">
                             <div className="space-y-4 text-sm">
-                                <div className="flex justify-between items-center"><p>Salário Base</p><p className="font-medium">Kz {worker.salary.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</p></div>
+                                <div className="flex justify-between items-center"><p>Salário Base</p><p className="font-medium">Kz {(worker.baseSalary || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</p></div>
                                 <div className="flex justify-between items-center"><p>INSS (3%)</p><p className="font-medium text-red-600">- Kz {inss.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</p></div>
                                 <div className="flex justify-between items-center"><p>IRT</p><p className="font-medium text-red-600">- Kz {irt.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</p></div>
                                 <Separator className="my-2" />

@@ -29,7 +29,9 @@ import { Label } from '@/components/ui/label';
 import { PlusCircle, Trash2, Printer } from 'lucide-react';
 import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { services, type Service } from '@/lib/data';
+import { workers as allWorkers, type Worker } from '@/lib/data';
+import { useServices, type Service } from '@/hooks/use-services';
+import { Loader2 } from 'lucide-react';
 
 
 const paymentSchema = z.object({
@@ -58,6 +60,7 @@ const numberFormat = (value: number) => {
 
 
 export default function PaymentGuidePage() {
+  const { services, loading: servicesLoading } = useServices();
   const [selectedService, setSelectedService] = useState<Service | null>(null);
 
   const form = useForm<PaymentFormValues>({
@@ -75,19 +78,27 @@ export default function PaymentGuidePage() {
   const watchWorkers = form.watch('workers');
   
   const handleServiceChange = (serviceId: string) => {
+    if (!services) return;
+
     const service = services.find(s => s.id === serviceId);
     if (service) {
       setSelectedService(service);
-      const allocated = service.allocatedWorkers?.map(w => ({
-        id: w.id,
-        name: w.name,
-        department: '',
-        category: '',
-        daysWorked: 22,
-        baseSalary: 0,
-        dailyValue: 0,
-      })) || [];
-      replace(allocated);
+      const allocatedWorkersData = service.assignedWorkers?.map(assignedWorker => {
+        const workerData = allWorkers.find(w => w.id === assignedWorker.id);
+        const baseSalary = workerData?.baseSalary || 0;
+        const dailyValue = baseSalary / 22; // Assume 22 working days
+
+        return {
+          id: assignedWorker.id,
+          name: assignedWorker.name,
+          department: workerData?.department || '',
+          category: workerData?.category || '',
+          daysWorked: 22,
+          baseSalary: baseSalary,
+          dailyValue: dailyValue
+        };
+      }) || [];
+      replace(allocatedWorkersData);
     } else {
         setSelectedService(null);
         replace([]);
@@ -98,23 +109,18 @@ export default function PaymentGuidePage() {
   const handleValueChange = (index: number, field: 'baseSalary' | 'dailyValue' | 'daysWorked', value: number) => {
     const worker = watchWorkers[index];
     let { baseSalary, dailyValue, daysWorked } = worker;
+    const workingDaysInMonth = 22;
 
     if (field === 'daysWorked') {
         daysWorked = value;
-        if (dailyValue > 0) {
-            baseSalary = dailyValue * 22; // Recalculate base salary based on daily value
-        } else if (baseSalary > 0) {
-            dailyValue = daysWorked > 0 ? baseSalary / 22 : 0;
-        }
     } else if (field === 'dailyValue') {
       dailyValue = value;
-      baseSalary = dailyValue * 22; // Assume 22 working days for base salary
+      baseSalary = dailyValue * workingDaysInMonth;
     } else if (field === 'baseSalary') {
       baseSalary = value;
-      dailyValue = baseSalary > 0 ? baseSalary / 22 : 0;
+      dailyValue = baseSalary > 0 ? baseSalary / workingDaysInMonth : 0;
     }
-
-    // Update form state for all potentially changed fields
+    
     form.setValue(`workers.${index}.daysWorked`, daysWorked, { shouldValidate: true });
     form.setValue(`workers.${index}.dailyValue`, dailyValue, { shouldValidate: true });
     form.setValue(`workers.${index}.baseSalary`, baseSalary, { shouldValidate: true });
@@ -133,6 +139,27 @@ export default function PaymentGuidePage() {
           netTotal
       };
   });
+  
+  const addNewWorker = () => {
+    const newWorker: Worker = {
+        id: `manual-${fields.length + 1}`,
+        name: '',
+        department: '',
+        role: '',
+        contractStatus: 'Ativo',
+        baseSalary: 0,
+        category: ''
+    };
+    append({
+        id: newWorker.id,
+        name: newWorker.name,
+        department: newWorker.department,
+        category: newWorker.category,
+        daysWorked: 22,
+        baseSalary: 0,
+        dailyValue: 0,
+    });
+  }
 
   return (
     <>
@@ -150,16 +177,22 @@ export default function PaymentGuidePage() {
             </div>
              <div className="space-y-2 w-full md:w-auto md:min-w-[250px]">
                 <Label>Selecionar Serviço</Label>
-                 <Select onValueChange={handleServiceChange}>
+                 <Select onValueChange={handleServiceChange} disabled={servicesLoading}>
                     <SelectTrigger>
-                        <SelectValue placeholder="Selecione um serviço..." />
+                        <SelectValue placeholder={servicesLoading ? "A carregar serviços..." : "Selecione um serviço..."} />
                     </SelectTrigger>
                     <SelectContent>
-                        {services.filter(s => s.type === 'Baseado em evento').map(service => (
-                            <SelectItem key={service.id} value={service.id}>
-                                {service.client} - {service.id}
-                            </SelectItem>
-                        ))}
+                        {servicesLoading ? (
+                            <div className="flex items-center justify-center p-4">
+                                <Loader2 className="h-5 w-5 animate-spin" />
+                            </div>
+                        ) : (
+                            services?.filter(s => s.status === 'Aprovado' && s.assignedWorkers && s.assignedWorkers.length > 0).map(service => (
+                                <SelectItem key={service.id} value={service.id}>
+                                    {service.requestingArea} - {service.guideNumber}
+                                </SelectItem>
+                            ))
+                        )}
                     </SelectContent>
                 </Select>
             </div>
@@ -188,7 +221,7 @@ export default function PaymentGuidePage() {
                     {fields.length === 0 ? (
                         <TableRow>
                             <TableCell colSpan={10} className='text-center py-10 text-muted-foreground'>
-                                Selecione um serviço para ver os trabalhadores alocados.
+                                {servicesLoading ? 'A carregar...' : 'Selecione um serviço para ver os trabalhadores alocados.'}
                             </TableCell>
                         </TableRow>
                     ) : fields.map((field, index) => (
@@ -235,7 +268,7 @@ export default function PaymentGuidePage() {
                 variant="outline"
                 size="sm"
                 className="mt-4"
-                onClick={() => append({ name: '', department: '', category: '', daysWorked: 22, baseSalary: 0, dailyValue: 0 })}
+                onClick={addNewWorker}
               >
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Adicionar Trabalhador

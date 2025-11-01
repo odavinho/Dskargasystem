@@ -31,15 +31,18 @@ export type Worker = {
   department: string;
   role: string;
   contractStatus: 'Ativo' | 'Suspenso' | 'Concluído';
-  salary: number;
+  baseSalary: number;
+  category?: string;
 };
 
 export const workers: Worker[] = [
-  { id: 'WRK-001', name: 'Fábio Gomes', department: 'Logística', role: 'Estivador', contractStatus: 'Ativo', salary: 150000 },
-  { id: 'WRK-002', name: 'Helena Pinto', department: 'Administração', role: 'Assistente', contractStatus: 'Ativo', salary: 180000 },
-  { id: 'WRK-003', name: 'Igor Santos', department: 'Logística', role: 'Operador de Empilhadeira', contractStatus: 'Suspenso', salary: 160000 },
-  { id: 'WRK-004', name: 'Joana Almeida', department: 'Armazém', role: 'Separador', contractStatus: 'Ativo', salary: 140000 },
-  { id: 'WRK-005', name: 'Luís Pereira', department: 'Logística', role: 'Estivador', contractStatus: 'Concluído', salary: 150000 },
+  { id: 'WRK-001', name: 'Fábio Gomes', department: 'Logística', role: 'Estivador', contractStatus: 'Ativo', baseSalary: 150000, category: 'Mão de Obra I' },
+  { id: 'WRK-002', name: 'Helena Pinto', department: 'Administração', role: 'Assistente', contractStatus: 'Ativo', baseSalary: 180000, category: 'Admin I' },
+  { id: 'WRK-003', name: 'Igor Santos', department: 'Logística', role: 'Operador de Empilhadeira', contractStatus: 'Suspenso', baseSalary: 160000, category: 'Operador Máquinas' },
+  { id: 'WRK-004', name: 'Joana Almeida', department: 'Armazém', role: 'Separador', contractStatus: 'Ativo', baseSalary: 140000, category: 'Mão de Obra II' },
+  { id: 'WRK-005', name: 'Luís Pereira', department: 'Logística', role: 'Estivador', contractStatus: 'Concluído', baseSalary: 150000, category: 'Mão de Obra I' },
+  { id: 'CAND-001', name: 'Ana Silva', department: 'Tecnologia', role: 'Desenvolvedora Frontend', contractStatus: 'Ativo', baseSalary: 250000, category: 'Técnico Superior' },
+  { id: 'CAND-002', name: 'Bruno Costa', department: 'Design', role: 'Designer UX/UI', contractStatus: 'Ativo', baseSalary: 200000, category: 'Técnico Médio' },
 ];
 
 export type Service = {
