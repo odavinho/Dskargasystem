@@ -23,7 +23,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { CalendarIcon, PlusCircle, Trash2, Users, Printer, FileDown, Eraser } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2, Users, Printer, FileDown, Eraser, Search } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useCandidates, type Candidate } from '@/hooks/use-candidates';
 import { Logo } from '@/components/icons';
@@ -51,6 +51,7 @@ const clients = [
 
 export default function NewServicePage() {
   const { candidates, loading: candidatesLoading } = useCandidates();
+  const [searchTerm, setSearchTerm] = useState('');
   
   const generateGuideNumber = () => `GUIA-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`;
 
@@ -98,6 +99,13 @@ export default function NewServicePage() {
         budget: 0,
     });
   }
+  
+  const filteredCandidates = useMemo(() => {
+    if (!candidates) return [];
+    return candidates.filter(candidate =>
+      candidate.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [candidates, searchTerm]);
 
 
   return (
@@ -225,12 +233,21 @@ export default function NewServicePage() {
                         <CardDescription>Selecione candidatos do banco de talentos para este serviço.</CardDescription>
                     </CardHeader>
                     <CardContent className='space-y-4'>
+                        <div className="relative">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input 
+                                placeholder="Pesquisar candidato..." 
+                                className="pl-8"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+                        </div>
                         <div className="max-h-60 overflow-y-auto pr-2 space-y-2">
                            {candidatesLoading ? (
                                 <p className='text-sm text-muted-foreground'>A carregar candidatos...</p>
                            ) : (
                             <>
-                                {candidates.map(candidate => (
+                                {filteredCandidates.map(candidate => (
                                     <div key={candidate.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
                                         <div>
                                             <p className="font-medium">{candidate.name}</p>
@@ -242,6 +259,9 @@ export default function NewServicePage() {
                                         </Button>
                                     </div>
                                 ))}
+                                {filteredCandidates.length === 0 && !candidatesLoading && (
+                                     <p className="text-sm text-muted-foreground text-center py-4">Nenhum candidato encontrado.</p>
+                                )}
                             </>
                            )}
                         </div>
