@@ -68,6 +68,7 @@ export default function SupervisionPage() {
       const to = date.to ? addDays(date.to, 1) : addDays(from, 1); // if no 'to', filter for single day
 
       return allReports.filter(report => {
+        if (!report.createdAt) return false; // Safety check
         const reportDate = report.createdAt.toDate();
         return reportDate >= from && reportDate < to;
       });
