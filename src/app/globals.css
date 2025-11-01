@@ -15,10 +15,19 @@ body {
     body * {
         visibility: hidden;
     }
+    .print-this, .print-this * {
+        visibility: visible;
+    }
     .print-only, .print-only * {
         visibility: visible;
     }
-    .print-only {
+    .print-this {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+    }
+     .print-only {
         position: absolute;
         left: 0;
         top: 0;
@@ -29,10 +38,10 @@ body {
     }
     @page {
         size: A4;
-        margin: 0;
+        margin: 1cm;
     }
     .print\:hidden {
-        display: none;
+        display: none !important;
     }
     .print\:shadow-none {
         box-shadow: none;
@@ -129,5 +138,3 @@ body {
     @apply bg-background text-foreground;
   }
 }
-
-    
