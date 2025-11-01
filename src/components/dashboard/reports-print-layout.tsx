@@ -21,6 +21,7 @@ interface ReportsPrintLayoutProps {
     title: string;
     dateRange?: DateRange;
     data: ReportData;
+    isGeneral?: boolean;
 }
 
 const formatValue = (value: string | number) => {
@@ -30,7 +31,7 @@ const formatValue = (value: string | number) => {
     return value;
 }
 
-export function ReportsPrintLayout({ title, dateRange, data }: ReportsPrintLayoutProps) {
+export function ReportsPrintLayout({ title, dateRange, data, isGeneral = false }: ReportsPrintLayoutProps) {
   
   const dateString = dateRange?.from ? (
     dateRange.to ? 
@@ -40,7 +41,7 @@ export function ReportsPrintLayout({ title, dateRange, data }: ReportsPrintLayou
 
 
   return (
-    <div className="print-only">
+    <div className={`print-only ${isGeneral ? 'break-after-page' : ''}`}>
         <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8 flex flex-col">
             <header className="flex justify-between items-start mb-8">
                 <div className="w-1/2">
@@ -94,3 +95,5 @@ export function ReportsPrintLayout({ title, dateRange, data }: ReportsPrintLayou
     </div>
   );
 }
+
+    

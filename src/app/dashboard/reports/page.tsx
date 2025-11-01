@@ -68,13 +68,26 @@ function downloadXLSX(data: ReportData, filename: string) {
     XLSX.writeFile(workbook, `${filename}.xlsx`);
 }
 
+function downloadGeneralXLSX(allData: typeof reportData, dateRange?: DateRange) {
+    const workbook = XLSX.utils.book_new();
+    
+    Object.entries(allData).forEach(([key, data]) => {
+        const title = key.charAt(0).toUpperCase() + key.slice(1);
+        const worksheet = XLSX.utils.json_to_sheet(data);
+        XLSX.utils.book_append_sheet(workbook, worksheet, title);
+    });
+
+    const filename = `Relatorio_Geral_${format(new Date(), 'yyyy-MM-dd')}.xlsx`;
+    XLSX.writeFile(workbook, filename);
+}
+
 export default function ReportsPage() {
     const [date, setDate] = useState<DateRange | undefined>({
         from: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
         to: addDays(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0), 0),
     });
 
-    const [printData, setPrintData] = useState<{title: string; data: ReportData} | null>(null);
+    const [printData, setPrintData] = useState<{title: string; data: ReportData | ReportData[]} | null>(null);
 
     const handlePrint = (title: string, data: ReportData) => {
         setPrintData({ title, data });
@@ -83,9 +96,37 @@ export default function ReportsPage() {
             setPrintData(null);
         }, 100); 
     };
+    
+    const handlePrintGeneral = () => {
+        const allReportsData = Object.entries(reportData).map(([key, data]) => ({
+            title: `Relatório de ${key.charAt(0).toUpperCase() + key.slice(1)}`,
+            data: data
+        }));
+        setPrintData({ title: 'Relatório Geral', data: allReportsData });
+        setTimeout(() => {
+            window.print();
+            setPrintData(null);
+        }, 100);
+    }
+
 
     if (printData) {
-        return <ReportsPrintLayout title={printData.title} dateRange={date} data={printData.data} />;
+        if (Array.isArray(printData.data)) {
+            return (
+                <div className="print-only">
+                    {printData.data.map((report, index) => (
+                        <ReportsPrintLayout 
+                            key={index} 
+                            title={report.title} 
+                            dateRange={date} 
+                            data={report.data} 
+                            isGeneral={true} 
+                        />
+                    ))}
+                </div>
+            );
+        }
+        return <ReportsPrintLayout title={printData.title} dateRange={date} data={printData.data as ReportData} />;
     }
 
   return (
@@ -138,6 +179,15 @@ export default function ReportsPage() {
                     <SelectItem value="compras">Compras</SelectItem>
                 </SelectContent>
             </Select>
+             <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button><Download className="mr-2 h-4 w-4" /> Baixar Relatório Geral</Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                    <DropdownMenuItem onClick={() => downloadGeneralXLSX(reportData, date)}>Exportar para Excel (.xlsx)</DropdownMenuItem>
+                    <DropdownMenuItem onClick={handlePrintGeneral}>Exportar para PDF</DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
         </div>
       </DashboardHeader>
 
@@ -209,7 +259,7 @@ export default function ReportsPage() {
             <CardContent className='text-sm space-y-2'>
                 <div className='flex justify-between'><span className='text-muted-foreground'>Requisições Totais:</span> <span className='font-bold'>48</span></div>
                 <div className='flex justify-between'><span className='text-muted-foreground'>Aprovadas:</span> <span className='font-bold text-green-600'>35</span></div>
-                <div className='flex justify-between'><span className    ='text-muted-foreground'>Pendentes:</span> <span className='font-bold text-yellow-600'>10</span></div>
+                <div className='flex justify-between'><span className='text-muted-foreground'>Pendentes:</span> <span className='font-bold text-yellow-600'>10</span></div>
                  <div className='flex justify-between'><span className='text-muted-foreground'>Rejeitadas:</span> <span className='font-bold text-red-600'>3</span></div>
             </CardContent>
             <CardFooter>
@@ -282,3 +332,5 @@ export default function ReportsPage() {
     </>
   );
 }
+
+    
