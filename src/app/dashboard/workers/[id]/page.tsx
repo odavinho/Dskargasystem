@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { workers } from "@/lib/data";
 import { notFound, useParams, useRouter } from "next/navigation";
 import { DashboardHeader } from "@/components/dashboard/header";
@@ -430,5 +430,7 @@ export default function WorkerDetailPage() {
     </>
   );
 }
+
+    
 
     
