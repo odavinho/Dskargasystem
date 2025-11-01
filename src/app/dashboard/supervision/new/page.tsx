@@ -77,14 +77,30 @@ export default function NewSupervisionReportPage() {
         resolver: zodResolver(reportSchema),
         defaultValues: {
             supervisor: 'Admin',
+            reportDate: '',
             client: '',
             activity: '',
+            weather: '',
             staffAllocated: 0,
             staffAbsences: 0,
             staffNormalHours: 0,
             staffExtraHours: 0,
+            staffReplacements: '',
+            staffIssues: '',
+            prodGoal: '',
+            prodResult: '',
+            prodProductiveHours: 0,
+            prodNonProductiveHours: 0,
+            prodJustification: '',
             safetyEpi: 'conforme',
-            safetyBriefing: 'realizado'
+            safetyBriefing: 'realizado',
+            safetyIncidents: '',
+            safetyUnsafeConditions: '',
+            clientFeedback: '',
+            clientNeeds: '',
+            pendingIssues: '',
+            highlights: '',
+            recommendations: '',
         },
     });
 
@@ -108,18 +124,7 @@ export default function NewSupervisionReportPage() {
             await addSupervisionReport(firestore, data);
             toast({ title: 'Sucesso!', description: 'Relatório diário submetido com sucesso.'});
             setLastReport(data);
-            form.reset({
-                supervisor: 'Admin',
-                reportDate: '',
-                client: '',
-                activity: '',
-                staffAllocated: 0,
-                staffAbsences: 0,
-                staffNormalHours: 0,
-                staffExtraHours: 0,
-                safetyEpi: 'conforme',
-                safetyBriefing: 'realizado'
-            });
+            form.reset();
         } catch (error) {
             console.error('Failed to submit report:', error);
             toast({ title: 'Erro', description: 'Não foi possível submeter o relatório.', variant: 'destructive'});
