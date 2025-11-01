@@ -110,6 +110,7 @@ export default function NewSupervisionReportPage() {
             setLastReport(data);
             form.reset({
                 supervisor: 'Admin',
+                reportDate: '',
                 client: '',
                 activity: '',
                 staffAllocated: 0,
