@@ -20,7 +20,7 @@ export function addRequisition(
 
   const requisitionsCollection = collection(firestore, 'service-requisitions');
   
-  return addDoc(requisitionsCollection, {
+  addDoc(requisitionsCollection, {
     ...requisitionData,
     requestDate: Timestamp.fromDate(requisitionData.requestDate),
     status: 'Pendente', // Default status

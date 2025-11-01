@@ -75,7 +75,7 @@ export default function NewServicePage() {
     name: 'assignedWorkers',
   });
 
-  const onSubmit = async (data: RequisitionFormValues) => {
+  const onSubmit = (data: RequisitionFormValues) => {
     if (!firestore) {
         toast({
             title: "Erro de Conexão",
@@ -86,7 +86,7 @@ export default function NewServicePage() {
     }
     
     try {
-        await addRequisition(firestore, data);
+        addRequisition(firestore, data);
         toast({
             title: "Sucesso!",
             description: "A requisição foi submetida com sucesso.",
