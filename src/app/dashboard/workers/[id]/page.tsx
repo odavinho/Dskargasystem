@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState } from 'react';
@@ -27,6 +26,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogTrigger,
+  DialogClose,
+} from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FilePlus, FileText, Gavel, Hand, User, Edit, Upload, ArrowLeft, Briefcase, CalendarClock, Star, LogOut, Download } from "lucide-react";
 import {
@@ -48,7 +57,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
+} from "@/components/ui/alert-dialog";
+import { WorkerPassPrintLayout } from '@/components/dashboard/worker-pass-print-layout';
+import { WorkerSheetPrintLayout } from '@/components/dashboard/worker-sheet-print-layout';
 
 
 export default function WorkerDetailPage() {
@@ -56,6 +67,18 @@ export default function WorkerDetailPage() {
   const router = useRouter();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const worker = workers.find((w) => w.id === id);
+
+  const [isPrinting, setIsPrinting] = useState<null | 'pass' | 'sheet'>(null);
+  
+   useEffect(() => {
+    if (isPrinting) {
+      const timer = setTimeout(() => {
+        window.print();
+        setIsPrinting(null);
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [isPrinting]);
 
 
   if (!worker) {
@@ -66,13 +89,70 @@ export default function WorkerDetailPage() {
   const irt = ((worker.baseSalary || 0) - inss) * 0.10; // Simple calc, might need complex rules
   const netSalary = (worker.baseSalary || 0) - inss - irt;
 
+  if (isPrinting === 'pass' && worker) {
+    return <WorkerPassPrintLayout worker={worker} />;
+  }
+
+  if (isPrinting === 'sheet' && worker) {
+    return <WorkerSheetPrintLayout worker={worker} />;
+  }
+
   return (
     <>
       <DashboardHeader title="Perfil do Trabalhador">
         <Button variant="outline" onClick={() => router.back()}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Retroceder
         </Button>
-        <Button variant="outline"><Edit className="mr-2 h-4 w-4" /> Editar Perfil</Button>
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="outline"><Edit className="mr-2 h-4 w-4" /> Editar Perfil</Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Editar Perfil</DialogTitle>
+                    <DialogDescription>
+                        Faça alterações nas informações do trabalhador.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="name" className="text-right">Nome</Label>
+                        <Input id="name" defaultValue={worker.name} className="col-span-3" />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="role" className="text-right">Função</Label>
+                        <Input id="role" defaultValue={worker.role} className="col-span-3" />
+                    </div>
+                     <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="department" className="text-right">Departamento</Label>
+                        <Input id="department" defaultValue={worker.department} className="col-span-3" />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="salary" className="text-right">Salário Base</Label>
+                        <Input id="salary" type="number" defaultValue={worker.baseSalary} className="col-span-3" />
+                    </div>
+                     <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="status" className="text-right">Estado</Label>
+                        <Select defaultValue={worker.contractStatus}>
+                            <SelectTrigger className="col-span-3">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Ativo">Ativo</SelectItem>
+                                <SelectItem value="Suspenso">Suspenso</SelectItem>
+                                <SelectItem value="Concluído">Concluído</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button type="button" variant="secondary">Cancelar</Button>
+                    </DialogClose>
+                    <Button type="submit">Guardar Alterações</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
       </DashboardHeader>
 
       <Tabs defaultValue="overview">
@@ -108,8 +188,8 @@ export default function WorkerDetailPage() {
                                 <FileText className="h-4 w-4"/> Gerar Contrato
                             </Link>
                         </Button>
-                      <Button variant="outline" className="w-full justify-start gap-2" disabled><Hand className="h-4 w-4"/> Gerar Passe de Trabalho</Button>
-                      <Button variant="outline" className="w-full justify-start gap-2" disabled><User className="h-4 w-4"/> Gerar Ficha do Trabalhador</Button>
+                      <Button variant="outline" className="w-full justify-start gap-2" onClick={() => setIsPrinting('pass')}><Hand className="h-4 w-4"/> Gerar Passe de Trabalho</Button>
+                      <Button variant="outline" className="w-full justify-start gap-2" onClick={() => setIsPrinting('sheet')}><User className="h-4 w-4"/> Gerar Ficha do Trabalhador</Button>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                             <Button variant="outline" className="w-full justify-start gap-2"><LogOut className="h-4 w-4"/> Admissão / Desligamento</Button>
@@ -350,3 +430,5 @@ export default function WorkerDetailPage() {
     </>
   );
 }
+
+    
