@@ -2,10 +2,11 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useParams, notFound } from 'next/navigation';
+import { useParams, notFound, useRouter } from 'next/navigation';
 import { useFirestore, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { type Service } from '@/hooks/use-services';
+import { updateRequisitionStatus } from '@/firebase/firestore/requisitions';
 import { DashboardHeader } from '@/components/dashboard/header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -13,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2, Printer, Check, X, Users, Calendar, DollarSign, Clock, Briefcase, FileText, User } from 'lucide-react';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
+import { useToast } from '@/hooks/use-toast';
 
 const DetailItem = ({ icon: Icon, label, value }: { icon: React.ElementType, label: string, value: React.ReactNode }) => {
     if (!value) return null;
@@ -26,6 +28,8 @@ const DetailItem = ({ icon: Icon, label, value }: { icon: React.ElementType, lab
 
 export default function ServiceDetailPage() {
     const params = useParams();
+    const router = useRouter();
+    const { toast } = useToast();
     const id = params.id as string;
 
     const firestore = useFirestore();
@@ -35,6 +39,31 @@ export default function ServiceDetailPage() {
     }, [firestore, id]);
 
     const { data: service, loading } = useDoc<Service>(serviceRef);
+
+    const handleUpdateStatus = async (status: 'Aprovado' | 'Rejeitado') => {
+        if (!firestore || !id) return;
+        try {
+            await updateRequisitionStatus(firestore, id, status);
+            toast({
+                title: 'Estado Atualizado!',
+                description: `A requisição foi marcada como ${status.toLowerCase()}.`
+            });
+            if(status === 'Aprovado') {
+                router.push('/dashboard/services');
+            }
+        } catch (error) {
+            console.error("Failed to update status:", error);
+            toast({
+                title: 'Erro!',
+                description: 'Não foi possível atualizar o estado da requisição.',
+                variant: 'destructive'
+            });
+        }
+    };
+    
+    const handlePrint = () => {
+        window.print();
+    }
 
     if (loading) {
         return (
@@ -61,9 +90,9 @@ export default function ServiceDetailPage() {
   return (
     <>
       <DashboardHeader title={`Requisição: ${service.guideNumber}`}>
-        <Button variant="outline"><Printer className="mr-2"/> Imprimir</Button>
-        <Button variant="destructive"><X className="mr-2"/> Rejeitar</Button>
-        <Button><Check className="mr-2"/> Aprovar Requisição</Button>
+        <Button variant="outline" onClick={handlePrint}><Printer className="mr-2"/> Imprimir</Button>
+        <Button variant="destructive" onClick={() => handleUpdateStatus('Rejeitado')}><X className="mr-2"/> Rejeitar</Button>
+        <Button onClick={() => handleUpdateStatus('Aprovado')}><Check className="mr-2"/> Aprovar Requisição</Button>
       </DashboardHeader>
 
       <div className="grid gap-8 lg:grid-cols-3">

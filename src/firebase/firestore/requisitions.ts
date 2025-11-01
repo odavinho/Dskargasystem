@@ -6,7 +6,9 @@ import {
   collection,
   addDoc,
   serverTimestamp,
-  Timestamp
+  Timestamp,
+  doc,
+  updateDoc
 } from 'firebase/firestore';
 import { type RequisitionFormValues } from '@/app/dashboard/services/new/page';
 
@@ -28,4 +30,17 @@ export function addRequisition(
   });
 }
 
+export async function updateRequisitionStatus(
+    firestore: Firestore,
+    requisitionId: string,
+    status: 'Aprovado' | 'Rejeitado'
+) {
+    if (!firestore) {
+        throw new Error('Firestore is not initialized');
+    }
+
+    const requisitionRef = doc(firestore, 'service-requisitions', requisitionId);
+    await updateDoc(requisitionRef, { status });
+}
     
+
