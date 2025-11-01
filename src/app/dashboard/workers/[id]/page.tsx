@@ -38,6 +38,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import Link from 'next/link';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 
 export default function WorkerDetailPage() {
@@ -97,9 +108,28 @@ export default function WorkerDetailPage() {
                                 <FileText className="h-4 w-4"/> Gerar Contrato
                             </Link>
                         </Button>
-                      <Button variant="outline" className="w-full justify-start gap-2"><Hand className="h-4 w-4"/> Gerar Passe de Trabalho</Button>
-                      <Button variant="outline" className="w-full justify-start gap-2"><User className="h-4 w-4"/> Gerar Ficha do Trabalhador</Button>
-                      <Button variant="outline" className="w-full justify-start gap-2"><LogOut className="h-4 w-4"/> Admissão / Desligamento</Button>
+                      <Button variant="outline" className="w-full justify-start gap-2" disabled><Hand className="h-4 w-4"/> Gerar Passe de Trabalho</Button>
+                      <Button variant="outline" className="w-full justify-start gap-2" disabled><User className="h-4 w-4"/> Gerar Ficha do Trabalhador</Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="outline" className="w-full justify-start gap-2"><LogOut className="h-4 w-4"/> Admissão / Desligamento</Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Admissão e Desligamento</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Selecione a ação que pretende executar para o trabalhador <span className="font-bold">{worker.name}</span>.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <Button variant="secondary" onClick={() => console.log('Admitir')}>Admitir</Button>
+                                <AlertDialogAction asChild>
+                                    <Link href={`/dashboard/workers/${worker.id}/termination`}>Desligar</Link>
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                   </CardContent>
               </Card>
           </div>
