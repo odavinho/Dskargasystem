@@ -134,7 +134,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                         <CollapsibleTrigger asChild>
                             <SidebarMenuButton
                                 className="w-full justify-between"
-                                isActive={pathname.startsWith(`/dashboard/${item.id}`)}
+                                isActive={pathname.startsWith(`/dashboard/${item.id}`) || (item.id === 'accounting' && pathname.startsWith('/dashboard/financial-statements'))}
                                 tooltip={item.label}
                                 >
                                 <div className='flex items-center gap-2'>
