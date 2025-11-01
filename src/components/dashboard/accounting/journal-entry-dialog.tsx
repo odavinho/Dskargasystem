@@ -54,6 +54,7 @@ import { cn } from '@/lib/utils';
 import { format, toDate } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { pgcAccounts as staticAccounts } from '@/lib/pgc-data';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 
 const transactionTemplates = {
@@ -164,13 +165,13 @@ export function JournalEntryDialog() {
         
         // Update the field that was changed
         currentLines[index][field] = value;
-        currentLines[index][otherField] = 0; // Ensure only one value per line
+        // currentLines[index][otherField] = 0; // Ensure only one value per line
 
         // Simple auto-balance for 2 lines
         if(currentLines.length === 2) {
             const otherIndex = index === 0 ? 1 : 0;
             currentLines[otherIndex][otherField] = value;
-            currentLines[otherIndex][field] = 0;
+            // currentLines[otherIndex][field] = 0;
         }
 
         replace(currentLines);
@@ -219,12 +220,13 @@ export function JournalEntryDialog() {
         }
     };
 
-    const handleAccountSelect = (lineIndex: number, accountCode: string) => {
+    const handleAccountSelect = (lineIndex: number, accountCode: string, callback: () => void) => {
         const account = staticAccounts.find(a => a.code === accountCode);
         if(account) {
             form.setValue(`lines.${lineIndex}.accountId`, account.code);
             form.setValue(`lines.${lineIndex}.accountName`, account.name);
         }
+        callback();
     }
 
 
@@ -303,9 +305,11 @@ export function JournalEntryDialog() {
                                                 <FormField
                                                     control={form.control}
                                                     name={`lines.${index}.accountId`}
-                                                    render={({ field }) => (
+                                                    render={({ field }) => {
+                                                        const [accountPopoverOpen, setAccountPopoverOpen] = useState(false);
+                                                        return (
                                                         <FormItem>
-                                                          <Popover>
+                                                          <Popover open={accountPopoverOpen} onOpenChange={setAccountPopoverOpen}>
                                                                 <PopoverTrigger asChild>
                                                                     <FormControl>
                                                                         <Button variant="outline" role="combobox" className={cn("w-full justify-between", !field.value && "text-muted-foreground")}>
@@ -319,15 +323,17 @@ export function JournalEntryDialog() {
                                                                         <CommandList>
                                                                             <CommandEmpty>Nenhuma conta encontrada.</CommandEmpty>
                                                                             <CommandGroup>
-                                                                                {staticAccounts.map((account) => (
-                                                                                    <CommandItem
-                                                                                        value={`${account.code} - ${account.name}`}
-                                                                                        key={account.code}
-                                                                                        onSelect={() => handleAccountSelect(index, account.code)}
-                                                                                    >
-                                                                                    {account.code} - {account.name}
-                                                                                    </CommandItem>
-                                                                                ))}
+                                                                                <ScrollArea className="h-72">
+                                                                                    {staticAccounts.map((account) => (
+                                                                                        <CommandItem
+                                                                                            value={`${account.code} - ${account.name}`}
+                                                                                            key={account.code}
+                                                                                            onSelect={() => handleAccountSelect(index, account.code, () => setAccountPopoverOpen(false))}
+                                                                                        >
+                                                                                        {account.code} - {account.name}
+                                                                                        </CommandItem>
+                                                                                    ))}
+                                                                                </ScrollArea>
                                                                             </CommandGroup>
                                                                         </CommandList>
                                                                     </Command>
@@ -335,7 +341,7 @@ export function JournalEntryDialog() {
                                                             </Popover>
                                                             <FormMessage />
                                                         </FormItem>
-                                                    )}
+                                                    )}}
                                                 />
                                             </TableCell>
                                             <TableCell>
@@ -379,3 +385,4 @@ export function JournalEntryDialog() {
         </Dialog>
     );
 }
+
