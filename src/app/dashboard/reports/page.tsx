@@ -20,6 +20,50 @@ import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
 import { pt } from "date-fns/locale";
 
+// Mock data for reports - in a real app, this would come from state or API calls
+const reportData = {
+    finance: [
+        { label: 'Total Faturado', value: 5250130 },
+        { label: 'Total Despesas', value: 3120450 },
+        { label: 'Lucro Bruto', value: 2129680 },
+    ],
+    rh: [
+        { label: 'Trabalhadores Ativos', value: 852 },
+        { label: 'Taxa de Assiduidade Média (%)', value: 98.5 },
+        { label: 'Total Salários Processados', value: 15480000 },
+    ],
+    services: [
+        { label: 'Requisições Totais', value: 48 },
+        { label: 'Aprovadas', value: 35 },
+        { label: 'Pendentes', value: 10 },
+        { label: 'Rejeitadas', value: 3 },
+    ],
+    purchasing: [
+        { label: 'Ordens de Compra Emitidas', value: 124 },
+        { label: 'Valor Total Gasto', value: 8975200 },
+        { label: 'Principal Fornecedor', value: 'Fornecedor de EPIs Lda' },
+    ],
+    inventory: [
+        { label: 'Itens em Stock Baixo', value: 5 },
+        { label: 'Itens Fora de Stock', value: 2 },
+        { label: 'Valor Total do Inventário', value: 1230800 },
+    ],
+};
+
+function downloadCSV(data: { label: string, value: string | number }[], filename: string) {
+    const csvContent = "data:text/csv;charset=utf-8,"
+        + "Categoria,Valor\n"
+        + data.map(e => `"${e.label}",${typeof e.value === 'string' ? `"${e.value}"` : e.value}`).join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `${filename}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+
 export default function ReportsPage() {
     const [date, setDate] = useState<DateRange | undefined>({
         from: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -96,7 +140,7 @@ export default function ReportsPage() {
                 <div className='flex justify-between'><span className='text-muted-foreground'>Lucro Bruto:</span> <span className='font-bold text-green-600'>Kz 2,129,680.00</span></div>
             </CardContent>
             <CardFooter>
-                 <Button variant="outline" className='w-full'><Download className='mr-2'/> Exportar Detalhes</Button>
+                 <Button variant="outline" className='w-full' onClick={() => downloadCSV(reportData.finance, 'relatorio_financeiro')}><Download className='mr-2'/> Exportar Detalhes</Button>
             </CardFooter>
         </Card>
          <Card>
@@ -115,7 +159,7 @@ export default function ReportsPage() {
                 <div className='flex justify-between'><span className='text-muted-foreground'>Total Salários Processados:</span> <span className='font-bold'>Kz 15,480,000.00</span></div>
             </CardContent>
             <CardFooter>
-                 <Button variant="outline" className='w-full'><Download className='mr-2'/> Exportar Detalhes</Button>
+                 <Button variant="outline" className='w-full' onClick={() => downloadCSV(reportData.rh, 'relatorio_rh')}><Download className='mr-2'/> Exportar Detalhes</Button>
             </CardFooter>
         </Card>
         <Card>
@@ -135,7 +179,7 @@ export default function ReportsPage() {
                  <div className='flex justify-between'><span className='text-muted-foreground'>Rejeitadas:</span> <span className='font-bold text-red-600'>3</span></div>
             </CardContent>
             <CardFooter>
-                 <Button variant="outline" className='w-full'><Download className='mr-2'/> Exportar Detalhes</Button>
+                 <Button variant="outline" className='w-full' onClick={() => downloadCSV(reportData.services, 'relatorio_servicos')}><Download className='mr-2'/> Exportar Detalhes</Button>
             </CardFooter>
         </Card>
          <Card>
@@ -154,7 +198,7 @@ export default function ReportsPage() {
                 <div className='flex justify-between'><span className='text-muted-foreground'>Principal Fornecedor:</span> <span className='font-bold'>Fornecedor de EPIs Lda</span></div>
             </CardContent>
             <CardFooter>
-                 <Button variant="outline" className='w-full'><Download className='mr-2'/> Exportar Detalhes</Button>
+                 <Button variant="outline" className='w-full' onClick={() => downloadCSV(reportData.purchasing, 'relatorio_compras')}><Download className='mr-2'/> Exportar Detalhes</Button>
             </CardFooter>
         </Card>
          <Card>
@@ -173,7 +217,7 @@ export default function ReportsPage() {
                 <div className='flex justify-between'><span className='text-muted-foreground'>Valor Total do Inventário:</span> <span className='font-bold'>Kz 1,230,800.00</span></div>
             </CardContent>
             <CardFooter>
-                 <Button variant="outline" className='w-full'><Download className='mr-2'/> Exportar Detalhes</Button>
+                 <Button variant="outline" className='w-full' onClick={() => downloadCSV(reportData.inventory, 'relatorio_inventario')}><Download className='mr-2'/> Exportar Detalhes</Button>
             </CardFooter>
         </Card>
       </div>

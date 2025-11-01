@@ -29,40 +29,38 @@ export interface Candidate {
 }
 
 export function useCandidates() {
-  const [candidates, setCandidates] = useState<Candidate[]>(staticCandidates);
-  const [loading, setLoading] = useState(false);
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [loading, setLoading] = useState(true);
   const firestore = useFirestore();
 
-  // The Firestore listener is kept for when real-time data is preferred again.
-  // For now, we serve the static data to ensure the UI is populated as requested.
   useEffect(() => {
-    // If you want to switch back to Firestore, uncomment the following lines
-    // and comment out the static initialization of `candidates`.
-    /*
-    if (!firestore) return;
+    if (!firestore) {
+        // Fallback to static data if firestore is not available
+        setCandidates(staticCandidates);
+        setLoading(false);
+        return;
+    }
 
     setLoading(true);
     const candidatesQuery = query(collection(firestore, 'candidates'), orderBy('createdAt', 'desc'));
     
     const unsubscribe = onSnapshot(candidatesQuery, (snapshot: QuerySnapshot<DocumentData>) => {
-      if (snapshot.empty) {
-        setCandidates(staticCandidates); // Fallback to static data if Firestore is empty
-      } else {
-        const candidatesData = snapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data(),
-        } as Candidate));
-        setCandidates(candidatesData);
-      }
+      const candidatesData = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+      } as Candidate));
+      
+      // You can decide if you want to merge or just use firestore data
+      setCandidates(candidatesData);
       setLoading(false);
     }, (error) => {
       console.error("Error fetching candidates:", error);
-      setCandidates(staticCandidates); // Fallback on error
+      // Fallback to static data on error
+      setCandidates(staticCandidates); 
       setLoading(false);
     });
 
     return () => unsubscribe();
-    */
   }, [firestore]);
 
   return { candidates, loading };
