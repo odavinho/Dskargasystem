@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -19,49 +19,63 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, PlusCircle } from "lucide-react";
+import { Search, PlusCircle, MoreHorizontal, Loader2, Trash2, Edit } from "lucide-react";
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { useCollection, useFirestore } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
+import { AccountDialog } from '@/components/dashboard/accounting/account-dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { deleteAccount } from '@/firebase/firestore/accounts';
+import { useToast } from '@/hooks/use-toast';
 
-const pgcAccounts = [
-  { code: '11', name: 'Imobilizações Corpóreas', class: 'Contas de Balanço - Activo' },
-  { code: '113', name: 'Equipamento Básico', class: 'Contas de Balanço - Activo' },
-  { code: '12', name: 'Imobilizações Incorpóreas', class: 'Contas de Balanço - Activo' },
-  { code: '21', name: 'Compras', class: 'Contas de Balanço - Activo' },
-  { code: '211', name: 'Mercadorias', class: 'Contas de Balanço - Activo' },
-  { code: '26', name: 'Matérias Subsidiárias, Consumíveis', class: 'Contas de Balanço - Activo' },
-  { code: '31', name: 'Clientes', class: 'Contas de Balanço - Terceiros' },
-  { code: '311', name: 'Clientes c/c', class: 'Contas de Balanço - Terceiros' },
-  { code: '32', name: 'Fornecedores', class: 'Contas de Balanço - Terceiros' },
-  { code: '321', name: 'Fornecedores c/c', class: 'Contas de Balanço - Terceiros' },
-  { code: '34', name: 'Estado', class: 'Contas de Balanço - Terceiros' },
-  { code: '343', name: 'Imposto sobre o Rendimento do Trabalho', class: 'Contas de Balanço - Terceiros' },
-  { code: '344', name: 'Imposto de Consumo', class: 'Contas de Balanço - Terceiros' },
-  { code: '41', name: 'Depósitos à Ordem', class: 'Contas de Balanço - Tesouraria' },
-  { code: '43', name: 'Caixa', class: 'Contas de Balanço - Tesouraria' },
-  { code: '51', name: 'Capital', class: 'Contas de Balanço - Capital Próprio' },
-  { code: '58', name: 'Resultados Transitados', class: 'Contas de Balanço - Capital Próprio' },
-  { code: '61', name: 'Custo das Mercadorias Vendidas e Matérias Consumidas', class: 'Contas de Resultados - Custos' },
-  { code: '62', name: 'Fornecimentos e Serviços Externos', class: 'Contas de Resultados - Custos' },
-  { code: '63', name: 'Custos com o Pessoal', class: 'Contas de Resultados - Custos' },
-  { code: '631', name: 'Remunerações', class: 'Contas de Resultados - Custos' },
-  { code: '635', name: 'Encargos sobre Remunerações', class: 'Contas de Resultados - Custos' },
-  { code: '69', name: 'Custos e Perdas Financeiros', class: 'Contas de Resultados - Custos' },
-  { code: '71', name: 'Vendas', class: 'Contas de Resultados - Proveitos' },
-  { code: '72', name: 'Prestações de Serviços', class: 'Contas de Resultados - Proveitos' },
-  { code: '79', name: 'Proveitos e Ganhos Financeiros', class: 'Contas de Resultados - Proveitos' },
-  { code: '81', name: 'Resultados Operacionais', class: 'Contas de Resultados - Resultados' },
-  { code: '88', name: 'Resultado Líquido do Exercício', class: 'Contas de Resultados - Resultados' },
-];
+export interface PGCAccount {
+  id: string;
+  code: string;
+  name: string;
+  class: string;
+}
+
 
 export default function ChartOfAccountsPage() {
   const [searchTerm, setSearchTerm] = useState('');
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [selectedAccount, setSelectedAccount] = useState<PGCAccount | null>(null);
+  
+  const firestore = useFirestore();
+  const { toast } = useToast();
 
-  const filteredAccounts = pgcAccounts.filter(
-    (account) =>
-      account.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      account.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const accountsQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'chart-of-accounts'), orderBy('code'));
+  }, [firestore]);
+
+  const { data: accounts, loading } = useCollection<PGCAccount>(accountsQuery);
+
+  const filteredAccounts = useMemo(() => {
+    if (!accounts) return [];
+    return accounts.filter(
+      (account) =>
+        account.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        account.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [accounts, searchTerm]);
   
   const getClassBadge = (accountClass: string) => {
     if (accountClass.includes('Custos')) {
@@ -81,11 +95,39 @@ export default function ChartOfAccountsPage() {
     }
     return <Badge variant="outline">{accountClass}</Badge>;
   };
+  
+  const handleEdit = (account: PGCAccount) => {
+    setSelectedAccount(account);
+    setDialogOpen(true);
+  };
+  
+  const handleAddNew = () => {
+    setSelectedAccount(null);
+    setDialogOpen(true);
+  };
+
+  const handleDelete = async (accountId: string) => {
+    if (!firestore) return;
+    try {
+        await deleteAccount(firestore, accountId);
+        toast({
+            title: "Conta Eliminada",
+            description: "A conta foi removida com sucesso.",
+        });
+    } catch (error) {
+        toast({
+            title: "Erro",
+            description: "Não foi possível eliminar a conta.",
+            variant: "destructive",
+        });
+    }
+  }
+
 
   return (
     <>
       <DashboardHeader title="Plano de Contas (PGC Angolano)">
-        <Button><PlusCircle className="mr-2 h-4 w-4" /> Adicionar Conta</Button>
+        <Button onClick={handleAddNew}><PlusCircle className="mr-2 h-4 w-4" /> Adicionar Conta</Button>
       </DashboardHeader>
       <Card>
         <CardHeader>
@@ -113,14 +155,54 @@ export default function ChartOfAccountsPage() {
                         <TableHead className="w-[150px]">Código</TableHead>
                         <TableHead>Designação</TableHead>
                         <TableHead>Classe</TableHead>
+                        <TableHead className="w-[50px] text-right">Ações</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {filteredAccounts.map((account) => (
-                        <TableRow key={account.code}>
+                        {loading ? (
+                            <TableRow>
+                                <TableCell colSpan={4} className="h-24 text-center">
+                                    <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+                                </TableCell>
+                            </TableRow>
+                        ) : filteredAccounts.map((account) => (
+                        <TableRow key={account.id}>
                             <TableCell className="font-mono">{account.code}</TableCell>
                             <TableCell className="font-medium">{account.name}</TableCell>
                             <TableCell>{getClassBadge(account.class)}</TableCell>
+                            <TableCell className="text-right">
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem onClick={() => handleEdit(account)}>
+                                            <Edit className="mr-2 h-4 w-4" /> Editar
+                                        </DropdownMenuItem>
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild>
+                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
+                                                     <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                                                </DropdownMenuItem>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>Tem a certeza?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        Esta ação não pode ser desfeita. Isto irá eliminar permanentemente a conta <span className="font-bold">{account.name}</span>.
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => handleDelete(account.id)} className="bg-destructive hover:bg-destructive/90">
+                                                        Eliminar
+                                                    </AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </TableCell>
                         </TableRow>
                         ))}
                     </TableBody>
@@ -128,6 +210,13 @@ export default function ChartOfAccountsPage() {
             </div>
         </CardContent>
       </Card>
+      
+      <AccountDialog 
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        account={selectedAccount}
+      />
     </>
   );
 }
+
