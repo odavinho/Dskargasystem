@@ -1,7 +1,8 @@
 
+
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams, notFound, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { useFirestore, useDoc } from '@/firebase';
@@ -17,6 +18,8 @@ import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { Logo } from '@/components/icons';
+import { useCandidates, type Candidate } from '@/hooks/use-candidates';
+import { CandidateDetailDialog } from '@/components/dashboard/candidate-detail-dialog';
 
 const DetailItem = ({ icon: Icon, label, value }: { icon: React.ElementType, label: string, value: React.ReactNode }) => {
     if (!value) return null;
@@ -41,6 +44,8 @@ export default function ServiceDetailPage() {
     }, [firestore, id]);
 
     const { data: service, loading } = useDoc<Service>(serviceRef);
+    const { candidates } = useCandidates();
+    const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
 
     const handleUpdateStatus = async (status: 'Aprovado' | 'Rejeitado') => {
         if (!firestore || !id) return;
@@ -67,6 +72,20 @@ export default function ServiceDetailPage() {
         window.print();
         document.title = originalTitle;
     }
+
+    const handleWorkerClick = (workerId: string) => {
+        const candidate = candidates.find(c => c.id === workerId);
+        if (candidate) {
+            setSelectedCandidate(candidate);
+        } else {
+            toast({
+                title: 'Candidato não encontrado',
+                description: 'Não foi possível encontrar os detalhes completos para este trabalhador.',
+                variant: 'destructive',
+            })
+        }
+    }
+
 
     if (loading) {
         return (
@@ -163,11 +182,16 @@ export default function ServiceDetailPage() {
                     {service.assignedWorkers && service.assignedWorkers.length > 0 ? (
                         <ul className="space-y-3">
                             {service.assignedWorkers.map((worker) => (
-                                <li key={worker.id} className="flex items-center gap-3 p-2 bg-muted/50 rounded-md">
-                                    <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
-                                        <User className="h-5 w-5 text-primary" />
-                                    </div>
-                                    <span className="font-medium">{worker.name}</span>
+                                <li key={worker.id}>
+                                    <button 
+                                        className="w-full flex items-center gap-3 p-2 bg-muted/50 rounded-md text-left hover:bg-muted transition-colors"
+                                        onClick={() => handleWorkerClick(worker.id)}
+                                    >
+                                        <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+                                            <User className="h-5 w-5 text-primary" />
+                                        </div>
+                                        <span className="font-medium">{worker.name}</span>
+                                    </button>
                                 </li>
                             ))}
                         </ul>
@@ -179,7 +203,7 @@ export default function ServiceDetailPage() {
         </div>
       </div>
 
-       <div className="print-only">
+       <div className="hidden print-only print:block">
             <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8 flex flex-col">
                 <div className="flex justify-between items-start mb-8">
                     <div className="w-1/2">
@@ -241,6 +265,11 @@ export default function ServiceDetailPage() {
                 </div>
             </div>
         </div>
+        <CandidateDetailDialog 
+            candidate={selectedCandidate}
+            open={!!selectedCandidate}
+            onOpenChange={(isOpen) => !isOpen && setSelectedCandidate(null)}
+        />
     </>
   );
 }
