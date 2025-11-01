@@ -94,6 +94,7 @@ const navItems = [
         { href: '/dashboard/accounting', icon: LayoutDashboard, label: 'Dashboard' },
         { href: '/dashboard/accounting/chart-of-accounts', icon: FolderKanban, label: 'Plano de Contas' },
         { href: '/dashboard/accounting/journal', icon: Scale, label: 'Lançamentos' },
+        { href: '/dashboard/financial-statements', icon: Receipt, label: 'Demonstrações' },
     ]
   },
   { href: '/dashboard/candidates', icon: Users, label: 'Banco de Candidatos' },
@@ -105,7 +106,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({
     finance: pathname.startsWith('/dashboard/finance') || pathname.startsWith('/dashboard/billing') || pathname.startsWith('/dashboard/cash-flow') || pathname.startsWith('/dashboard/bank-reconciliation') || pathname.startsWith('/dashboard/accounts-payable-receivable') || pathname.startsWith('/dashboard/kpi-analysis') || pathname.startsWith('/dashboard/ai-analysis') || pathname.startsWith('/dashboard/financial-statements'),
-    accounting: pathname.startsWith('/dashboard/accounting'),
+    accounting: pathname.startsWith('/dashboard/accounting') || pathname.startsWith('/dashboard/financial-statements'),
     epi: pathname.startsWith('/dashboard/epi'),
     purchasing: pathname.startsWith('/dashboard/purchasing'),
     services: pathname.startsWith('/dashboard/services'),
