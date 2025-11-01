@@ -41,7 +41,7 @@ interface CandidateDetailDialogProps {
 
 const DetailItem = ({ icon, label, value }: { icon: React.ElementType, label: string, value: React.ReactNode }) => {
     const Icon = icon;
-    if (!value) return null;
+    if (!value && value !== 0) return null;
     return (
         <div className="flex items-start gap-3">
             <Icon className="h-4 w-4 mt-1 text-muted-foreground flex-shrink-0" />
@@ -52,6 +52,11 @@ const DetailItem = ({ icon, label, value }: { icon: React.ElementType, label: st
         </div>
     )
 };
+
+const SectionTitle = ({ children }: { children: React.ReactNode }) => (
+    <h3 className="font-headline text-base font-semibold mb-3 border-b pb-1">{children}</h3>
+);
+
 
 const SkillBadge = ({ skill }: { skill: string }) => (
     <Badge variant="secondary" className="font-normal">{skill.trim()}</Badge>
@@ -81,32 +86,30 @@ export function CandidateDetailDialog({ candidate, recruiter, open, onOpenChange
 
                     <Separator className="my-6" />
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        {/* Coluna 1 */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-8">
+                        
                         <div className="space-y-4">
+                             <SectionTitle>Dados Pessoais</SectionTitle>
                             <DetailItem icon={Mail} label="Email" value={candidate.email} />
                             <DetailItem icon={Phone} label="Telefone" value={candidate.phoneNumber} />
-                            <DetailItem icon={TrendingUp} label="Senioridade" value={candidate.seniority} />
                             <DetailItem icon={User} label="Gênero" value={candidate.gender} />
                             <DetailItem icon={Cake} label="Idade" value={candidate.age ? `${candidate.age} anos` : null} />
                         </div>
-                        {/* Coluna 2 */}
+                        
                         <div className="space-y-4">
+                            <SectionTitle>Dados Profissionais</SectionTitle>
+                            <DetailItem icon={TrendingUp} label="Senioridade" value={candidate.seniority} />
                             <DetailItem icon={Briefcase} label="Área de Atuação" value={candidate.areaOfSpecialization} />
                             <DetailItem icon={Calendar} label="Anos de Experiência" value={candidate.yearsOfExperience ? `${candidate.yearsOfExperience} anos` : null} />
-                            <DetailItem icon={GraduationCap} label="Curso Principal" value={candidate.course} />
-                            <DetailItem icon={Sparkles} label="Habilidades" value={
-                                <div className="flex flex-wrap gap-1">
-                                    {candidate.skills?.split(',').map(skill => <SkillBadge key={skill} skill={skill} />)}
-                                </div>
-                            } />
-                            <DetailItem icon={Languages} label="Idiomas" value={candidate.languages} />
+                             <DetailItem icon={Building} label="Empresas Anteriores" value={candidate.previousCompanies} />
                         </div>
-                        {/* Coluna 3 */}
+                        
                         <div className="space-y-4">
+                             <SectionTitle>Habilitações e Competências</SectionTitle>
+                            <DetailItem icon={GraduationCap} label="Curso Principal" value={candidate.course} />
                             <DetailItem icon={Book} label="Habilitações" value={candidate.qualifications} />
-                            <DetailItem icon={Building} label="Empresas Anteriores" value={candidate.previousCompanies} />
-                            <DetailItem icon={Award} label="Certificações" value={
+                            <DetailItem icon={Languages} label="Idiomas" value={candidate.languages} />
+                             <DetailItem icon={Award} label="Certificações" value={
                                 <div className="flex flex-col items-start gap-1">
                                     {candidate.certifications?.split(',').map(cert => <span key={cert}>{cert.trim()}</span>)}
                                 </div>
@@ -115,9 +118,19 @@ export function CandidateDetailDialog({ candidate, recruiter, open, onOpenChange
                     </div>
                     
                     <Separator className="my-6" />
+                    
+                    <div className="space-y-4">
+                         <SectionTitle>Habilidades</SectionTitle>
+                        <div className="flex flex-wrap gap-2">
+                            {candidate.skills ? candidate.skills.split(',').map(skill => <SkillBadge key={skill} skill={skill} />) : <p className="text-sm text-muted-foreground">Nenhuma habilidade listada.</p>}
+                        </div>
+                    </div>
+
+                    <Separator className="my-6" />
 
                     <div>
-                        <DetailItem icon={FileText} label="Resumo da Experiência" value={candidate.experienceSummary} />
+                         <SectionTitle>Resumo da Experiência</SectionTitle>
+                        <p className="text-sm text-muted-foreground">{candidate.experienceSummary || 'Nenhum resumo disponível.'}</p>
                     </div>
                 </div>
 
