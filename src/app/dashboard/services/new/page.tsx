@@ -8,7 +8,7 @@ import * as z from 'zod';
 
 import { DashboardHeader } from '@/components/dashboard/header';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
@@ -23,10 +23,13 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { CalendarIcon, PlusCircle, Trash2, Users, Printer, FileDown, Eraser, Search } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2, Users, Printer, Eraser, Search, Loader2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useCandidates, type Candidate } from '@/hooks/use-candidates';
 import { Logo } from '@/components/icons';
+import { useToast } from '@/hooks/use-toast';
+import { useFirestore } from '@/firebase';
+import { addRequisition } from '@/firebase/firestore/requisitions';
 
 const requisitionSchema = z.object({
   guideNumber: z.string(),
@@ -41,7 +44,7 @@ const requisitionSchema = z.object({
   assignedWorkers: z.array(z.object({ id: z.string(), name: z.string() })).optional(),
 });
 
-type RequisitionFormValues = z.infer<typeof requisitionSchema>;
+export type RequisitionFormValues = z.infer<typeof requisitionSchema>;
 
 const clients = [
     { id: 'client-1', name: 'CUCA' },
@@ -52,6 +55,8 @@ const clients = [
 export default function NewServicePage() {
   const { candidates, loading: candidatesLoading } = useCandidates();
   const [searchTerm, setSearchTerm] = useState('');
+  const { toast } = useToast();
+  const firestore = useFirestore();
   
   const generateGuideNumber = () => `GUIA-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`;
 
@@ -64,15 +69,37 @@ export default function NewServicePage() {
       estimatedStaff: 1,
     },
   });
-
+  
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: 'assignedWorkers',
   });
 
-  const onSubmit = (data: RequisitionFormValues) => {
-    console.log(data);
-    // Logic to save/submit the requisition
+  const onSubmit = async (data: RequisitionFormValues) => {
+    if (!firestore) {
+        toast({
+            title: "Erro de Conexão",
+            description: "Não foi possível conectar à base de dados. Tente novamente.",
+            variant: "destructive"
+        });
+        return;
+    }
+    
+    try {
+        await addRequisition(firestore, data);
+        toast({
+            title: "Sucesso!",
+            description: "A requisição foi submetida com sucesso.",
+        });
+        resetForm();
+    } catch (error) {
+        console.error("Failed to submit requisition:", error);
+        toast({
+            title: "Erro ao Submeter",
+            description: "Não foi possível guardar a requisição. Tente novamente.",
+            variant: "destructive"
+        });
+    }
   };
 
   const handlePrint = () => {
@@ -96,7 +123,7 @@ export default function NewServicePage() {
         reason: '',
         mainActivities: '',
         estimatedTime: '',
-        budget: 0,
+        budget: undefined,
     });
   }
   
@@ -112,8 +139,11 @@ export default function NewServicePage() {
     <>
       <DashboardHeader title="Guia de Requisição de Mão de Obra">
           <Button variant="outline" onClick={resetForm}><Eraser className="mr-2 h-4 w-4" /> Limpar</Button>
-          <Button onClick={handlePrint}><Printer className="mr-2 h-4 w-4" /> Imprimir Guia</Button>
-          <Button onClick={form.handleSubmit(onSubmit)}>Guardar e Submeter</Button>
+          <Button variant="outline" onClick={handlePrint}><Printer className="mr-2 h-4 w-4" /> Imprimir Guia</Button>
+          <Button onClick={form.handleSubmit(onSubmit)} disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+            Guardar e Submeter
+          </Button>
       </DashboardHeader>
       <Form {...form}>
         <form className="space-y-8">
@@ -142,9 +172,9 @@ export default function NewServicePage() {
                                     <Popover>
                                         <PopoverTrigger asChild>
                                         <FormControl>
-                                            <Button variant={"outline"} className={cn(!field.value && "text-muted-foreground")}>
+                                            <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
+                                            <CalendarIcon className="mr-2 h-4 w-4 opacity-50" />
                                             {field.value ? format(field.value, "PPP") : <span>Selecione uma data</span>}
-                                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                                             </Button>
                                         </FormControl>
                                         </PopoverTrigger>
@@ -290,3 +320,5 @@ export default function NewServicePage() {
     </>
   );
 }
+
+    
