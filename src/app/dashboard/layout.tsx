@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import {
   BarChart, Briefcase, CalendarCheck, FileText, Home, Settings, User, Users, Shield, Siren, Banknote, Landmark,
-  LayoutDashboard, Book, FolderKanban, Scale, GanttChart, BrainCircuit, Receipt, GitBranch, Truck, Contact, Wallet, ShoppingCart
+  LayoutDashboard, Book, FolderKanban, Scale, GanttChart, BrainCircuit, Receipt, GitBranch, Truck, Contact, Wallet, ShoppingCart, ClipboardCheck
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import {
@@ -36,6 +36,15 @@ import { cn } from '@/lib/utils';
 
 const navItems = [
   { href: '/dashboard', icon: Home, label: 'Painel' },
+  { 
+    id: 'supervision',
+    icon: ClipboardCheck, 
+    label: 'Supervisão',
+    subItems: [
+        { href: '/dashboard/supervision', icon: LayoutDashboard, label: 'Relatórios Diários' },
+        { href: '/dashboard/supervision/new', icon: FileText, label: 'Criar Relatório' },
+    ]
+  },
   { href: '/dashboard/workers', icon: User, label: 'Trabalhadores' },
   { 
     id: 'services',
@@ -110,6 +119,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     epi: pathname.startsWith('/dashboard/epi'),
     purchasing: pathname.startsWith('/dashboard/purchasing'),
     services: pathname.startsWith('/dashboard/services'),
+    supervision: pathname.startsWith('/dashboard/supervision'),
   });
 
   const toggleMenu = (id: string) => {
