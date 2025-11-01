@@ -53,28 +53,8 @@ import { FilePlus, CalendarIcon, Trash2, PlusCircle, Loader2 } from 'lucide-reac
 import { cn } from '@/lib/utils';
 import { format, toDate } from 'date-fns';
 import { pt } from 'date-fns/locale';
+import { pgcAccounts as staticAccounts } from '@/lib/pgc-data';
 
-// Mock data, in real app this would be fetched
-const pgcAccounts = [
-  { code: '11', name: 'Imobilizações Corpóreas' },
-  { code: '113', name: 'Equipamento Básico' },
-  { code: '12', name: 'Imobilizações Incorpóreas' },
-  { code: '211', name: 'Mercadorias' },
-  { code: '311', name: 'Clientes c/c' },
-  { code: '321', name: 'Fornecedores c/c' },
-  { code: '343', name: 'Imposto sobre o Rendimento do Trabalho' },
-  { code: '344', name: 'Imposto de Consumo' },
-  { code: '41', name: 'Depósitos à Ordem' },
-  { code: '43', name: 'Caixa' },
-  { code: '51', name: 'Capital' },
-  { code: '61', name: 'Custo das Mercadorias Vendidas e Matérias Consumidas' },
-  { code: '62', name: 'Fornecimentos e Serviços Externos' },
-  { code: '631', name: 'Remunerações' },
-  { code: '635', name: 'Encargos sobre Remunerações' },
-  { code: '71', name: 'Vendas' },
-  { code: '72', name: 'Prestações de Serviços' },
-  { code: '88', name: 'Resultado Líquido do Exercício' },
-];
 
 const transactionTemplates = {
     'salary': {
@@ -167,7 +147,7 @@ export function JournalEntryDialog() {
         form.setValue('description', template.description + (type === 'salary' ? monthName : ''));
 
         const newLines = template.lines.map(line => {
-            const account = pgcAccounts.find(a => a.code === line.accountId);
+            const account = staticAccounts.find(a => a.code === line.accountId);
             return {
                 accountId: account?.code || '',
                 accountName: account?.name || '',
@@ -240,7 +220,7 @@ export function JournalEntryDialog() {
     };
 
     const handleAccountSelect = (lineIndex: number, accountCode: string) => {
-        const account = pgcAccounts.find(a => a.code === accountCode);
+        const account = staticAccounts.find(a => a.code === accountCode);
         if(account) {
             form.setValue(`lines.${lineIndex}.accountId`, account.code);
             form.setValue(`lines.${lineIndex}.accountName`, account.name);
@@ -339,7 +319,7 @@ export function JournalEntryDialog() {
                                                                         <CommandList>
                                                                             <CommandEmpty>Nenhuma conta encontrada.</CommandEmpty>
                                                                             <CommandGroup>
-                                                                                {pgcAccounts.map((account) => (
+                                                                                {staticAccounts.map((account) => (
                                                                                     <CommandItem
                                                                                         value={`${account.code} - ${account.name}`}
                                                                                         key={account.code}

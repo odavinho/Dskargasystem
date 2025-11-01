@@ -40,16 +40,17 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { deleteAccount } from '@/firebase/firestore/accounts';
 import { useToast } from '@/hooks/use-toast';
+import { pgcAccounts as staticAccounts } from '@/lib/pgc-data';
 
 export interface PGCAccount {
   id: string;
   code: string;
   name: string;
   class: string;
+  isCustom?: boolean;
 }
 
 
@@ -61,21 +62,27 @@ export default function ChartOfAccountsPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const accountsQuery = useMemo(() => {
+  const customAccountsQuery = useMemo(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'chart-of-accounts'), orderBy('code'));
   }, [firestore]);
 
-  const { data: accounts, loading } = useCollection<PGCAccount>(accountsQuery);
+  const { data: customAccounts, loading } = useCollection<PGCAccount>(customAccountsQuery);
+
+  const allAccounts = useMemo(() => {
+    const firestoreAccounts = customAccounts ? customAccounts.map(acc => ({ ...acc, isCustom: true })) : [];
+    return [...staticAccounts, ...firestoreAccounts].sort((a, b) => a.code.localeCompare(b.code));
+  }, [customAccounts]);
+
 
   const filteredAccounts = useMemo(() => {
-    if (!accounts) return [];
-    return accounts.filter(
+    if (!allAccounts) return [];
+    return allAccounts.filter(
       (account) =>
         account.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
         account.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
-  }, [accounts, searchTerm]);
+  }, [allAccounts, searchTerm]);
   
   const getClassBadge = (accountClass: string) => {
     if (accountClass.includes('Custos')) {
@@ -171,37 +178,39 @@ export default function ChartOfAccountsPage() {
                             <TableCell className="font-medium">{account.name}</TableCell>
                             <TableCell>{getClassBadge(account.class)}</TableCell>
                             <TableCell className="text-right">
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                        <Button variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
-                                        <DropdownMenuItem onClick={() => handleEdit(account)}>
-                                            <Edit className="mr-2 h-4 w-4" /> Editar
-                                        </DropdownMenuItem>
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
-                                                     <Trash2 className="mr-2 h-4 w-4" /> Eliminar
-                                                </DropdownMenuItem>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>Tem a certeza?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        Esta ação não pode ser desfeita. Isto irá eliminar permanentemente a conta <span className="font-bold">{account.name}</span>.
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleDelete(account.id)} className="bg-destructive hover:bg-destructive/90">
-                                                        Eliminar
-                                                    </AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
+                                {account.isCustom ? (
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                            <DropdownMenuItem onClick={() => handleEdit(account)}>
+                                                <Edit className="mr-2 h-4 w-4" /> Editar
+                                            </DropdownMenuItem>
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
+                                                        <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                                                    </DropdownMenuItem>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>Tem a certeza?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            Esta ação não pode ser desfeita. Isto irá eliminar permanentemente a conta <span className="font-bold">{account.name}</span>.
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleDelete(account.id)} className="bg-destructive hover:bg-destructive/90">
+                                                            Eliminar
+                                                        </AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                ) : null}
                             </TableCell>
                         </TableRow>
                         ))}
@@ -219,4 +228,3 @@ export default function ChartOfAccountsPage() {
     </>
   );
 }
-
