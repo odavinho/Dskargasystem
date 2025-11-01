@@ -11,7 +11,7 @@ import {
   CardFooter
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Receipt, Download, BarChart, FileText, Landmark } from "lucide-react";
+import { Receipt, Download, BarChart, FileText, Landmark, LineChart, BookOpen } from "lucide-react";
 import Link from "next/link";
 
 
@@ -64,9 +64,36 @@ export default function FinancialStatementsPage() {
                  </Button>
               </CardFooter>
           </Card>
+           <Card className="opacity-50">
+              <CardHeader>
+                  <div className='flex items-start justify-between'>
+                      <div>
+                          <CardTitle className="font-headline text-lg flex items-center gap-2"><LineChart/> Demonstração de Fluxos de Caixa</CardTitle>
+                          <CardDescription>Análise das entradas e saídas de caixa.</CardDescription>
+                      </div>
+                      <FileText className='h-6 w-6 text-muted-foreground'/>
+                  </div>
+              </CardHeader>
+              <CardFooter>
+                 <Button className="w-full" disabled>Em breve</Button>
+              </CardFooter>
+          </Card>
+           <Card className="opacity-50">
+              <CardHeader>
+                  <div className='flex items-start justify-between'>
+                      <div>
+                          <CardTitle className="font-headline text-lg flex items-center gap-2"><BookOpen/> Extrato de Conta (Razão)</CardTitle>
+                          <CardDescription>Visualize todos os movimentos de uma conta PGC.</CardDescription>
+                      </div>
+                      <FileText className='h-6 w-6 text-muted-foreground'/>
+                  </div>
+              </CardHeader>
+              <CardFooter>
+                 <Button className="w-full" disabled>Em breve</Button>
+              </CardFooter>
+          </Card>
       </div>
 
     </>
   );
 }
-
