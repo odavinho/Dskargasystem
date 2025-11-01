@@ -1,6 +1,7 @@
 
 'use client';
 
+import { useMemo } from "react";
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -10,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Download, ArrowLeft } from "lucide-react";
+import { Download, ArrowLeft, Loader2 } from "lucide-react";
 import {
     Table,
     TableBody,
@@ -24,6 +25,25 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import * as XLSX from 'xlsx';
 import { format } from "date-fns";
 import { useRouter } from "next/navigation";
+import { useCollection, useFirestore } from "@/firebase";
+import { collection, query, Timestamp } from "firebase/firestore";
+import { pgcAccounts as staticAccounts, PGCAccount } from '@/lib/pgc-data';
+
+
+interface JournalEntryLine {
+    accountId: string;
+    accountName: string;
+    debit: number;
+    credit: number;
+}
+
+interface JournalEntry {
+    id: string;
+    date: Timestamp;
+    description: string;
+    documentRef?: string;
+    lines: JournalEntryLine[];
+}
 
 
 const numberFormat = (value: number) => {
@@ -34,51 +54,97 @@ const numberFormat = (value: number) => {
 };
 
 
-const balanceSheetData = {
-    assets: {
-        current: [
-            { account: 'Caixa e Depósitos', value: 12500000 },
-            { account: 'Clientes', value: 8750000 },
-            { account: 'Outras contas a receber', value: 2500000 },
-        ],
-        nonCurrent: [
-            { account: 'Imobilizado Corpóreo', value: 20000000 },
-            { account: 'Imobilizado Incorpóreo', value: 6250000 },
-        ]
-    },
-    liabilities: {
-        current: [
-            { account: 'Fornecedores', value: 10000000 },
-            { account: 'Estado', value: 3750000 },
-            { account: 'Outras contas a pagar', value: 1250000 },
-        ],
-        nonCurrent: [
-            { account: 'Financiamentos Obtidos', value: 5000000 },
-        ]
-    },
-    equity: [
-        { account: 'Capital Realizado', value: 20000000 },
-        { account: 'Resultados Transitados', value: 7500000 },
-        { account: 'Resultado Líquido do Período', value: 2500000 },
-    ]
-};
-
-const totalCurrentAssets = balanceSheetData.assets.current.reduce((sum, item) => sum + item.value, 0);
-const totalNonCurrentAssets = balanceSheetData.assets.nonCurrent.reduce((sum, item) => sum + item.value, 0);
-const totalAssets = totalCurrentAssets + totalNonCurrentAssets;
-
-const totalCurrentLiabilities = balanceSheetData.liabilities.current.reduce((sum, item) => sum + item.value, 0);
-const totalNonCurrentLiabilities = balanceSheetData.liabilities.nonCurrent.reduce((sum, item) => sum + item.value, 0);
-const totalLiabilities = totalCurrentLiabilities + totalNonCurrentLiabilities;
-
-const totalEquity = balanceSheetData.equity.reduce((sum, item) => sum + item.value, 0);
-const totalLiabilitiesAndEquity = totalLiabilities + totalEquity;
-
-
 export default function BalanceSheetPage() {
     const router = useRouter();
+    const firestore = useFirestore();
+
+    const { data: journalEntries, loading: entriesLoading } = useCollection<JournalEntry>(
+        firestore ? query(collection(firestore, 'journal-entries')) : null
+    );
+
+    const { data: customAccounts, loading: accountsLoading } = useCollection<PGCAccount>(
+        firestore ? query(collection(firestore, 'chart-of-accounts')) : null
+    );
+
+    const allAccounts = useMemo(() => {
+        return [...staticAccounts, ...(customAccounts || [])];
+    }, [customAccounts]);
+
+
+    const balanceSheetData = useMemo(() => {
+        if (!journalEntries) return null;
+
+        const balances: { [key: string]: number } = {};
+
+        // Calculate balances from journal entries
+        journalEntries.forEach(entry => {
+            entry.lines.forEach(line => {
+                if (!balances[line.accountId]) {
+                    balances[line.accountId] = 0;
+                }
+                balances[line.accountId] += (line.debit || 0) - (line.credit || 0);
+            });
+        });
+
+        const assets = { current: [] as { account: string; value: number }[], nonCurrent: [] as { account: string; value: number }[] };
+        const liabilities = { current: [] as { account: string; value: number }[], nonCurrent: [] as { account: string; value: number }[] };
+        const equity = [] as { account: string; value: number }[];
+        let netIncomeForPeriod = 0;
+
+        allAccounts.forEach(account => {
+            const balance = balances[account.code] || 0;
+            if (balance === 0) return;
+
+            const accountItem = { account: account.name, value: balance };
+            const invertedAccountItem = { account: account.name, value: -balance };
+            
+            if (account.class.includes('Activo')) {
+                // Simplified: Assuming accounts < 20 are non-current
+                if (parseInt(account.code.split('.')[0]) < 20) {
+                    assets.nonCurrent.push(accountItem);
+                } else {
+                    assets.current.push(accountItem);
+                }
+            } else if (account.class.includes('Passivo') || account.class.includes('Terceiros')) {
+                 // Simplified: Assuming accounts > 40 are non-current
+                 if (parseInt(account.code.split('.')[0]) > 40) {
+                    liabilities.nonCurrent.push(invertedAccountItem);
+                } else {
+                    liabilities.current.push(invertedAccountItem);
+                }
+            } else if (account.class.includes('Capital Próprio')) {
+                equity.push(invertedAccountItem);
+            } else if (account.class.includes('Custos') || account.class.includes('Proveitos')) {
+                 netIncomeForPeriod -= balance;
+            }
+        });
+        
+        if (netIncomeForPeriod !== 0) {
+            equity.push({ account: 'Resultado Líquido do Período', value: netIncomeForPeriod });
+        }
+
+
+        return { assets, liabilities, equity };
+
+    }, [journalEntries, allAccounts]);
     
+    const isLoading = entriesLoading || accountsLoading;
+
+    const totalCurrentAssets = balanceSheetData?.assets.current.reduce((sum, item) => sum + item.value, 0) || 0;
+    const totalNonCurrentAssets = balanceSheetData?.assets.nonCurrent.reduce((sum, item) => sum + item.value, 0) || 0;
+    const totalAssets = totalCurrentAssets + totalNonCurrentAssets;
+
+    const totalCurrentLiabilities = balanceSheetData?.liabilities.current.reduce((sum, item) => sum + item.value, 0) || 0;
+    const totalNonCurrentLiabilities = balanceSheetData?.liabilities.nonCurrent.reduce((sum, item) => sum + item.value, 0) || 0;
+    const totalLiabilities = totalCurrentLiabilities + totalNonCurrentLiabilities;
+    
+    const totalEquity = balanceSheetData?.equity.reduce((sum, item) => sum + item.value, 0) || 0;
+    const totalLiabilitiesAndEquity = totalLiabilities + totalEquity;
+
+
     const downloadXLSX = () => {
+        if (!balanceSheetData) return;
+
         const worksheet = XLSX.utils.json_to_sheet([
             { Grupo: 'Ativo Corrente', 'Sub-Grupo': '', Valor: ''},
             ...balanceSheetData.assets.current.map(i => ({ Grupo: '', 'Sub-Grupo': i.account, Valor: i.value })),
@@ -137,62 +203,75 @@ export default function BalanceSheetPage() {
         <Card className="mt-4 print-this">
             <CardHeader>
                 <CardTitle className="font-headline">Balanço Patrimonial</CardTitle>
-                <CardDescription>Posição financeira da empresa em 31 de Julho de 2024</CardDescription>
+                <CardDescription>Posição financeira da empresa em {format(new Date(), 'dd MMMM, yyyy', { locale: pt})}</CardDescription>
             </CardHeader>
-            <CardContent className="grid md:grid-cols-2 gap-8">
-                <div>
-                    <h3 className="font-headline text-lg mb-2 text-center">Ativo</h3>
-                    <Table>
-                        <TableHeader><TableRow><TableHead>Ativo Corrente</TableHead><TableHead className="text-right">Valor</TableHead></TableRow></TableHeader>
-                        <TableBody>
-                            {balanceSheetData.assets.current.map(item => (
-                                <TableRow key={item.account}><TableCell>{item.account}</TableCell><TableCell className="text-right">{numberFormat(item.value)}</TableCell></TableRow>
-                            ))}
-                        </TableBody>
-                        <TableFooter><TableRow><TableCell className="font-bold">Total Ativo Corrente</TableCell><TableCell className="text-right font-bold">{numberFormat(totalCurrentAssets)}</TableCell></TableRow></TableFooter>
-                    </Table>
-                     <Table className="mt-4">
-                        <TableHeader><TableRow><TableHead>Ativo Não Corrente</TableHead><TableHead className="text-right">Valor</TableHead></TableRow></TableHeader>
-                        <TableBody>
-                            {balanceSheetData.assets.nonCurrent.map(item => (
-                                <TableRow key={item.account}><TableCell>{item.account}</TableCell><TableCell className="text-right">{numberFormat(item.value)}</TableCell></TableRow>
-                            ))}
-                        </TableBody>
-                        <TableFooter><TableRow><TableCell className="font-bold">Total Ativo Não Corrente</TableCell><TableCell className="text-right font-bold">{numberFormat(totalNonCurrentAssets)}</TableCell></TableRow></TableFooter>
-                    </Table>
-                     <Table className="mt-4"><TableFooter><TableRow className="bg-muted/50 hover:bg-muted/50"><TableCell className="font-headline text-lg">Total do Ativo</TableCell><TableCell className="text-right font-headline text-lg">{numberFormat(totalAssets)}</TableCell></TableRow></TableFooter></Table>
+            <CardContent>
+            {isLoading ? (
+                <div className="flex justify-center items-center h-96">
+                    <Loader2 className="h-12 w-12 animate-spin text-muted-foreground" />
                 </div>
-                <div>
-                    <h3 className="font-headline text-lg mb-2 text-center">Passivo e Capital Próprio</h3>
-                    <Table>
-                        <TableHeader><TableRow><TableHead>Passivo Corrente</TableHead><TableHead className="text-right">Valor</TableHead></TableRow></TableHeader>
-                        <TableBody>
-                            {balanceSheetData.liabilities.current.map(item => (
-                                <TableRow key={item.account}><TableCell>{item.account}</TableCell><TableCell className="text-right">{numberFormat(item.value)}</TableCell></TableRow>
-                            ))}
-                        </TableBody>
-                        <TableFooter><TableRow><TableCell className="font-bold">Total Passivo Corrente</TableCell><TableCell className="text-right font-bold">{numberFormat(totalCurrentLiabilities)}</TableCell></TableRow></TableFooter>
-                    </Table>
-                     <Table className="mt-4">
-                        <TableHeader><TableRow><TableHead>Passivo Não Corrente</TableHead><TableHead className="text-right">Valor</TableHead></TableRow></TableHeader>
-                        <TableBody>
-                            {balanceSheetData.liabilities.nonCurrent.map(item => (
-                                 <TableRow key={item.account}><TableCell>{item.account}</TableCell><TableCell className="text-right">{numberFormat(item.value)}</TableCell></TableRow>
-                            ))}
-                        </TableBody>
-                         <TableFooter><TableRow><TableCell className="font-bold">Total Passivo Não Corrente</TableCell><TableCell className="text-right font-bold">{numberFormat(totalNonCurrentLiabilities)}</TableCell></TableRow></TableFooter>
-                    </Table>
-                     <Table className="mt-4">
-                        <TableHeader><TableRow><TableHead>Capital Próprio</TableHead><TableHead className="text-right">Valor</TableHead></TableRow></TableHeader>
-                        <TableBody>
-                            {balanceSheetData.equity.map(item => (
-                                 <TableRow key={item.account}><TableCell>{item.account}</TableCell><TableCell className="text-right">{numberFormat(item.value)}</TableCell></TableRow>
-                            ))}
-                        </TableBody>
-                        <TableFooter><TableRow><TableCell className="font-bold">Total Capital Próprio</TableCell><TableCell className="text-right font-bold">{numberFormat(totalEquity)}</TableCell></TableRow></TableFooter>
-                    </Table>
-                     <Table className="mt-4"><TableFooter><TableRow className="bg-muted/50 hover:bg-muted/50"><TableCell className="font-headline text-lg">Total Passivo + Capital Próprio</TableCell><TableCell className="text-right font-headline text-lg">{numberFormat(totalLiabilitiesAndEquity)}</TableCell></TableRow></TableFooter></Table>
+            ) : !balanceSheetData || journalEntries?.length === 0 ? (
+                <div className="text-center text-muted-foreground py-16">
+                    <p>Não existem dados suficientes para gerar o balanço.</p>
+                    <p className="text-sm">Por favor, adicione lançamentos no Livro Diário.</p>
                 </div>
+            ) : (
+                <div className="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 className="font-headline text-lg mb-2 text-center">Ativo</h3>
+                        <Table>
+                            <TableHeader><TableRow><TableHead>Ativo Corrente</TableHead><TableHead className="text-right">Valor</TableHead></TableRow></TableHeader>
+                            <TableBody>
+                                {balanceSheetData.assets.current.map(item => (
+                                    <TableRow key={item.account}><TableCell>{item.account}</TableCell><TableCell className="text-right">{numberFormat(item.value)}</TableCell></TableRow>
+                                ))}
+                            </TableBody>
+                            <TableFooter><TableRow><TableCell className="font-bold">Total Ativo Corrente</TableCell><TableCell className="text-right font-bold">{numberFormat(totalCurrentAssets)}</TableCell></TableRow></TableFooter>
+                        </Table>
+                         <Table className="mt-4">
+                            <TableHeader><TableRow><TableHead>Ativo Não Corrente</TableHead><TableHead className="text-right">Valor</TableHead></TableRow></TableHeader>
+                            <TableBody>
+                                {balanceSheetData.assets.nonCurrent.map(item => (
+                                    <TableRow key={item.account}><TableCell>{item.account}</TableCell><TableCell className="text-right">{numberFormat(item.value)}</TableCell></TableRow>
+                                ))}
+                            </TableBody>
+                            <TableFooter><TableRow><TableCell className="font-bold">Total Ativo Não Corrente</TableCell><TableCell className="text-right font-bold">{numberFormat(totalNonCurrentAssets)}</TableCell></TableRow></TableFooter>
+                        </Table>
+                         <Table className="mt-4"><TableFooter><TableRow className="bg-muted/50 hover:bg-muted/50"><TableCell className="font-headline text-lg">Total do Ativo</TableCell><TableCell className="text-right font-headline text-lg">{numberFormat(totalAssets)}</TableCell></TableRow></TableFooter></Table>
+                    </div>
+                    <div>
+                        <h3 className="font-headline text-lg mb-2 text-center">Passivo e Capital Próprio</h3>
+                        <Table>
+                            <TableHeader><TableRow><TableHead>Passivo Corrente</TableHead><TableHead className="text-right">Valor</TableHead></TableRow></TableHeader>
+                            <TableBody>
+                                {balanceSheetData.liabilities.current.map(item => (
+                                    <TableRow key={item.account}><TableCell>{item.account}</TableCell><TableCell className="text-right">{numberFormat(item.value)}</TableCell></TableRow>
+                                ))}
+                            </TableBody>
+                            <TableFooter><TableRow><TableCell className="font-bold">Total Passivo Corrente</TableCell><TableCell className="text-right font-bold">{numberFormat(totalCurrentLiabilities)}</TableCell></TableRow></TableFooter>
+                        </Table>
+                         <Table className="mt-4">
+                            <TableHeader><TableRow><TableHead>Passivo Não Corrente</TableHead><TableHead className="text-right">Valor</TableHead></TableRow></TableHeader>
+                            <TableBody>
+                                {balanceSheetData.liabilities.nonCurrent.map(item => (
+                                     <TableRow key={item.account}><TableCell>{item.account}</TableCell><TableCell className="text-right">{numberFormat(item.value)}</TableCell></TableRow>
+                                ))}
+                            </TableBody>
+                             <TableFooter><TableRow><TableCell className="font-bold">Total Passivo Não Corrente</TableCell><TableCell className="text-right font-bold">{numberFormat(totalNonCurrentLiabilities)}</TableCell></TableRow></TableFooter>
+                        </Table>
+                         <Table className="mt-4">
+                            <TableHeader><TableRow><TableHead>Capital Próprio</TableHead><TableHead className="text-right">Valor</TableHead></TableRow></TableHeader>
+                            <TableBody>
+                                {balanceSheetData.equity.map(item => (
+                                     <TableRow key={item.account}><TableCell>{item.account}</TableCell><TableCell className="text-right">{numberFormat(item.value)}</TableCell></TableRow>
+                                ))}
+                            </TableBody>
+                            <TableFooter><TableRow><TableCell className="font-bold">Total Capital Próprio</TableCell><TableCell className="text-right font-bold">{numberFormat(totalEquity)}</TableCell></TableRow></TableFooter>
+                        </Table>
+                         <Table className="mt-4"><TableFooter><TableRow className="bg-muted/50 hover:bg-muted/50"><TableCell className="font-headline text-lg">Total Passivo + Capital Próprio</TableCell><TableCell className="text-right font-headline text-lg">{numberFormat(totalLiabilitiesAndEquity)}</TableCell></TableRow></TableFooter></Table>
+                    </div>
+                </div>
+            )}
             </CardContent>
         </Card>
     </>
