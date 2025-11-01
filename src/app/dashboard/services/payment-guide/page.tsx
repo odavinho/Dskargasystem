@@ -65,6 +65,15 @@ const numberFormat = (value: number) => {
     }).format(value);
 };
 
+function parseDaysFromString(timeString: string): number {
+    if (!timeString) return 22; // Default
+    const match = timeString.match(/(\d+)\s*dias?/);
+    if (match && match[1]) {
+        return parseInt(match[1], 10);
+    }
+    return 22; // Default if no day value is found
+}
+
 
 export default function PaymentGuidePage() {
   const { services, loading: servicesLoading } = useServices();
@@ -91,6 +100,7 @@ export default function PaymentGuidePage() {
     const service = services.find(s => s.id === serviceId);
     if (service) {
       setSelectedService(service);
+      const daysWorked = parseDaysFromString(service.estimatedTime);
       const allocatedWorkersData = service.assignedWorkers?.map(assignedWorker => {
         const workerData = allWorkers.find(w => w.id === assignedWorker.id);
         const baseSalary = workerData?.baseSalary || 0;
@@ -101,7 +111,7 @@ export default function PaymentGuidePage() {
           name: assignedWorker.name,
           department: workerData?.department || '',
           category: workerData?.category || '',
-          daysWorked: 22,
+          daysWorked: daysWorked,
           baseSalary: baseSalary,
           dailyValue: dailyValue
         };
@@ -163,7 +173,7 @@ export default function PaymentGuidePage() {
         name: newWorker.name,
         department: newWorker.department,
         category: newWorker.category,
-        daysWorked: 22,
+        daysWorked: selectedService ? parseDaysFromString(selectedService.estimatedTime) : 22,
         baseSalary: 0,
         dailyValue: 0,
     });
