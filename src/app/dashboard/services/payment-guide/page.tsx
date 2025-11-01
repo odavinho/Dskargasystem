@@ -2,10 +2,11 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import * as XLSX from 'xlsx';
 
 import { DashboardHeader } from '@/components/dashboard/header';
 import {
@@ -26,12 +27,13 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { PlusCircle, Trash2, Printer } from 'lucide-react';
+import { PlusCircle, Trash2, Printer, FileDown, CheckCircle } from 'lucide-react';
 import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { workers as allWorkers, type Worker } from '@/lib/data';
 import { useServices, type Service } from '@/hooks/use-services';
 import { Loader2 } from 'lucide-react';
+import { PaymentGuidePrintLayout } from '@/components/dashboard/payment-guide-print-layout';
 
 
 const paymentSchema = z.object({
@@ -48,7 +50,12 @@ const paymentSchema = z.object({
   ),
 });
 
-type PaymentFormValues = z.infer<typeof paymentSchema>;
+export type PaymentFormValues = z.infer<typeof paymentSchema>;
+export type PaymentCalculatedValues = {
+    grossTotal: number;
+    retention: number;
+    netTotal: number;
+};
 
 const numberFormat = (value: number) => {
     return new Intl.NumberFormat('pt-AO', {
@@ -62,6 +69,7 @@ const numberFormat = (value: number) => {
 export default function PaymentGuidePage() {
   const { services, loading: servicesLoading } = useServices();
   const [selectedService, setSelectedService] = useState<Service | null>(null);
+  const [guideStatus, setGuideStatus] = useState<'Pendente' | 'Aprovado'>('Pendente');
 
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentSchema),
@@ -79,7 +87,7 @@ export default function PaymentGuidePage() {
   
   const handleServiceChange = (serviceId: string) => {
     if (!services) return;
-
+    setGuideStatus('Pendente');
     const service = services.find(s => s.id === serviceId);
     if (service) {
       setSelectedService(service);
@@ -160,13 +168,64 @@ export default function PaymentGuidePage() {
         dailyValue: 0,
     });
   }
+  
+  const handlePrint = () => {
+    window.print();
+  }
+  
+  const exportToExcel = () => {
+    const dataToExport = watchWorkers.map((worker, index) => ({
+      'Nome': worker.name,
+      'Departamento': worker.department,
+      'Categoria': worker.category,
+      'Nº Dias Trab.': worker.daysWorked,
+      'Vencimento Base': worker.baseSalary,
+      'Valor Dia': worker.dailyValue,
+      'Total Bruto': calculatedValues[index].grossTotal,
+      'Retenção (6,5%)': calculatedValues[index].retention,
+      'Total Líquido': calculatedValues[index].netTotal,
+    }));
+    
+    const totals = calculatedValues.reduce((acc, curr) => ({
+        grossTotal: acc.grossTotal + curr.grossTotal,
+        retention: acc.retention + curr.retention,
+        netTotal: acc.netTotal + curr.netTotal,
+    }), { grossTotal: 0, retention: 0, netTotal: 0 });
+
+    dataToExport.push({
+        'Nome': 'TOTAIS',
+        'Departamento': '',
+        'Categoria': '',
+        'Nº Dias Trab.': '',
+        'Vencimento Base': '',
+        'Valor Dia': '',
+        'Total Bruto': totals.grossTotal,
+        'Retenção (6,5%)': totals.retention,
+        'Total Líquido': totals.netTotal,
+    } as any);
+
+    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Guia de Pagamento');
+    XLSX.writeFile(workbook, `Guia_Pagamento_${selectedService?.guideNumber || 'Servico'}.xlsx`);
+  };
 
   return (
     <>
       <DashboardHeader title="Guia de Pagamento de Serviços Eventuais">
-        <Button onClick={() => window.print()}><Printer className="mr-2"/> Imprimir Guia</Button>
+          <div className='flex items-center gap-2 print:hidden'>
+            <Button variant="outline" onClick={exportToExcel} disabled={fields.length === 0 || guideStatus !== 'Aprovado'}>
+                <FileDown className="mr-2"/> Baixar Excel
+            </Button>
+            <Button variant="outline" onClick={handlePrint} disabled={fields.length === 0 || guideStatus !== 'Aprovado'}>
+                <Printer className="mr-2"/> Baixar PDF
+            </Button>
+            <Button onClick={() => setGuideStatus('Aprovado')} disabled={fields.length === 0 || guideStatus === 'Aprovado'}>
+                <CheckCircle className="mr-2"/> Aprovar Guia
+            </Button>
+          </div>
       </DashboardHeader>
-      <Card>
+      <Card className="print:hidden">
         <CardHeader>
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
@@ -277,6 +336,13 @@ export default function PaymentGuidePage() {
           </Form>
         </CardContent>
       </Card>
+      <div className="print-only">
+        <PaymentGuidePrintLayout 
+          service={selectedService} 
+          workers={watchWorkers} 
+          calculatedValues={calculatedValues} 
+        />
+      </div>
     </>
   );
 }
