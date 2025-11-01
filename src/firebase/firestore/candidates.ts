@@ -26,7 +26,7 @@ export interface CandidateData {
   experienceSummary?: string;
 }
 
-export async function addCandidate(
+export function addCandidate(
   firestore: Firestore,
   candidateData: CandidateData
 ) {
@@ -35,7 +35,7 @@ export async function addCandidate(
   }
 
   const candidatesCollection = collection(firestore, 'candidates');
-  await addDoc(candidatesCollection, {
+  addDoc(candidatesCollection, {
     ...candidateData,
     status: 'Pendente', // Default status
     createdAt: serverTimestamp(),
