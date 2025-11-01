@@ -85,21 +85,12 @@ export default function NewServicePage() {
         return;
     }
     
-    try {
-        addRequisition(firestore, data);
-        toast({
-            title: "Sucesso!",
-            description: "A requisição foi submetida com sucesso.",
-        });
-        resetForm();
-    } catch (error) {
-        console.error("Failed to submit requisition:", error);
-        toast({
-            title: "Erro ao Submeter",
-            description: "Não foi possível guardar a requisição. Tente novamente.",
-            variant: "destructive"
-        });
-    }
+    addRequisition(firestore, data);
+    toast({
+        title: "Sucesso!",
+        description: "A requisição foi submetida com sucesso.",
+    });
+    resetForm();
   };
 
   const handlePrint = () => {
@@ -138,18 +129,20 @@ export default function NewServicePage() {
   return (
     <>
       <DashboardHeader title="Guia de Requisição de Mão de Obra">
-          <Button variant="outline" onClick={resetForm}><Eraser className="mr-2 h-4 w-4" /> Limpar</Button>
-          <Button variant="outline" onClick={handlePrint}><Printer className="mr-2 h-4 w-4" /> Imprimir Guia</Button>
-          <Button onClick={form.handleSubmit(onSubmit)} disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
-            Guardar e Submeter
-          </Button>
+          <div className="print:hidden flex items-center gap-2">
+            <Button variant="outline" onClick={resetForm}><Eraser className="mr-2 h-4 w-4" /> Limpar</Button>
+            <Button variant="outline" onClick={handlePrint}><Printer className="mr-2 h-4 w-4" /> Imprimir Guia</Button>
+            <Button onClick={form.handleSubmit(onSubmit)} disabled={form.formState.isSubmitting}>
+                {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                Guardar e Submeter
+            </Button>
+          </div>
       </DashboardHeader>
       <Form {...form}>
         <form className="space-y-8">
-          <div className="grid gap-8 lg:grid-cols-3">
+          <div className="grid gap-8 lg:grid-cols-3 print:hidden">
             <div className="lg:col-span-2 space-y-8">
-                <Card className="print:hidden">
+                <Card>
                     <CardHeader>
                     <CardTitle className="font-headline">Detalhes da Requisição</CardTitle>
                     <CardDescription>
@@ -192,65 +185,6 @@ export default function NewServicePage() {
                         <FormField name="budget" control={form.control} render={({ field }) => (<FormItem><FormLabel>Orçamento do Serviço (Opcional)</FormLabel><FormControl><Input type="number" placeholder="Kz" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     </CardContent>
                 </Card>
-
-                <Card className="print-only fixed top-0 left-0 w-full h-full bg-white z-[100] p-8 hidden">
-                    <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8">
-                        {/* Header */}
-                        <div className="flex justify-between items-start mb-8">
-                            <div className="w-1/2">
-                                <Logo />
-                                 <div className="text-xs mt-4 space-y-px">
-                                    <p className="font-bold">DS KARGA Engenhosos</p>
-                                    <p>Luanda, Urbanização Nova Vida, Rua 181, Casa 6024</p>
-                                    <p>Contribuinte: 5000870595</p>
-                                </div>
-                            </div>
-                             <div className="w-1/2 text-right">
-                                <h1 className='text-2xl font-bold font-headline'>GUIA DE REQUISIÇÃO DE MÃO DE OBRA</h1>
-                                <p className='font-mono font-bold mt-2'>{form.watch('guideNumber')}</p>
-                            </div>
-                        </div>
-
-                         {/* Details */}
-                        <Card>
-                            <CardContent className="p-4 grid grid-cols-3 gap-4 text-sm">
-                                <div><p className="font-bold">Área Solicitante:</p><p>{form.watch('requestingArea')}</p></div>
-                                <div><p className="font-bold">Responsável:</p><p>{form.watch('responsible')}</p></div>
-                                <div><p className="font-bold">Data:</p><p>{format(form.watch('requestDate'), 'dd/MM/yyyy')}</p></div>
-                            </CardContent>
-                        </Card>
-                        
-                        <div className='my-6 space-y-4 text-sm'>
-                            <div><h4 className='font-bold text-base border-b-2 border-black pb-1 mb-2'>Motivo da Solicitação</h4><p>{form.watch('reason')}</p></div>
-                            <div><h4 className='font-bold text-base border-b-2 border-black pb-1 mb-2'>Principais Atividades</h4><p>{form.watch('mainActivities')}</p></div>
-                        </div>
-
-                        <div className='my-6 grid grid-cols-3 gap-4 text-sm'>
-                             <div className='p-2 border rounded-md'><p className="font-bold">Tempo Estimado:</p><p>{form.watch('estimatedTime')}</p></div>
-                             <div className='p-2 border rounded-md'><p className="font-bold">Pessoal Estimado:</p><p>{form.watch('estimatedStaff')}</p></div>
-                             <div className='p-2 border rounded-md'><p className="font-bold">Orçamento:</p><p>{form.watch('budget')?.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' }) || 'N/A'}</p></div>
-                        </div>
-
-                        {/* Signatures */}
-                        <div className="mt-24 grid grid-cols-3 gap-8 text-center">
-                            <div>
-                                <div className="border-t border-black w-full mx-auto pt-1">Chefe da Área Solicitante</div>
-                            </div>
-                             <div>
-                                <div className="border-t border-black w-full mx-auto pt-1">Recursos Humanos (Cliente)</div>
-                            </div>
-                             <div>
-                                <div className="border-t border-black w-full mx-auto pt-1">Diretor Fabril</div>
-                            </div>
-                        </div>
-
-                         <div className="text-center text-xs mt-16 pt-4 border-t border-black">
-                            <p>Processado por computador - DS KARGA SISTEM</p>
-                        </div>
-
-                    </div>
-                </Card>
-
             </div>
 
             <div className="lg:col-span-1 print:hidden">
@@ -317,6 +251,65 @@ export default function NewServicePage() {
           </div>
         </form>
       </Form>
+
+       <div className="print-only fixed top-0 left-0 w-full h-full bg-white z-[100] p-8 hidden">
+            <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8">
+                {/* Header */}
+                <div className="flex justify-between items-start mb-8">
+                    <div className="w-1/2">
+                        <Logo />
+                         <div className="text-xs mt-4 space-y-px">
+                            <p className="font-bold">DS KARGA Engenhosos</p>
+                            <p>Luanda, Urbanização Nova Vida, Rua 181, Casa 6024</p>
+                            <p>Contribuinte: 5000870595</p>
+                        </div>
+                    </div>
+                     <div className="w-1/2 text-right">
+                        <h1 className='text-2xl font-bold font-headline'>GUIA DE REQUISIÇÃO DE MÃO DE OBRA</h1>
+                        <p className='font-mono font-bold mt-2'>{form.watch('guideNumber')}</p>
+                    </div>
+                </div>
+
+                 {/* Details */}
+                <Card className='shadow-none border-gray-400'>
+                    <CardContent className="p-4 grid grid-cols-3 gap-4 text-sm">
+                        <div><p className="font-bold">Área Solicitante:</p><p>{form.watch('requestingArea')}</p></div>
+                        <div><p className="font-bold">Responsável:</p><p>{form.watch('responsible')}</p></div>
+                        <div><p className="font-bold">Data:</p><p>{format(form.watch('requestDate'), 'dd/MM/yyyy')}</p></div>
+                    </CardContent>
+                </Card>
+                
+                <div className='my-6 space-y-4 text-sm'>
+                    <div><h4 className='font-bold text-base border-b-2 border-black pb-1 mb-2'>Motivo da Solicitação</h4><p>{form.watch('reason')}</p></div>
+                    <div><h4 className='font-bold text-base border-b-2 border-black pb-1 mb-2'>Principais Atividades</h4><p>{form.watch('mainActivities')}</p></div>
+                </div>
+
+                <div className='my-6 grid grid-cols-3 gap-4 text-sm'>
+                     <div className='p-2 border rounded-md border-gray-400'><p className="font-bold">Tempo Estimado:</p><p>{form.watch('estimatedTime')}</p></div>
+                     <div className='p-2 border rounded-md border-gray-400'><p className="font-bold">Pessoal Estimado:</p><p>{form.watch('estimatedStaff')}</p></div>
+                     <div className='p-2 border rounded-md border-gray-400'><p className="font-bold">Orçamento:</p><p>{form.watch('budget')?.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' }) || 'N/A'}</p></div>
+                </div>
+
+                {/* Signatures */}
+                <div className="absolute bottom-24 left-8 right-8">
+                    <div className="grid grid-cols-3 gap-8 text-center">
+                        <div>
+                            <div className="border-t border-black w-full mx-auto pt-1">Chefe da Área Solicitante</div>
+                        </div>
+                         <div>
+                            <div className="border-t border-black w-full mx-auto pt-1">Recursos Humanos (Cliente)</div>
+                        </div>
+                         <div>
+                            <div className="border-t border-black w-full mx-auto pt-1">Diretor Fabril</div>
+                        </div>
+                    </div>
+
+                     <div className="text-center text-xs mt-16 pt-4 border-t border-black">
+                        <p>Processado por computador - DS KARGA SISTEM</p>
+                    </div>
+                </div>
+            </div>
+        </div>
     </>
   );
 }

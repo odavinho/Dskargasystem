@@ -30,7 +30,7 @@ export function addRequisition(
   });
 }
 
-export async function updateRequisitionStatus(
+export function updateRequisitionStatus(
     firestore: Firestore,
     requisitionId: string,
     status: 'Aprovado' | 'Rejeitado'
@@ -40,7 +40,6 @@ export async function updateRequisitionStatus(
     }
 
     const requisitionRef = doc(firestore, 'service-requisitions', requisitionId);
-    await updateDoc(requisitionRef, { status });
+    updateDoc(requisitionRef, { status });
 }
     
-
