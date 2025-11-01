@@ -1,8 +1,8 @@
 
 "use client";
 
-import { useActionState, useRef, useState } from "react";
-import { Loader2, UploadCloud, X } from "lucide-react";
+import { useActionState, useRef, useState, useEffect } from "react";
+import { Loader2, UploadCloud, X, CheckCircle } from "lucide-react";
 
 import { analyzeCvAction } from "@/lib/actions";
 import { addCandidate, type CandidateData } from "@/firebase/firestore/candidates";
@@ -15,10 +15,10 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogClose,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore } from "@/firebase";
-import { Progress } from "../ui/progress";
 
 const initialState = { success: false, message: "" };
 
@@ -27,6 +27,7 @@ export function CandidateAnalysis() {
   const [state, formAction, isAnalyzing] = useActionState(analyzeCvAction, initialState);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const firestore = useFirestore();
   const [file, setFile] = useState<File | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -34,24 +35,37 @@ export function CandidateAnalysis() {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
     if (selectedFile) {
-        setFile(selectedFile);
-        const formData = new FormData();
-        formData.append('cvFile', selectedFile);
-        formAction(formData);
+      setFile(selectedFile);
+      const formData = new FormData();
+      formData.append('cvFile', selectedFile);
+      formAction(formData);
     }
   };
+  
+  useEffect(() => {
+    if (state.success && state.data) {
+        handleSave(state.data);
+    }
+    if (!state.success && state.message) {
+        toast({
+            title: "Erro na Análise",
+            description: state.message,
+            variant: "destructive"
+        });
+    }
+  }, [state]);
 
-  const handleSave = async () => {
-    if (!firestore || !state.data) return;
+  const handleSave = async (candidateData: CandidateData) => {
+    if (!firestore) return;
 
     setIsSaving(true);
     try {
-        await addCandidate(firestore, state.data as CandidateData);
+        await addCandidate(firestore, candidateData);
         toast({
-            title: "Candidato Guardado",
-            description: `${state.data.name} foi adicionado à base de dados.`,
+            title: "Candidato Guardado!",
+            description: `${candidateData.name} foi adicionado com sucesso.`,
         });
-        resetState();
+        resetDialog();
     } catch (error) {
         console.error("Error saving candidate: ", error);
         toast({
@@ -64,90 +78,83 @@ export function CandidateAnalysis() {
     }
   };
   
-  const resetState = () => {
+  const resetDialog = () => {
     setFile(null);
-    if(fileInputRef.current) {
-        fileInputRef.current.value = "";
-    }
-    const form = fileInputRef.current?.form;
-    form?.reset();
+    formRef.current?.reset();
     setOpen(false);
   };
+  
+  const handleTriggerClick = () => {
+    fileInputRef.current?.click();
+  }
+
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if(!isOpen) resetState(); else setOpen(true); }}>
+    <Dialog open={open} onOpenChange={(isOpen) => { if(!isOpen) resetDialog(); else setOpen(true); }}>
       <DialogTrigger asChild>
         <Button>Adicionar Candidato</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-headline">Adicionar Novo Candidato via Análise de CV</DialogTitle>
+          <DialogTitle className="font-headline">Analisar e Adicionar Candidato</DialogTitle>
           <DialogDescription>
-            Use a IA para analisar um CV e pré-preencher os dados do candidato.
+            Carregue um CV para que a IA extraia e guarde as informações do candidato.
           </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-4 py-4">
-            <div 
-                className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-8 space-y-4 cursor-pointer hover:bg-muted/50 transition-colors"
-                onClick={() => fileInputRef.current?.click()}
-            >
-                <form>
-                    <input
-                        type="file"
-                        name="cvFile"
-                        ref={fileInputRef}
-                        onChange={handleFileChange}
-                        className="hidden"
-                        accept=".pdf,.doc,.docx,.txt"
-                        disabled={isAnalyzing}
-                    />
-                </form>
-                <UploadCloud className="h-12 w-12 text-gray-400" />
-                <h3 className="text-lg font-medium">Analisar CV com IA</h3>
-                <p className="text-sm text-muted-foreground text-center">Carregue um arquivo (PDF, DOCX) para preencher os campos.</p>
-            </div>
+            <form ref={formRef}>
+                <input
+                    type="file"
+                    name="cvFile"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    className="hidden"
+                    accept=".pdf,.doc,.docx,.txt"
+                    disabled={isAnalyzing || isSaving}
+                />
+            </form>
             
-            {isAnalyzing && (
-                 <div className="flex items-center space-x-2">
-                    <Loader2 className="h-4 w-4 animate-spin"/>
-                    <span className="text-sm text-muted-foreground">A analisar...</span>
+            {!(isAnalyzing || isSaving) && !file && (
+                 <div 
+                    className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-8 space-y-4 cursor-pointer hover:bg-muted/50 transition-colors"
+                    onClick={handleTriggerClick}
+                >
+                    <UploadCloud className="h-12 w-12 text-gray-400" />
+                    <h3 className="text-lg font-medium">Analisar CV com IA</h3>
+                    <p className="text-sm text-muted-foreground text-center">Clique para carregar um arquivo (PDF, DOCX).</p>
                 </div>
             )}
 
-            {file && !isAnalyzing && (
-                <div className="flex items-center justify-between rounded-lg border p-3">
-                    <span className="text-sm font-medium truncate">{file.name}</span>
-                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setFile(null)}>
+            {(isAnalyzing || isSaving) && (
+                 <div className="flex flex-col items-center justify-center p-8 space-y-4">
+                    <Loader2 className="h-12 w-12 animate-spin text-primary"/>
+                    <p className="text-sm text-muted-foreground">
+                        {isAnalyzing && "A analisar o documento..."}
+                        {isSaving && "A guardar na base de dados..."}
+                    </p>
+                </div>
+            )}
+
+            {file && !isAnalyzing && !isSaving && (
+                 <div className="flex items-center justify-between rounded-lg border p-3 bg-muted/50">
+                    <div className="flex items-center gap-2">
+                        <CheckCircle className="h-5 w-5 text-green-500" />
+                        <span className="text-sm font-medium truncate">{file.name}</span>
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setFile(null); formRef.current?.reset(); }}>
                         <X className="h-4 w-4" />
                     </Button>
                 </div>
             )}
 
-            {state.success && state.data && !isAnalyzing && (
-                <div className="p-4 border rounded-lg bg-emerald-50 dark:bg-emerald-950">
-                    <h4 className="font-semibold text-emerald-800 dark:text-emerald-200">Análise Concluída</h4>
-                    <p className="text-sm text-emerald-700 dark:text-emerald-300">Candidato encontrado: <span className="font-bold">{state.data.name}</span></p>
-                    <p className="text-sm text-emerald-700 dark:text-emerald-300">Cargo: <span className="font-bold">{state.data.role}</span></p>
-                </div>
-            )}
-             { !state.success && state.message && !isAnalyzing && (
-                 <div className="p-4 border rounded-lg bg-red-50 dark:bg-red-950">
-                    <h4 className="font-semibold text-red-800 dark:text-red-200">Erro na Análise</h4>
-                    <p className="text-sm text-red-700 dark:text-red-300">{state.message}</p>
-                 </div>
-            )}
-
         </div>
 
-        <div className="flex justify-end gap-2">
+        <DialogFooter>
             <DialogClose asChild><Button type="button" variant="outline">Fechar</Button></DialogClose>
-            <Button onClick={handleSave} disabled={isAnalyzing || isSaving || !state.success}>
-                {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
-                Guardar Candidato
-            </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
+

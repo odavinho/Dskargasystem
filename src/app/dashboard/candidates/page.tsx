@@ -9,7 +9,7 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Search, Filter, Briefcase, Code, User, Phone, Calendar, Users, Loader2 } from "lucide-react";
+import { Search, Filter, Briefcase, Code, User, Phone, Calendar, Users, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useCandidates, type Candidate } from "@/hooks/use-candidates";
@@ -44,8 +44,13 @@ export default function CandidatesPage() {
         <p className="text-sm text-muted-foreground hidden lg:block">
             Pesquise, visualize e gerencie todos os candidatos em seu banco de talentos.
         </p>
-        <div className="flex-1" />
-        <CandidateAnalysis />
+        <div className="flex-1 flex justify-end items-center gap-2">
+            <Button variant="outline">
+                <Upload className="mr-2 h-4 w-4" />
+                Adicionar em Massa
+            </Button>
+            <CandidateAnalysis />
+        </div>
       </DashboardHeader>
 
       <Card>
