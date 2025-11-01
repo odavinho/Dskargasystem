@@ -44,7 +44,7 @@ export default function ServiceDetailPage() {
     const handleUpdateStatus = async (status: 'Aprovado' | 'Rejeitado') => {
         if (!firestore || !id) return;
         try {
-            await updateRequisitionStatus(firestore, id, status);
+            updateRequisitionStatus(firestore, id, status);
             toast({
                 title: 'Estado Atualizado!',
                 description: `A requisição foi marcada como ${status.toLowerCase()}.`
@@ -174,7 +174,7 @@ export default function ServiceDetailPage() {
         </div>
       </div>
 
-       <div className="print-only fixed top-0 left-0 w-full h-full bg-white z-[100] p-8 hidden">
+       <div className="print-only hidden print:block">
             <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8">
                 {/* Header */}
                 <div className="flex justify-between items-start mb-8">

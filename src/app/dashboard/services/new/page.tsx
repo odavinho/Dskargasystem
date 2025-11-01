@@ -252,7 +252,7 @@ export default function NewServicePage() {
         </form>
       </Form>
 
-       <div className="print-only fixed top-0 left-0 w-full h-full bg-white z-[100] p-8 hidden">
+       <div className="print-only hidden print:block">
             <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8">
                 {/* Header */}
                 <div className="flex justify-between items-start mb-8">
