@@ -60,6 +60,7 @@ const reportData = {
 
 type ReportData = { Categoria: string, Valor: string | number }[];
 type ReportKey = keyof typeof reportData;
+type MultiReportData = { title: string, data: ReportData };
 
 function downloadXLSX(data: ReportData, filename: string) {
     const worksheet = XLSX.utils.json_to_sheet(data);
@@ -68,7 +69,7 @@ function downloadXLSX(data: ReportData, filename: string) {
     XLSX.writeFile(workbook, `${filename}.xlsx`);
 }
 
-function downloadGeneralXLSX(allData: typeof reportData, dateRange?: DateRange) {
+function downloadGeneralXLSX(allData: typeof reportData) {
     const workbook = XLSX.utils.book_new();
     
     Object.entries(allData).forEach(([key, data]) => {
@@ -87,28 +88,36 @@ export default function ReportsPage() {
         to: addDays(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0), 0),
     });
 
-    const [printData, setPrintData] = useState<{title: string; data: ReportData | ReportData[]} | null>(null);
+    const [printData, setPrintData] = useState<{title: string; data: ReportData | MultiReportData[]} | null>(null);
 
     const handlePrint = (title: string, data: ReportData) => {
         setPrintData({ title, data });
         setTimeout(() => {
             window.print();
-            setPrintData(null);
         }, 100); 
     };
     
     const handlePrintGeneral = () => {
-        const allReportsData = Object.entries(reportData).map(([key, data]) => ({
+        const allReportsData: MultiReportData[] = Object.entries(reportData).map(([key, data]) => ({
             title: `Relatório de ${key.charAt(0).toUpperCase() + key.slice(1)}`,
             data: data
         }));
         setPrintData({ title: 'Relatório Geral', data: allReportsData });
         setTimeout(() => {
             window.print();
-            setPrintData(null);
         }, 100);
     }
-
+    
+    // Effect to clear print data after printing
+    useEffect(() => {
+        if (printData) {
+            const afterPrint = () => {
+                setPrintData(null);
+            };
+            window.addEventListener('afterprint', afterPrint);
+            return () => window.removeEventListener('afterprint', afterPrint);
+        }
+    }, [printData]);
 
     if (printData) {
         if (Array.isArray(printData.data)) {
@@ -119,8 +128,9 @@ export default function ReportsPage() {
                             key={index} 
                             title={report.title} 
                             dateRange={date} 
-                            data={report.data} 
-                            isGeneral={true} 
+                            data={report.data}
+                            isGeneral={true}
+                            isLast={index === (printData.data as MultiReportData[]).length - 1}
                         />
                     ))}
                 </div>
@@ -184,7 +194,7 @@ export default function ReportsPage() {
                     <Button><Download className="mr-2 h-4 w-4" /> Baixar Relatório Geral</Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
-                    <DropdownMenuItem onClick={() => downloadGeneralXLSX(reportData, date)}>Exportar para Excel (.xlsx)</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => downloadGeneralXLSX(reportData)}>Exportar para Excel (.xlsx)</DropdownMenuItem>
                     <DropdownMenuItem onClick={handlePrintGeneral}>Exportar para PDF</DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

@@ -7,7 +7,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import {
     Table,
     TableBody,
@@ -16,13 +15,13 @@ import {
     TableHeader,
     TableRow,
   } from "@/components/ui/table";
-import { FilePlus } from "lucide-react";
+import { JournalEntryDialog } from "@/components/dashboard/accounting/journal-entry-dialog";
 
 export default function JournalPage() {
   return (
     <>
       <DashboardHeader title="Livro Diário - Lançamentos Contabilísticos">
-        <Button><FilePlus className="mr-2 h-4 w-4" /> Novo Lançamento</Button>
+        <JournalEntryDialog />
       </DashboardHeader>
       <Card>
         <CardHeader>
