@@ -8,22 +8,21 @@ export type Candidate = {
     yearsOfExperience?: number;
     phoneNumber?: string;
     age?: number;
-    recruiter?: string;
   };
 
   export const candidates: Candidate[] = [
-    { id: 'CAND-001', name: 'Ana Silva', role: 'Desenvolvedora Frontend', areaOfSpecialization: 'Tecnologia', yearsOfExperience: 5, phoneNumber: '11 99999-1111', age: 28, recruiter: 'Ana' },
-    { id: 'CAND-002', name: 'Bruno Costa', role: 'Designer UX/UI', areaOfSpecialization: 'Design', yearsOfExperience: 3, phoneNumber: '21 99999-2222', age: 25, recruiter: 'Carlos' },
-    { id: 'CAND-003', name: 'Carla Dias', role: 'Gerente de Projetos', areaOfSpecialization: 'Gerenciamento', yearsOfExperience: 8, phoneNumber: '31 99999-3333', age: 35, recruiter: 'Ana' },
-    { id: 'CAND-004', name: 'Daniel Souza', role: 'Engenheiro de Dados', areaOfSpecialization: 'Dados', yearsOfExperience: 4, phoneNumber: '41 99999-4444', age: 30, recruiter: 'Beatriz' },
-    { id: 'CAND-005', name: 'Alice Moreira', role: 'Desenvolvedor Full Stack', areaOfSpecialization: 'N/A', yearsOfExperience: undefined, phoneNumber: 'N/A', age: undefined, recruiter: 'Carlos' },
-    { id: 'CAND-006', name: 'Bruno Dias', role: 'Engenheira de Frontend', areaOfSpecialization: 'N/A', yearsOfExperience: undefined, phoneNumber: 'N/A', age: undefined, recruiter: 'Ana' },
-    { id: 'CAND-007', name: 'Carla Faria', role: 'Desenvolvedor Backend', areaOfSpecialization: 'N/A', yearsOfExperience: undefined, phoneNumber: 'N/A', age: undefined, recruiter: 'Beatriz' },
-    { id: 'CAND-008', name: 'Diego Vaz', role: 'Desenvolvedora React Native', areaOfSpecialization: 'N/A', yearsOfExperience: undefined, phoneNumber: 'N/A', age: undefined, recruiter: 'Carlos' },
-    { id: 'CAND-009', name: 'Elisa Pinto', role: 'Designer UX/UI', areaOfSpecialization: 'N/A', yearsOfExperience: undefined, phoneNumber: 'N/A', age: undefined, recruiter: 'Carlos' },
-    { id: 'CAND-010', name: 'Fábio Neves', role: 'Analista de Dados', areaOfSpecialization: 'N/A', yearsOfExperience: undefined, phoneNumber: 'N/A', age: undefined, recruiter: 'Beatriz' },
-    { id: 'CAND-011', name: 'Gustavo Lima', role: 'Engenheiro de Software', areaOfSpecialization: 'N/A', yearsOfExperience: undefined, phoneNumber: 'N/A', age: undefined, recruiter: 'Ana' },
-    { id: 'CAND-012', name: 'Helena Costa', role: 'Analista de Dados', areaOfSpecialization: 'N/A', yearsOfExperience: undefined, phoneNumber: 'N/A', age: undefined, recruiter: 'Beatriz' },
+    { id: 'CAND-001', name: 'Ana Silva', role: 'Desenvolvedora Frontend', areaOfSpecialization: 'Tecnologia', yearsOfExperience: 5, phoneNumber: '11 99999-1111', age: 28 },
+    { id: 'CAND-002', name: 'Bruno Costa', role: 'Designer UX/UI', areaOfSpecialization: 'Design', yearsOfExperience: 3, phoneNumber: '21 99999-2222', age: 25 },
+    { id: 'CAND-003', name: 'Carla Dias', role: 'Gerente de Projetos', areaOfSpecialization: 'Gerenciamento', yearsOfExperience: 8, phoneNumber: '31 99999-3333', age: 35 },
+    { id: 'CAND-004', name: 'Daniel Souza', role: 'Engenheiro de Dados', areaOfSpecialization: 'Dados', yearsOfExperience: 4, phoneNumber: '41 99999-4444', age: 30 },
+    { id: 'CAND-005', name: 'Alice Moreira', role: 'Desenvolvedor Full Stack', areaOfSpecialization: 'N/A', yearsOfExperience: undefined, phoneNumber: 'N/A', age: undefined },
+    { id: 'CAND-006', name: 'Bruno Dias', role: 'Engenheira de Frontend', areaOfSpecialization: 'N/A', yearsOfExperience: undefined, phoneNumber: 'N/A', age: undefined },
+    { id: 'CAND-007', name: 'Carla Faria', role: 'Desenvolvedor Backend', areaOfSpecialization: 'N/A', yearsOfExperience: undefined, phoneNumber: 'N/A', age: undefined },
+    { id: 'CAND-008', name: 'Diego Vaz', role: 'Desenvolvedora React Native', areaOfSpecialization: 'N/A', yearsOfExperience: undefined, phoneNumber: 'N/A', age: undefined },
+    { id: 'CAND-009', name: 'Elisa Pinto', role: 'Designer UX/UI', areaOfSpecialization: 'N/A', yearsOfExperience: undefined, phoneNumber: 'N/A', age: undefined },
+    { id: 'CAND-010', name: 'Fábio Neves', role: 'Analista de Dados', areaOfSpecialization: 'N/A', yearsOfExperience: undefined, phoneNumber: 'N/A', age: undefined },
+    { id: 'CAND-011', name: 'Gustavo Lima', role: 'Engenheiro de Software', areaOfSpecialization: 'N/A', yearsOfExperience: undefined, phoneNumber: 'N/A', age: undefined },
+    { id: 'CAND-012', name: 'Helena Costa', role: 'Analista de Dados', areaOfSpecialization: 'N/A', yearsOfExperience: undefined, phoneNumber: 'N/A', age: undefined },
   ];
 
 export type Worker = {

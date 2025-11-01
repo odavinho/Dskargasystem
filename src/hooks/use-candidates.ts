@@ -26,7 +26,6 @@ export interface Candidate {
   experienceSummary?: string;
   status?: 'Pendente' | 'Em entrevista' | 'Contratado' | 'Rejeitado';
   createdAt?: any;
-  recruiter?: string;
 }
 
 export function useCandidates() {

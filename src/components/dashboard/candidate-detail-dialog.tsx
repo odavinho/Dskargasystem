@@ -34,7 +34,6 @@ import { Separator } from "../ui/separator";
 
 interface CandidateDetailDialogProps {
     candidate: Candidate | null;
-    recruiter: string;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }
@@ -62,7 +61,7 @@ const SkillBadge = ({ skill }: { skill: string }) => (
     <Badge variant="secondary" className="font-normal">{skill.trim()}</Badge>
 );
 
-export function CandidateDetailDialog({ candidate, recruiter, open, onOpenChange }: CandidateDetailDialogProps) {
+export function CandidateDetailDialog({ candidate, open, onOpenChange }: CandidateDetailDialogProps) {
     if (!candidate) return null;
 
     return (
