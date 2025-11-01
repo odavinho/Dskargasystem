@@ -34,6 +34,8 @@ interface SupervisionReport {
   activity: string;
   staffAllocated: number;
   staffAbsences: number;
+  staffNormalHours?: number;
+  staffExtraHours?: number;
   safetyIncidents?: string;
   prodGoal?: string;
   prodResult?: string;
