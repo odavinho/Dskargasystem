@@ -7,24 +7,50 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Scale } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+  } from "@/components/ui/table";
+import { FilePlus } from "lucide-react";
 
 export default function JournalPage() {
   return (
     <>
-      <DashboardHeader title="Lançamentos (Livro Diário)" />
-      <Card className="text-center py-16">
+      <DashboardHeader title="Livro Diário - Lançamentos Contabilísticos">
+        <Button><FilePlus className="mr-2 h-4 w-4" /> Novo Lançamento</Button>
+      </DashboardHeader>
+      <Card>
         <CardHeader>
-          <div className="mx-auto bg-primary/10 text-primary p-4 rounded-full w-fit">
-            <Scale className="h-12 w-12" />
-          </div>
-          <CardTitle className="font-headline mt-4">Lançamentos Contabilísticos</CardTitle>
+          <CardTitle className="font-headline">Lançamentos Recentes</CardTitle>
           <CardDescription>
-            Registo de todos os movimentos financeiros (partidas dobradas) da empresa.
+            Histórico de todos os movimentos registados em conformidade com o PGC.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground">Em breve...</p>
+          <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Data</TableHead>
+                    <TableHead>Documento</TableHead>
+                    <TableHead>Descrição</TableHead>
+                    <TableHead>Conta</TableHead>
+                    <TableHead className="text-right">Débito</TableHead>
+                    <TableHead className="text-right">Crédito</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow>
+                    <TableCell colSpan={6} className="text-center h-24">
+                        Nenhum lançamento registado.
+                    </TableCell>
+                </TableRow>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </>
