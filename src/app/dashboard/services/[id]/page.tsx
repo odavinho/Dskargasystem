@@ -3,6 +3,7 @@
 
 import { useMemo } from 'react';
 import { useParams, notFound, useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { useFirestore, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { type Service } from '@/hooks/use-services';
@@ -44,7 +45,7 @@ export default function ServiceDetailPage() {
     const handleUpdateStatus = async (status: 'Aprovado' | 'Rejeitado') => {
         if (!firestore || !id) return;
         try {
-            updateRequisitionStatus(firestore, id, status);
+            await updateRequisitionStatus(firestore, id, status);
             toast({
                 title: 'Estado Atualizado!',
                 description: `A requisição foi marcada como ${status.toLowerCase()}.`
@@ -178,7 +179,7 @@ export default function ServiceDetailPage() {
         </div>
       </div>
 
-       <div className="print-only print:block">
+       <div className="print-only">
             <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8 flex flex-col">
                 <div className="flex justify-between items-start mb-8">
                     <div className="w-1/2">
@@ -190,8 +191,13 @@ export default function ServiceDetailPage() {
                         </div>
                     </div>
                      <div className="w-1/2 text-right">
-                        <h1 className='text-2xl font-bold font-headline'>GUIA DE REQUISIÇÃO DE MÃO DE OBRA</h1>
-                        <p className='font-mono font-bold mt-2'>{service.guideNumber}</p>
+                        <div className='flex justify-end items-center gap-4'>
+                          <div>
+                            <h1 className='text-2xl font-bold font-headline'>GUIA DE REQUISIÇÃO DE MÃO DE OBRA</h1>
+                            <p className='font-mono font-bold mt-2'>{service.guideNumber}</p>
+                          </div>
+                           <Image src={`https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${service.guideNumber}`} alt="QR Code" width={80} height={80} />
+                        </div>
                     </div>
                 </div>
 
@@ -238,3 +244,5 @@ export default function ServiceDetailPage() {
     </>
   );
 }
+
+    

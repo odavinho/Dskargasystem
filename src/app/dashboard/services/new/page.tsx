@@ -5,6 +5,7 @@ import { useState, useMemo } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import Image from 'next/image';
 
 import { DashboardHeader } from '@/components/dashboard/header';
 import { Button } from '@/components/ui/button';
@@ -255,7 +256,7 @@ export default function NewServicePage() {
         </form>
       </Form>
 
-       <div className="print-only print:block">
+       <div className="print-only">
             <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8 flex flex-col">
                 <div className="flex justify-between items-start mb-8">
                     <div className="w-1/2">
@@ -267,8 +268,13 @@ export default function NewServicePage() {
                         </div>
                     </div>
                      <div className="w-1/2 text-right">
-                        <h1 className='text-2xl font-bold font-headline'>GUIA DE REQUISIÇÃO DE MÃO DE OBRA</h1>
-                        <p className='font-mono font-bold mt-2'>{form.watch('guideNumber')}</p>
+                        <div className='flex justify-end items-center gap-4'>
+                          <div>
+                            <h1 className='text-2xl font-bold font-headline'>GUIA DE REQUISIÇÃO DE MÃO DE OBRA</h1>
+                            <p className='font-mono font-bold mt-2'>{form.watch('guideNumber')}</p>
+                          </div>
+                           <Image src={`https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${form.watch('guideNumber')}`} alt="QR Code" width={80} height={80} />
+                        </div>
                     </div>
                 </div>
 
@@ -315,3 +321,5 @@ export default function NewServicePage() {
     </>
   );
 }
+
+    
