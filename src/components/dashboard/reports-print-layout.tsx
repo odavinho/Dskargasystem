@@ -35,7 +35,7 @@ const formatValue = (value: string | number) => {
                 return `${value.toFixed(1)}%`;
             }
         }
-        return value.toLocaleString('pt-AO', { minimumFractionDigits: 2 });
+        return value.toLocaleString('pt-AO');
     }
     return value;
 }
@@ -46,9 +46,13 @@ const ReportSection = ({ title, dateRange, data }: {title: string, dateRange?: D
     `De ${format(dateRange.from, "dd/MM/yyyy", { locale: pt })} a ${format(dateRange.to, "dd/MM/yyyy", { locale: pt })}`
     : format(dateRange.from, "dd/MM/yyyy", { locale: pt })
   ) : "N/A";
+    
+    if (!data) {
+        return null; // Don't render if data is not available
+    }
 
     return (
-        <Card className="shadow-none border-gray-400">
+        <Card className="shadow-none border-gray-400 break-inside-avoid">
             <CardHeader>
                 <CardTitle className="font-headline">{title}</CardTitle>
                 <CardDescription>Dados para o período de {dateString}</CardDescription>
