@@ -37,16 +37,6 @@ import { cn } from '@/lib/utils';
 const navItems = [
   { href: '/dashboard', icon: Home, label: 'Painel' },
   { 
-    id: 'supervision',
-    icon: ClipboardCheck, 
-    label: 'Supervisão',
-    subItems: [
-        { href: '/dashboard/supervision', icon: LayoutDashboard, label: 'Relatórios Diários' },
-        { href: '/dashboard/supervision/new', icon: FileText, label: 'Criar Relatório' },
-    ]
-  },
-  { href: '/dashboard/workers', icon: User, label: 'Trabalhadores' },
-  { 
     id: 'services',
     icon: Briefcase, 
     label: 'Serviços',
@@ -56,6 +46,16 @@ const navItems = [
         { href: '/dashboard/services/payment-guide', icon: Wallet, label: 'Guias de Pagamento' },
     ]
   },
+  { 
+    id: 'supervision',
+    icon: ClipboardCheck, 
+    label: 'Supervisão',
+    subItems: [
+        { href: '/dashboard/supervision', icon: LayoutDashboard, label: 'Dashboard' },
+        { href: '/dashboard/supervision/new', icon: FileText, label: 'Criar Relatório' },
+    ]
+  },
+  { href: '/dashboard/workers', icon: User, label: 'Trabalhadores' },
   { 
     id: 'purchasing',
     icon: ShoppingCart, 
