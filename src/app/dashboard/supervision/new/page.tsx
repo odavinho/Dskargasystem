@@ -19,7 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Loader2, Download } from 'lucide-react';
+import { Loader2, Download, CheckCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
 import { addSupervisionReport } from '@/firebase/firestore/supervision';
@@ -72,6 +72,7 @@ export default function NewSupervisionReportPage() {
     const firestore = useFirestore();
     const [lastReport, setLastReport] = useState<SupervisionReportFormValues | null>(null);
     const [isPrinting, setIsPrinting] = useState(false);
+    const [submissionStatus, setSubmissionStatus] = useState<'idle' | 'submitting' | 'success'>('idle');
 
     const form = useForm<SupervisionReportFormValues>({
         resolver: zodResolver(reportSchema),
@@ -120,20 +121,22 @@ export default function NewSupervisionReportPage() {
             return;
         }
 
+        setSubmissionStatus('submitting');
         try {
             await addSupervisionReport(firestore, data);
             toast({ title: 'Sucesso!', description: 'Relatório diário submetido com sucesso.'});
             setLastReport(data);
-            form.reset();
+            setSubmissionStatus('success');
+            form.reset(); // Reset the form for the next entry
         } catch (error) {
             console.error('Failed to submit report:', error);
             toast({ title: 'Erro', description: 'Não foi possível submeter o relatório.', variant: 'destructive'});
+            setSubmissionStatus('idle');
         }
     };
     
     const handlePrint = () => {
-        const formData = form.getValues();
-        setLastReport(formData);
+        if (!lastReport) return;
         setIsPrinting(true);
     };
 
@@ -144,19 +147,29 @@ export default function NewSupervisionReportPage() {
   return (
     <>
       <DashboardHeader title="Novo Relatório Diário de Supervisão">
-        {lastReport && (
+        {submissionStatus === 'success' && lastReport && (
             <Button variant="outline" onClick={handlePrint}>
-                <Download className="mr-2 h-4 w-4" /> Baixar PDF
+                <Download className="mr-2 h-4 w-4" /> Baixar PDF do Último Relatório
             </Button>
         )}
-        <Button onClick={form.handleSubmit(onSubmit)} disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+        <Button onClick={form.handleSubmit(onSubmit)} disabled={submissionStatus === 'submitting'}>
+            {submissionStatus === 'submitting' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Submeter Relatório
         </Button>
       </DashboardHeader>
       
+      {submissionStatus === 'success' && (
+          <div className="mb-6 p-4 bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-300 rounded-lg flex items-center gap-3">
+            <CheckCircle className="h-5 w-5"/>
+            <div>
+              <p className="font-bold">Relatório submetido com sucesso!</p>
+              <p className="text-sm">Pode criar um novo relatório ou baixar o PDF do anterior.</p>
+            </div>
+          </div>
+      )}
+
       <Form {...form}>
-        <form className="grid gap-8 lg:grid-cols-3">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-8 lg:grid-cols-3">
             <div className="lg:col-span-2 space-y-8">
                 <FormSection title="I. Identificação e Contexto" description="Informações gerais sobre o turno e a atividade.">
                     <div className="grid md:grid-cols-2 gap-4">

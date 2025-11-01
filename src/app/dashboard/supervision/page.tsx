@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
@@ -21,11 +21,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Eye, FilePlus, Hourglass, BarChart, ShieldAlert, Loader2, Users } from "lucide-react";
+import { Eye, FilePlus, Hourglass, BarChart, ShieldAlert, Loader2, Users, Calendar as CalendarIcon } from "lucide-react";
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, orderBy, Timestamp } from 'firebase/firestore';
-import { format } from 'date-fns';
+import { format, addDays } from 'date-fns';
 import { pt } from 'date-fns/locale';
+import { DateRange } from "react-day-picker"
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
 
 interface SupervisionReport {
   id: string;
@@ -44,27 +48,83 @@ interface SupervisionReport {
 
 export default function SupervisionPage() {
     const firestore = useFirestore();
+    const [date, setDate] = useState<DateRange | undefined>({
+      from: new Date(new Date().setMonth(new Date().getMonth() - 1)),
+      to: new Date(),
+    });
 
     const reportsQuery = useMemo(() => {
         if (!firestore) return null;
         return query(collection(firestore, 'supervision-reports'), orderBy('createdAt', 'desc'));
     }, [firestore]);
 
-    const { data: reports, loading } = useCollection<SupervisionReport>(reportsQuery);
+    const { data: allReports, loading } = useCollection<SupervisionReport>(reportsQuery);
+
+    const filteredReports = useMemo(() => {
+      if (!allReports) return [];
+      if (!date?.from) return allReports;
+
+      const from = date.from;
+      const to = date.to ? addDays(date.to, 1) : addDays(from, 1); // if no 'to', filter for single day
+
+      return allReports.filter(report => {
+        const reportDate = report.createdAt.toDate();
+        return reportDate >= from && reportDate < to;
+      });
+    }, [allReports, date]);
     
-    const totalHours = reports?.reduce((acc, r) => acc + (r.staffNormalHours || 0) + (r.staffExtraHours || 0), 0) || 0;
-    const totalIncidents = reports?.filter(r => r.safetyIncidents && r.safetyIncidents.length > 0).length || 0;
-    const totalWorkers = reports?.reduce((acc, r) => acc + r.staffAllocated, 0) || 0;
+    const totalHours = filteredReports?.reduce((acc, r) => acc + (r.staffNormalHours || 0) + (r.staffExtraHours || 0), 0) || 0;
+    const totalIncidents = filteredReports?.filter(r => r.safetyIncidents && r.safetyIncidents.length > 0).length || 0;
+    const totalWorkers = filteredReports?.reduce((acc, r) => acc + r.staffAllocated, 0) || 0;
 
 
   return (
     <>
       <DashboardHeader title="Dashboard de Supervisão">
-        <Button asChild>
-            <Link href="/dashboard/supervision/new">
-                <FilePlus className="mr-2 h-4 w-4" /> Criar Novo Relatório
-            </Link>
-        </Button>
+        <div className='flex items-center gap-2'>
+           <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  id="date"
+                  variant={"outline"}
+                  className={cn(
+                    "w-[300px] justify-start text-left font-normal",
+                    !date && "text-muted-foreground"
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {date?.from ? (
+                    date.to ? (
+                      <>
+                        {format(date.from, "LLL dd, y", { locale: pt })} -{" "}
+                        {format(date.to, "LLL dd, y", { locale: pt })}
+                      </>
+                    ) : (
+                      format(date.from, "LLL dd, y")
+                    )
+                  ) : (
+                    <span>Selecione uma data</span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="end">
+                <Calendar
+                  initialFocus
+                  mode="range"
+                  defaultMonth={date?.from}
+                  selected={date}
+                  onSelect={setDate}
+                  numberOfMonths={2}
+                  locale={pt}
+                />
+              </PopoverContent>
+            </Popover>
+          <Button asChild>
+              <Link href="/dashboard/supervision/new">
+                  <FilePlus className="mr-2 h-4 w-4" /> Criar Novo Relatório
+              </Link>
+          </Button>
+        </div>
       </DashboardHeader>
 
        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
@@ -74,8 +134,8 @@ export default function SupervisionPage() {
             <BarChart className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{loading ? <Loader2 className='h-6 w-6 animate-spin'/> : reports?.length || 0}</div>
-            <p className="text-xs text-muted-foreground">Desde o início</p>
+            <div className="text-2xl font-bold">{loading ? <Loader2 className='h-6 w-6 animate-spin'/> : filteredReports?.length || 0}</div>
+            <p className="text-xs text-muted-foreground">No período selecionado</p>
           </CardContent>
         </Card>
         <Card>
@@ -114,7 +174,7 @@ export default function SupervisionPage() {
         <CardHeader>
           <CardTitle className="font-headline">Histórico de Relatórios Diários</CardTitle>
           <CardDescription>
-            Acompanhe todos os relatórios de supervisão submetidos.
+            Acompanhe todos os relatórios de supervisão submetidos no período selecionado.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -135,7 +195,7 @@ export default function SupervisionPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {reports?.map((report) => (
+              {filteredReports?.map((report) => (
                 <TableRow key={report.id}>
                   <TableCell className="font-medium">{report.reportDate ? format(new Date(report.reportDate), 'dd/MM/yyyy HH:mm', { locale: pt }) : 'N/A'}</TableCell>
                   <TableCell>{report.client}</TableCell>
@@ -144,17 +204,17 @@ export default function SupervisionPage() {
                   <TableCell>{report.staffAbsences > 0 ? <Badge variant="destructive">{report.staffAbsences}</Badge> : report.staffAbsences}</TableCell>
                    <TableCell className="text-right">
                     <Button variant="ghost" size="sm" asChild>
-                        <Link href="#">
+                        <Link href={`/dashboard/supervision/${report.id}`}>
                             <Eye className="mr-2 h-4 w-4" /> Ver
                         </Link>
                     </Button>
                   </TableCell>
                 </TableRow>
               ))}
-               {reports?.length === 0 && (
+               {filteredReports?.length === 0 && (
                     <TableRow>
                         <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                            Nenhum relatório encontrado.
+                            Nenhum relatório encontrado para o período selecionado.
                         </TableCell>
                     </TableRow>
                 )}
