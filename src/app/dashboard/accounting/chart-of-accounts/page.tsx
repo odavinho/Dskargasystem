@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/table";
 import { Search, PlusCircle } from "lucide-react";
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 const pgcAccounts = [
   { code: '11', name: 'Imobilizações Corpóreas', class: 'Contas de Balanço - Activo' },
@@ -61,6 +62,25 @@ export default function ChartOfAccountsPage() {
       account.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
       account.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
+  
+  const getClassBadge = (accountClass: string) => {
+    if (accountClass.includes('Custos')) {
+        return <Badge variant="destructive" className="bg-red-100 text-red-800">{accountClass}</Badge>;
+    }
+    if (accountClass.includes('Proveitos')) {
+        return <Badge variant="secondary" className="bg-green-100 text-green-800">{accountClass}</Badge>;
+    }
+    if (accountClass.includes('Activo')) {
+        return <Badge variant="secondary" className="bg-blue-100 text-blue-800">{accountClass}</Badge>;
+    }
+     if (accountClass.includes('Capital Próprio')) {
+        return <Badge variant="secondary" className="bg-purple-100 text-purple-800">{accountClass}</Badge>;
+    }
+    if (accountClass.includes('Resultados')) {
+        return <Badge variant="default">{accountClass}</Badge>;
+    }
+    return <Badge variant="outline">{accountClass}</Badge>;
+  };
 
   return (
     <>
@@ -100,7 +120,7 @@ export default function ChartOfAccountsPage() {
                         <TableRow key={account.code}>
                             <TableCell className="font-mono">{account.code}</TableCell>
                             <TableCell className="font-medium">{account.name}</TableCell>
-                            <TableCell>{account.class}</TableCell>
+                            <TableCell>{getClassBadge(account.class)}</TableCell>
                         </TableRow>
                         ))}
                     </TableBody>
