@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -58,6 +58,7 @@ export default function NewServicePage() {
   const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
   const firestore = useFirestore();
+  const [isPrinting, setIsPrinting] = useState(false);
   
   const form = useForm<RequisitionFormValues>({
     resolver: zodResolver(requisitionSchema),
@@ -79,6 +80,20 @@ export default function NewServicePage() {
     name: 'assignedWorkers',
   });
 
+  useEffect(() => {
+    if (isPrinting) {
+      const timer = setTimeout(() => {
+        const guideNumber = form.getValues('guideNumber') || 'GUIA-A-GERAR';
+        const originalTitle = document.title;
+        document.title = guideNumber;
+        window.print();
+        document.title = originalTitle;
+        setIsPrinting(false);
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [isPrinting, form]);
+
   const onSubmit = (data: RequisitionFormValues) => {
     if (!firestore) {
         toast({
@@ -98,11 +113,7 @@ export default function NewServicePage() {
   };
 
   const handlePrint = () => {
-    const guideNumber = form.getValues('guideNumber') || 'GUIA-A-GERAR';
-    const originalTitle = document.title;
-    document.title = guideNumber;
-    window.print();
-    document.title = originalTitle;
+    setIsPrinting(true);
   }
   
   const addWorker = (candidate: Candidate) => {
@@ -132,6 +143,72 @@ export default function NewServicePage() {
     );
   }, [candidates, searchTerm]);
 
+  if (isPrinting) {
+     return (
+        <div className="print-only">
+             <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8 flex flex-col">
+                 <div className="flex justify-between items-start mb-8">
+                     <div className="w-1/2">
+                         <Logo />
+                          <div className="text-xs mt-4 space-y-px">
+                             <p className="font-bold">DS KARGA Engenhosos</p>
+                             <p>Luanda, Urbanização Nova Vida, Rua 181, Casa 6024</p>
+                             <p>Contribuinte: 5000870595</p>
+                         </div>
+                     </div>
+                      <div className="w-1/2 text-right">
+                         <div className='flex justify-end items-center gap-4'>
+                           <div>
+                             <h1 className='text-2xl font-bold font-headline'>GUIA DE REQUISIÇÃO DE MÃO DE OBRA</h1>
+                             <p className='font-mono font-bold mt-2'>{form.watch('guideNumber') || 'GUIA-A-GERAR'}</p>
+                           </div>
+                            <Image src={`https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${form.watch('guideNumber') || 'GUIA-A-GERAR'}`} alt="QR Code" width={80} height={80} />
+                         </div>
+                     </div>
+                 </div>
+ 
+                 <Card className='shadow-none border-gray-400'>
+                     <CardContent className="p-4 grid grid-cols-3 gap-4 text-sm">
+                         <div><p className="font-bold">Área Solicitante:</p><p>{form.watch('requestingArea')}</p></div>
+                         <div><p className="font-bold">Responsável:</p><p>{form.watch('responsible')}</p></div>
+                         <div><p className="font-bold">Data:</p><p>{format(form.watch('requestDate'), 'dd/MM/yyyy')}</p></div>
+                     </CardContent>
+                 </Card>
+                 
+                 <div className='my-6 space-y-4 text-sm'>
+                     <div><h4 className='font-bold text-base border-b-2 border-black pb-1 mb-2'>Motivo da Solicitação</h4><p>{form.watch('reason')}</p></div>
+                     <div><h4 className='font-bold text-base border-b-2 border-black pb-1 mb-2'>Principais Atividades</h4><p>{form.watch('mainActivities')}</p></div>
+                 </div>
+ 
+                 <div className='my-6 grid grid-cols-3 gap-4 text-sm'>
+                      <div className='p-2 border rounded-md border-gray-400'><p className="font-bold">Tempo Estimado:</p><p>{form.watch('estimatedTime')}</p></div>
+                      <div className='p-2 border rounded-md border-gray-400'><p className="font-bold">Pessoal Estimado:</p><p>{form.watch('estimatedStaff')}</p></div>
+                      <div className='p-2 border rounded-md border-gray-400'><p className="font-bold">Orçamento:</p><p>{form.watch('budget')?.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' }) || 'N/A'}</p></div>
+                 </div>
+                 
+                 <div className="flex-grow"></div>
+ 
+                 <div className="space-y-12">
+                     <div className="grid grid-cols-3 gap-8 text-center">
+                         <div>
+                             <div className="border-t border-black w-full mx-auto pt-1">Chefe da Área Solicitante</div>
+                         </div>
+                          <div>
+                             <div className="border-t border-black w-full mx-auto pt-1">Recursos Humanos (Cliente)</div>
+                         </div>
+                          <div>
+                             <div className="border-t border-black w-full mx-auto pt-1">Diretor Fabril</div>
+                         </div>
+                     </div>
+ 
+                      <div className="text-center text-xs pt-4 border-t border-black">
+                         <p>Processado por computador - DS KARGA SISTEM</p>
+                     </div>
+                 </div>
+             </div>
+         </div>
+    );
+  }
 
   return (
     <>
@@ -263,69 +340,6 @@ export default function NewServicePage() {
           </div>
         </form>
       </Form>
-
-       <div className="hidden print-only print:block">
-            <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8 flex flex-col">
-                <div className="flex justify-between items-start mb-8">
-                    <div className="w-1/2">
-                        <Logo />
-                         <div className="text-xs mt-4 space-y-px">
-                            <p className="font-bold">DS KARGA Engenhosos</p>
-                            <p>Luanda, Urbanização Nova Vida, Rua 181, Casa 6024</p>
-                            <p>Contribuinte: 5000870595</p>
-                        </div>
-                    </div>
-                     <div className="w-1/2 text-right">
-                        <div className='flex justify-end items-center gap-4'>
-                          <div>
-                            <h1 className='text-2xl font-bold font-headline'>GUIA DE REQUISIÇÃO DE MÃO DE OBRA</h1>
-                            <p className='font-mono font-bold mt-2'>{form.watch('guideNumber') || 'GUIA-A-GERAR'}</p>
-                          </div>
-                           <Image src={`https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${form.watch('guideNumber') || 'GUIA-A-GERAR'}`} alt="QR Code" width={80} height={80} />
-                        </div>
-                    </div>
-                </div>
-
-                <Card className='shadow-none border-gray-400'>
-                    <CardContent className="p-4 grid grid-cols-3 gap-4 text-sm">
-                        <div><p className="font-bold">Área Solicitante:</p><p>{form.watch('requestingArea')}</p></div>
-                        <div><p className="font-bold">Responsável:</p><p>{form.watch('responsible')}</p></div>
-                        <div><p className="font-bold">Data:</p><p>{format(form.watch('requestDate'), 'dd/MM/yyyy')}</p></div>
-                    </CardContent>
-                </Card>
-                
-                <div className='my-6 space-y-4 text-sm'>
-                    <div><h4 className='font-bold text-base border-b-2 border-black pb-1 mb-2'>Motivo da Solicitação</h4><p>{form.watch('reason')}</p></div>
-                    <div><h4 className='font-bold text-base border-b-2 border-black pb-1 mb-2'>Principais Atividades</h4><p>{form.watch('mainActivities')}</p></div>
-                </div>
-
-                <div className='my-6 grid grid-cols-3 gap-4 text-sm'>
-                     <div className='p-2 border rounded-md border-gray-400'><p className="font-bold">Tempo Estimado:</p><p>{form.watch('estimatedTime')}</p></div>
-                     <div className='p-2 border rounded-md border-gray-400'><p className="font-bold">Pessoal Estimado:</p><p>{form.watch('estimatedStaff')}</p></div>
-                     <div className='p-2 border rounded-md border-gray-400'><p className="font-bold">Orçamento:</p><p>{form.watch('budget')?.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' }) || 'N/A'}</p></div>
-                </div>
-                
-                <div className="flex-grow"></div>
-
-                <div className="space-y-12">
-                    <div className="grid grid-cols-3 gap-8 text-center">
-                        <div>
-                            <div className="border-t border-black w-full mx-auto pt-1">Chefe da Área Solicitante</div>
-                        </div>
-                         <div>
-                            <div className="border-t border-black w-full mx-auto pt-1">Recursos Humanos (Cliente)</div>
-                        </div>
-                         <div>
-                            <div className="border-t border-black w-full mx-auto pt-1">Diretor Fabril</div>
-                        </div>
-                    </div>
-
-                     <div className="text-center text-xs pt-4 border-t border-black">
-                        <p>Processado por computador - DS KARGA SISTEM</p>
-                    </div>
-                </div>
-            </div>
-        </div>
     </>
   );
 }
