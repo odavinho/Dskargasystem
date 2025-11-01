@@ -258,7 +258,7 @@ export default function NewServicePage() {
         </form>
       </Form>
 
-       <div className="hidden print:block print-only">
+       <div className="hidden print-only print:block">
             <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8 flex flex-col">
                 <div className="flex justify-between items-start mb-8">
                     <div className="w-1/2">
@@ -323,5 +323,7 @@ export default function NewServicePage() {
     </>
   );
 }
+
+    
 
     

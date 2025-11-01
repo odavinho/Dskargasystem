@@ -47,7 +47,7 @@ async function getNextGuideNumber(firestore: Firestore): Promise<string> {
 }
 
 
-export async function addRequisition(
+export function addRequisition(
   firestore: Firestore,
   requisitionData: Omit<RequisitionFormValues, 'guideNumber'>
 ) {
@@ -57,14 +57,16 @@ export async function addRequisition(
 
   const requisitionsCollection = collection(firestore, 'service-requisitions');
   
-  const nextGuideNumber = await getNextGuideNumber(firestore);
-  
-  addDoc(requisitionsCollection, {
-    ...requisitionData,
-    guideNumber: nextGuideNumber,
-    requestDate: Timestamp.fromDate(requisitionData.requestDate),
-    status: 'Pendente', // Default status
-    createdAt: serverTimestamp(),
+  // We get the next number, but we don't wait for the addDoc to finish
+  // This makes the UI feel fast.
+  getNextGuideNumber(firestore).then(nextGuideNumber => {
+      addDoc(requisitionsCollection, {
+        ...requisitionData,
+        guideNumber: nextGuideNumber,
+        requestDate: Timestamp.fromDate(requisitionData.requestDate),
+        status: 'Pendente', // Default status
+        createdAt: serverTimestamp(),
+      });
   });
 }
 
@@ -80,5 +82,7 @@ export function updateRequisitionStatus(
     const requisitionRef = doc(firestore, 'service-requisitions', requisitionId);
     updateDoc(requisitionRef, { status });
 }
+
+    
 
     
