@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, useEffect, ReactNode } from 'react';
-import { FirebaseApp } from 'firebase/app';
-import { Auth } from 'firebase/auth';
-import { Firestore } from 'firebase/firestore';
+import { FirebaseApp, initializeApp, getApps, getApp } from 'firebase/app';
+import { Auth, getAuth } from 'firebase/auth';
+import { Firestore, getFirestore } from 'firebase/firestore';
 
 import { FirebaseProvider } from '@/firebase/provider';
-import { initializeFirebase } from '@/firebase';
+import { firebaseConfig } from './config';
 
 type FirebaseClientProviderProps = {
   children: ReactNode;
@@ -20,8 +20,17 @@ export function FirebaseClientProvider({ children }: FirebaseClientProviderProps
   } | null>(null);
 
   useEffect(() => {
-    const firebaseInstances = initializeFirebase();
-    setFirebase(firebaseInstances);
+    let app: FirebaseApp;
+    if (getApps().length === 0) {
+        app = initializeApp(firebaseConfig);
+    } else {
+        app = getApp();
+    }
+    
+    const auth = getAuth(app);
+    const firestore = getFirestore(app);
+
+    setFirebase({ app, auth, firestore });
   }, []);
 
   if (!firebase) {
