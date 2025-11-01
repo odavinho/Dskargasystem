@@ -25,7 +25,6 @@ import { MoreHorizontal, Search, List, LayoutGrid, Users, Calendar, DollarSign, 
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import Link from "next/link";
-import { Progress } from "@/components/ui/progress";
 import { useServices, type Service } from "@/hooks/use-services";
 import { format } from "date-fns";
 import { pt } from "date-fns/locale";
@@ -88,7 +87,9 @@ export default function ServicesPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem>Ver Detalhes</DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href={`/dashboard/services/${service.id}`}>Ver Detalhes</Link>
+                        </DropdownMenuItem>
                         <DropdownMenuItem>Aprovar</DropdownMenuItem>
                         <DropdownMenuItem className="text-destructive">Rejeitar</DropdownMenuItem>
                       </DropdownMenuContent>
@@ -136,7 +137,9 @@ export default function ServicesPage() {
                     </div>
                 </CardContent>
                 <CardFooter>
-                    <Button variant="outline" className="w-full">Ver Detalhes</Button>
+                    <Button variant="outline" className="w-full" asChild>
+                        <Link href={`/dashboard/services/${service.id}`}>Ver Detalhes</Link>
+                    </Button>
                 </CardFooter>
               </Card>
             ))}
