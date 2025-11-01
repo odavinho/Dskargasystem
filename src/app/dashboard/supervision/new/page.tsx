@@ -189,8 +189,44 @@ export default function NewSupervisionReportPage() {
             </div>
             <div className="lg:col-span-1 space-y-8">
                 <FormSection title="IV. Segurança e Conformidade" description="Documentação de todos os aspetos de segurança no trabalho.">
-                    <FormField control={form.control} name="safetyEpi" render={({ field }) => ( <FormItem> <FormLabel>Utilização de EPIs</FormLabel> <Select onValueChange={field.onChange} defaultValue={field.value}> <FormControl> <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger> </FormControl> <SelectContent> <SelectItem value="conforme">Conforme</SelectItem> <SelectItem value="nao-conforme">Não Conforme</SelectItem> </SelectContent> </Select> <FormMessage /> </FormItem> )} />
-                    <FormField control={form.control} name="safetyBriefing" render={({ field }) => ( <FormItem> <FormLabel>Briefing de Segurança</FormLabel> <Select onValueChange={field.onChange} defaultValue={field.value}> <FormControl> <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger> </FormControl> <SelectContent> <SelectItem value="realizado">Realizado</SelectItem> <SelectItem value="nao-realizado">Não Realizado</SelectItem> </SelectContent> </Select> <FormMessage /> </FormItem> )} />
+                    <FormField
+                        control={form.control}
+                        name="safetyEpi"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Utilização de EPIs</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                        <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="conforme">Conforme</SelectItem>
+                                        <SelectItem value="nao-conforme">Não Conforme</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="safetyBriefing"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Briefing de Segurança</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                        <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="realizado">Realizado</SelectItem>
+                                        <SelectItem value="nao-realizado">Não Realizado</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
                     <FormField control={form.control} name="safetyIncidents" render={({ field }) => ( <FormItem> <FormLabel>Acidentes / Incidentes</FormLabel> <FormControl><Textarea placeholder="Descrever qualquer ocorrência, mesmo que pequena." {...field} /></FormControl> <FormMessage /> </FormItem> )} />
                     <FormField control={form.control} name="safetyUnsafeConditions" render={({ field }) => ( <FormItem> <FormLabel>Condições Inseguras</FormLabel> <FormControl><Textarea placeholder="Descrever riscos no ambiente que precisam de correção." {...field} /></FormControl> <FormMessage /> </FormItem> )} />
                 </FormSection>
