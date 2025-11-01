@@ -1,4 +1,7 @@
 
+'use client';
+
+import { useMemo } from "react";
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -16,8 +19,46 @@ import {
     TableRow,
   } from "@/components/ui/table";
 import { JournalEntryDialog } from "@/components/dashboard/accounting/journal-entry-dialog";
+import { useCollection, useFirestore } from "@/firebase";
+import { collection, query, orderBy, Timestamp } from "firebase/firestore";
+import { Loader2 } from "lucide-react";
+import { format } from 'date-fns';
+import { pt } from 'date-fns/locale';
+
+interface JournalEntryLine {
+    accountId: string;
+    accountName: string;
+    debit: number;
+    credit: number;
+}
+
+interface JournalEntry {
+    id: string;
+    date: Timestamp;
+    description: string;
+    documentRef?: string;
+    lines: JournalEntryLine[];
+}
+
+const numberFormat = (value: number) => {
+    if (value === 0) return '';
+    return new Intl.NumberFormat('pt-AO', {
+      style: 'decimal',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value);
+};
 
 export default function JournalPage() {
+    const firestore = useFirestore();
+
+    const journalQuery = useMemo(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'journal-entries'), orderBy('date', 'desc'));
+    }, [firestore]);
+
+    const { data: entries, loading } = useCollection<JournalEntry>(journalQuery);
+
   return (
     <>
       <DashboardHeader title="Livro Diário - Lançamentos Contabilísticos">
@@ -43,11 +84,45 @@ export default function JournalPage() {
                 </TableRow>
             </TableHeader>
             <TableBody>
-                <TableRow>
-                    <TableCell colSpan={6} className="text-center h-24">
-                        Nenhum lançamento registado.
-                    </TableCell>
-                </TableRow>
+                {loading ? (
+                    <TableRow>
+                        <TableCell colSpan={6} className="h-24 text-center">
+                            <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+                        </TableCell>
+                    </TableRow>
+                ) : !entries || entries.length === 0 ? (
+                    <TableRow>
+                        <TableCell colSpan={6} className="h-24 text-center">
+                            Nenhum lançamento registado.
+                        </TableCell>
+                    </TableRow>
+                ) : (
+                    entries.map((entry, entryIndex) => (
+                        entry.lines.map((line, lineIndex) => (
+                           <TableRow key={`${entry.id}-${lineIndex}`} className={lineIndex === 0 ? 'border-t-2 border-primary/20' : ''}>
+                                {lineIndex === 0 ? (
+                                    <>
+                                        <TableCell rowSpan={entry.lines.length} className="align-top font-medium">
+                                            {format(entry.date.toDate(), 'dd/MM/yyyy', { locale: pt })}
+                                        </TableCell>
+                                        <TableCell rowSpan={entry.lines.length} className="align-top text-muted-foreground">
+                                            {entry.documentRef}
+                                        </TableCell>
+                                        <TableCell rowSpan={entry.lines.length} className="align-top">
+                                            {entry.description}
+                                        </TableCell>
+                                    </>
+                                ) : null}
+                                <TableCell>
+                                    <div className="font-mono text-xs text-muted-foreground">{line.accountId}</div>
+                                    <div>{line.accountName}</div>
+                                </TableCell>
+                                <TableCell className="text-right font-mono">{numberFormat(line.debit)}</TableCell>
+                                <TableCell className="text-right font-mono">{numberFormat(line.credit)}</TableCell>
+                           </TableRow>
+                        ))
+                    ))
+                )}
             </TableBody>
           </Table>
         </CardContent>

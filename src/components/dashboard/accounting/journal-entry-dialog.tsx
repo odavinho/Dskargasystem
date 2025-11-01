@@ -48,6 +48,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
+import { addJournalEntry, type JournalEntryFormValues } from '@/firebase/firestore/journal';
 import { FilePlus, CalendarIcon, Trash2, PlusCircle, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format, toDate } from 'date-fns';
@@ -124,7 +125,7 @@ const journalEntrySchema = z.object({
     }
 });
 
-type JournalEntryFormValues = z.infer<typeof journalEntrySchema>;
+
 
 const numberFormat = (value: number) => {
     return new Intl.NumberFormat('pt-AO', {
@@ -205,13 +206,37 @@ export function JournalEntryDialog() {
     const isBalanced = useMemo(() => totals.debit > 0 && Math.abs(totals.debit - totals.credit) < 0.001, [totals]);
 
     const onSubmit = async (data: JournalEntryFormValues) => {
-        console.log("Submitting", data);
-        toast({
-            title: 'Lançamento Submetido!',
-            description: 'O seu lançamento foi registado com sucesso.',
-        });
-        form.reset();
-        setOpen(false);
+        if (!firestore) {
+            toast({
+                title: "Erro",
+                description: "A base de dados não está disponível.",
+                variant: "destructive"
+            });
+            return;
+        }
+        try {
+            await addJournalEntry(firestore, data);
+            toast({
+                title: 'Lançamento Submetido!',
+                description: 'O seu lançamento foi registado com sucesso.',
+            });
+            form.reset({
+                 date: new Date(),
+                 description: '',
+                 documentRef: '',
+                 lines: [
+                     { accountId: '', accountName: '', debit: 0, credit: 0 },
+                     { accountId: '', accountName: '', debit: 0, credit: 0 },
+                 ],
+            });
+            setOpen(false);
+        } catch (error) {
+             toast({
+                title: 'Erro ao Guardar',
+                description: 'Não foi possível guardar o lançamento.',
+                variant: "destructive"
+            });
+        }
     };
 
     const handleAccountSelect = (lineIndex: number, accountCode: string) => {
