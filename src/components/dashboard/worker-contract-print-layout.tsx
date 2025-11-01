@@ -33,7 +33,7 @@ export function ContractPrintLayout({ worker, contractData }: ContractPrintLayou
         
         <p className="font-bold mb-2">ENTRE:</p>
         <p className="mb-4">
-            <span className="font-bold">DS ENGENHOSO – COMÉRCIO E PRESTAÇÃO DE SERVIÇOS (SU), LDA.,</span> com sede em Luanda município e destrito urbano do Talatona, Bairro Kambamba Rua do Siac, Casa nº 191. matriculada na Conservatória do Registo Comercial de Luanda, sob o nº 21.006-21/211209 titular do Número de Identificação Fiscal 5000870595, neste acto representada pelo Sr. Rodolfo Simão Mendes, na qualidade de Representante Legal com poderes bastantes para o acto, doravante designada por <span className="font-bold">PRESTADORA DE SERVIÇOS</span>.
+            <span className="font-bold">DS ENGENHOSO – COMÉRCIO E PRESTAÇÃO DE SERVIÇOS (SU), LDA.,</span> com sede em Luanda município e destrito urbano do Talatona, Bairro Kambamba Rua do Siac, Casa nº 191. matriculada na Conservatória do Registo Comercial de Luanda, sob o nº 21.006-21/211209 titular do Número de Identificação Fiscal 5000870595, neste acto representada pelo Sr. {contractData.companySignatory || 'N/A'}, na qualidade de Representante Legal com poderes bastantes para o acto, doravante designada por <span className="font-bold">PRESTADORA DE SERVIÇOS</span>.
         </p>
 
         <p className="font-bold mb-2">E</p>
@@ -182,7 +182,7 @@ export function ContractPrintLayout({ worker, contractData }: ContractPrintLayou
             <div className="text-center">
                 <p className="font-bold">O EMPREGADOR</p>
                 <div className="border-b-2 border-black mt-16 mb-1 w-64"></div>
-                <p>Rodolfo Simão Mendes</p>
+                <p>{contractData.companySignatory}</p>
                 <p>(Direcção Geral)</p>
             </div>
             <div className="text-center">

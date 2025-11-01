@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Download } from 'lucide-react';
 import { ContractPrintLayout } from '@/components/dashboard/worker-contract-print-layout';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 type ContractFormData = {
   name: string;
@@ -27,6 +28,7 @@ type ContractFormData = {
   bi: string;
   role: string;
   baseSalary: number;
+  companySignatory: string;
 };
 
 export default function ContractPage() {
@@ -47,6 +49,7 @@ export default function ContractPage() {
       bi: 'N/A', // Placeholder
       role: worker?.role || '',
       baseSalary: worker?.baseSalary || 0,
+      companySignatory: 'Rodolfo Simão Mendes',
     }
   });
 
@@ -76,9 +79,15 @@ export default function ContractPage() {
         <Button variant="outline" onClick={() => router.back()}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Retroceder
         </Button>
-        <Button onClick={handlePrint}>
-          <Download className="mr-2 h-4 w-4" /> Baixar Contrato
-        </Button>
+         <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button><Download className="mr-2 h-4 w-4" /> Baixar Contrato</Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+                <DropdownMenuItem onClick={handlePrint}>Baixar como PDF</DropdownMenuItem>
+                <DropdownMenuItem onClick={handlePrint}>Baixar como Word (.docx)</DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
       </DashboardHeader>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -120,6 +129,10 @@ export default function ContractPage() {
                <div className="space-y-2">
                 <Label htmlFor="address">Residência</Label>
                 <Textarea id="address" {...register("address")} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="companySignatory">Signatário (DS Karga)</Label>
+                <Input id="companySignatory" {...register("companySignatory")} />
               </div>
             </CardContent>
           </Card>
