@@ -27,7 +27,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FilePlus, FileText, Gavel, Hand, User, Edit, Upload, ArrowLeft } from "lucide-react";
+import { FilePlus, FileText, Gavel, Hand, User, Edit, Upload, ArrowLeft, Briefcase, CalendarClock, Star, LogOut, Download } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
 
 export default function WorkerDetailPage() {
   const params = useParams();
@@ -68,6 +77,10 @@ export default function WorkerDetailPage() {
                   <CardContent>
                        <TabsList className="grid w-full grid-cols-1 h-auto">
                         <TabsTrigger value="overview">Visão Geral</TabsTrigger>
+                        <TabsTrigger value="attendance">Folha de Ponto</TabsTrigger>
+                        <TabsTrigger value="payroll">Salários e Recibos</TabsTrigger>
+                        <TabsTrigger value="vacation">Férias</TabsTrigger>
+                        <TabsTrigger value="performance">Avaliação de Desempenho</TabsTrigger>
                         <TabsTrigger value="disciplinary">Processos Disciplinares</TabsTrigger>
                         <TabsTrigger value="documents">Documentação</TabsTrigger>
                       </TabsList>
@@ -79,6 +92,7 @@ export default function WorkerDetailPage() {
                       <Button variant="outline" className="w-full justify-start gap-2"><FileText className="h-4 w-4"/> Gerar Contrato</Button>
                       <Button variant="outline" className="w-full justify-start gap-2"><Hand className="h-4 w-4"/> Gerar Passe de Trabalho</Button>
                       <Button variant="outline" className="w-full justify-start gap-2"><User className="h-4 w-4"/> Gerar Ficha do Trabalhador</Button>
+                      <Button variant="outline" className="w-full justify-start gap-2"><LogOut className="h-4 w-4"/> Admissão / Desligamento</Button>
                   </CardContent>
               </Card>
           </div>
@@ -131,6 +145,87 @@ export default function WorkerDetailPage() {
                                 <div className="flex justify-between items-center"><p>Subsídio de Prémio</p><p className="font-medium">Kz 0,00</p></div>
                                 <div className="flex justify-between items-center"><p>Subsídio de Comissões</p><p className="font-medium">Kz 0,00</p></div>
                             </div>
+                          </div>
+                      </CardContent>
+                  </Card>
+              </TabsContent>
+
+              <TabsContent value="attendance" className="mt-0">
+                  <Card>
+                      <CardHeader>
+                          <CardTitle className="font-headline text-lg flex items-center gap-2"><CalendarClock/>Registo de Ponto</CardTitle>
+                          <CardDescription>Histórico de assiduidade do trabalhador.</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                          <div className="text-center text-muted-foreground py-16">
+                              <p>Funcionalidade em breve...</p>
+                          </div>
+                      </CardContent>
+                  </Card>
+              </TabsContent>
+
+              <TabsContent value="payroll" className="mt-0">
+                  <Card>
+                      <CardHeader>
+                          <CardTitle className="font-headline text-lg flex items-center gap-2"><FileText/>Salários e Recibos</CardTitle>
+                          <CardDescription>Histórico de pagamentos e recibos de vencimento.</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                          <Table>
+                              <TableHeader>
+                                  <TableRow>
+                                      <TableHead>Período</TableHead>
+                                      <TableHead>Estado</TableHead>
+                                      <TableHead>Valor Líquido</TableHead>
+                                      <TableHead className="text-right">Ações</TableHead>
+                                  </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                  <TableRow>
+                                      <TableCell className="font-medium">Julho 2024</TableCell>
+                                      <TableCell><Badge>Pago</Badge></TableCell>
+                                      <TableCell>Kz {netSalary.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</TableCell>
+                                      <TableCell className="text-right">
+                                          <Button variant="outline" size="sm"><Download className="mr-2 h-3 w-3"/> Baixar Recibo</Button>
+                                      </TableCell>
+                                  </TableRow>
+                                   <TableRow>
+                                      <TableCell className="font-medium">Junho 2024</TableCell>
+                                      <TableCell><Badge>Pago</Badge></TableCell>
+                                      <TableCell>Kz {netSalary.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</TableCell>
+                                      <TableCell className="text-right">
+                                          <Button variant="outline" size="sm"><Download className="mr-2 h-3 w-3"/> Baixar Recibo</Button>
+                                      </TableCell>
+                                  </TableRow>
+                              </TableBody>
+                          </Table>
+                      </CardContent>
+                  </Card>
+              </TabsContent>
+
+              <TabsContent value="vacation" className="mt-0">
+                  <Card>
+                      <CardHeader>
+                          <CardTitle className="font-headline text-lg flex items-center gap-2"><Briefcase/>Gestão de Férias</CardTitle>
+                          <CardDescription>Solicite e consulte o estado das férias.</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                           <div className="text-center text-muted-foreground py-16">
+                              <p>Funcionalidade em breve...</p>
+                          </div>
+                      </CardContent>
+                  </Card>
+              </TabsContent>
+              
+               <TabsContent value="performance" className="mt-0">
+                  <Card>
+                      <CardHeader>
+                          <CardTitle className="font-headline text-lg flex items-center gap-2"><Star/>Avaliação de Desempenho</CardTitle>
+                          <CardDescription>Registo de avaliações de desempenho.</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                           <div className="text-center text-muted-foreground py-16">
+                              <p>Funcionalidade em breve...</p>
                           </div>
                       </CardContent>
                   </Card>
