@@ -22,8 +22,6 @@ interface ReportsPrintLayoutProps {
     title: string;
     dateRange?: DateRange;
     data: ReportData | MultiReportData[];
-    isGeneral?: boolean;
-    isLast?: boolean;
 }
 
 const formatValue = (value: string | number) => {
@@ -35,7 +33,7 @@ const formatValue = (value: string | number) => {
                 return `${value.toFixed(1)}%`;
             }
         }
-        return value.toLocaleString('pt-AO');
+        return new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA' }).format(value);
     }
     return value;
 }
@@ -79,8 +77,9 @@ const ReportSection = ({ title, dateRange, data }: {title: string, dateRange?: D
     );
 }
 
-export function ReportsPrintLayout({ title, dateRange, data, isGeneral = false, isLast = true }: ReportsPrintLayoutProps) {
+export function ReportsPrintLayout({ title, dateRange, data }: ReportsPrintLayoutProps) {
   
+  const isGeneral = Array.isArray(data);
   const dateString = dateRange?.from ? (
     dateRange.to ? 
     `De ${format(dateRange.from, "dd/MM/yyyy", { locale: pt })} a ${format(dateRange.to, "dd/MM/yyyy", { locale: pt })}`
@@ -89,8 +88,8 @@ export function ReportsPrintLayout({ title, dateRange, data, isGeneral = false, 
 
 
   return (
-    <div className={`print-only ${isGeneral && !isLast ? 'break-after-page' : ''}`}>
-        <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8 flex flex-col">
+    <div className="print-only">
+        <div className="w-[210mm] min-h-[297mm] mx-auto bg-white text-black p-8 flex flex-col">
             <header className="flex justify-between items-start mb-8">
                 <div className="w-1/2">
                     <Logo />
@@ -107,7 +106,7 @@ export function ReportsPrintLayout({ title, dateRange, data, isGeneral = false, 
             </header>
 
             <main className="flex-grow space-y-4">
-                 {isGeneral && Array.isArray(data) ? (
+                 {isGeneral ? (
                     data.map((report, index) => <ReportSection key={index} title={report.title} dateRange={dateRange} data={report.data} />)
                  ) : (
                     <ReportSection title={title} dateRange={dateRange} data={data as ReportData} />

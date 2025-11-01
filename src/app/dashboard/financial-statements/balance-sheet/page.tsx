@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Download } from "lucide-react";
+import { Download, ArrowLeft } from "lucide-react";
 import {
     Table,
     TableBody,
@@ -23,6 +23,7 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import * as XLSX from 'xlsx';
 import { format } from "date-fns";
+import { useRouter } from "next/navigation";
 
 
 const numberFormat = (value: number) => {
@@ -75,6 +76,7 @@ const totalLiabilitiesAndEquity = totalLiabilities + totalEquity;
 
 
 export default function BalanceSheetPage() {
+    const router = useRouter();
     
     const downloadXLSX = () => {
         const worksheet = XLSX.utils.json_to_sheet([
@@ -114,6 +116,9 @@ export default function BalanceSheetPage() {
   return (
     <>
         <DashboardHeader title="Balanço Patrimonial">
+             <Button variant="outline" onClick={() => router.back()}>
+                <ArrowLeft className="mr-2 h-4 w-4" /> Retroceder
+             </Button>
              <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button><Download className="mr-2 h-4 w-4" /> Baixar Relatório</Button>

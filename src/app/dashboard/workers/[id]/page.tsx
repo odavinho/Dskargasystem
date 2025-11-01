@@ -3,7 +3,7 @@
 'use client';
 
 import { workers } from "@/lib/data";
-import { notFound, useParams } from "next/navigation";
+import { notFound, useParams, useRouter } from "next/navigation";
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -27,10 +27,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FilePlus, FileText, Gavel, Hand, User, Edit, Upload } from "lucide-react";
+import { FilePlus, FileText, Gavel, Hand, User, Edit, Upload, ArrowLeft } from "lucide-react";
 
 export default function WorkerDetailPage() {
   const params = useParams();
+  const router = useRouter();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const worker = workers.find((w) => w.id === id);
 
@@ -45,6 +46,9 @@ export default function WorkerDetailPage() {
   return (
     <>
       <DashboardHeader title="Perfil do Trabalhador">
+        <Button variant="outline" onClick={() => router.back()}>
+          <ArrowLeft className="mr-2 h-4 w-4" /> Retroceder
+        </Button>
         <Button variant="outline"><Edit className="mr-2 h-4 w-4" /> Editar Perfil</Button>
       </DashboardHeader>
 

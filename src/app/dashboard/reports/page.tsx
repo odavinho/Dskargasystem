@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -15,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { BarChart, Calendar as CalendarIcon, Download, FileText, PieChart, TrendingUp, Users, Shield, MoreVertical } from "lucide-react";
+import { BarChart, Calendar as CalendarIcon, Download, FileText, PieChart, TrendingUp, Users, Shield } from "lucide-react";
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
 import { pt } from "date-fns/locale";
@@ -92,9 +93,6 @@ export default function ReportsPage() {
 
     const handlePrint = (title: string, data: ReportData) => {
         setPrintData({ title, data });
-        setTimeout(() => {
-            window.print();
-        }, 100); 
     };
     
     const handlePrintGeneral = () => {
@@ -103,40 +101,21 @@ export default function ReportsPage() {
             data: data
         }));
         setPrintData({ title: 'Relatório Geral', data: allReportsData });
-        setTimeout(() => {
-            window.print();
-        }, 100);
     }
     
-    // Effect to clear print data after printing
     useEffect(() => {
         if (printData) {
-            const afterPrint = () => {
+            const timer = setTimeout(() => {
+                window.print();
                 setPrintData(null);
-            };
-            window.addEventListener('afterprint', afterPrint);
-            return () => window.removeEventListener('afterprint', afterPrint);
+            }, 100); // Small delay to allow React to render the print layout
+
+            return () => clearTimeout(timer);
         }
     }, [printData]);
 
     if (printData) {
-        if (Array.isArray(printData.data)) {
-            return (
-                <div className="print-only">
-                    {printData.data.map((report, index) => (
-                        <ReportsPrintLayout 
-                            key={index} 
-                            title={report.title} 
-                            dateRange={date} 
-                            data={report.data}
-                            isGeneral={true}
-                            isLast={index === (printData.data as MultiReportData[]).length - 1}
-                        />
-                    ))}
-                </div>
-            );
-        }
-        return <ReportsPrintLayout title={printData.title} dateRange={date} data={printData.data as ReportData} />;
+        return <ReportsPrintLayout title={printData.title} dateRange={date} data={printData.data} />;
     }
 
   return (

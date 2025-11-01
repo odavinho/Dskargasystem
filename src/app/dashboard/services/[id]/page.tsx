@@ -13,7 +13,7 @@ import { DashboardHeader } from '@/components/dashboard/header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Printer, Check, X, Users, Calendar, DollarSign, Clock, Briefcase, FileText, User } from 'lucide-react';
+import { Loader2, Printer, Check, X, Users, Calendar, DollarSign, Clock, Briefcase, FileText, User, ArrowLeft } from 'lucide-react';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
@@ -113,6 +113,9 @@ export default function ServiceDetailPage() {
     <>
       <DashboardHeader title={`Requisição: ${service.guideNumber}`}>
         <div className="print:hidden flex items-center gap-2">
+            <Button variant="outline" onClick={() => router.back()}>
+                <ArrowLeft className="mr-2 h-4 w-4" /> Retroceder
+            </Button>
             <Button variant="outline" onClick={handlePrint}><Printer className="mr-2"/> Imprimir</Button>
             <Button variant="destructive" onClick={() => handleUpdateStatus('Rejeitado')} disabled={service.status !== 'Pendente'}><X className="mr-2"/> Rejeitar</Button>
             <Button onClick={() => handleUpdateStatus('Aprovado')} disabled={service.status !== 'Pendente'}><Check className="mr-2"/> Aprovar Requisição</Button>
