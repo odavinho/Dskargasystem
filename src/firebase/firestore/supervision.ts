@@ -6,7 +6,6 @@ import {
   collection,
   addDoc,
   Timestamp,
-  serverTimestamp,
 } from 'firebase/firestore';
 
 // This should match the structure of your form values
@@ -50,6 +49,6 @@ export async function addSupervisionReport(
   
   await addDoc(reportsCollection, {
     ...reportData,
-    createdAt: serverTimestamp(),
+    createdAt: Timestamp.now(),
   });
 }
