@@ -185,7 +185,7 @@ export function JournalEntryDialog() {
 
     const isBalanced = useMemo(() => totals.debit > 0 && Math.abs(totals.debit - totals.credit) < 0.001, [totals]);
 
-    const onSubmit = async (data: JournalEntryFormValues) => {
+    const onSubmit = (data: JournalEntryFormValues) => {
         if (!firestore) {
             toast({
                 title: "Erro",
@@ -195,7 +195,7 @@ export function JournalEntryDialog() {
             return;
         }
         try {
-            await addJournalEntry(firestore, data);
+            addJournalEntry(firestore, data);
             toast({
                 title: 'Lançamento Submetido!',
                 description: 'O seu lançamento foi registado com sucesso.',
