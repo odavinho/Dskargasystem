@@ -45,6 +45,21 @@ export const workers: Worker[] = [
   { id: 'CAND-002', name: 'Bruno Costa', department: 'Design', role: 'Designer UX/UI', contractStatus: 'Ativo', baseSalary: 200000, category: 'Técnico Médio' },
 ];
 
+export type TerminationRequest = {
+  id: string;
+  workerId: string;
+  workerName: string;
+  requestDate: string;
+  reason: string;
+  status: 'Pendente';
+};
+
+export const terminationRequests: TerminationRequest[] = [
+    { id: 'TERM-001', workerId: 'WRK-003', workerName: 'Igor Santos', requestDate: '2024-07-30', reason: 'Fim de Contrato a Termo', status: 'Pendente' },
+    { id: 'TERM-002', workerId: 'WRK-005', workerName: 'Luís Pereira', requestDate: '2024-07-29', reason: 'Iniciativa do Trabalhador', status: 'Pendente' },
+];
+
+
 export type Service = {
   id: string;
   client: string;
@@ -81,5 +96,3 @@ export const recentActivities: RecentActivity[] = [
     { id: '3', user: 'Gerente de RH', avatar: 'RH', action: 'adicionou novo candidato', target: 'Carla Dias', time: 'há 3 horas' },
     { id: '4', user: 'Supervisor B', avatar: 'SB', action: 'gerou fatura para', target: 'Cliente A', time: 'há 1 dia' },
 ];
-
-    

@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import {
   BarChart, Briefcase, CalendarCheck, FileText, Home, Settings, User, Users, Shield, Siren, Banknote, Landmark,
-  LayoutDashboard, Book, FolderKanban, Scale, GanttChart, BrainCircuit, Receipt, GitBranch, Truck, Contact, Wallet, ShoppingCart, ClipboardCheck
+  LayoutDashboard, Book, FolderKanban, Scale, GanttChart, BrainCircuit, Receipt, GitBranch, Truck, Contact, Wallet, ShoppingCart, ClipboardCheck, Gavel
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import {
@@ -56,6 +56,7 @@ const navItems = [
     ]
   },
   { href: '/dashboard/workers', icon: User, label: 'Trabalhadores' },
+  { href: '/dashboard/approvals', icon: Gavel, label: 'Aprovações' },
   { 
     id: 'purchasing',
     icon: ShoppingCart, 
