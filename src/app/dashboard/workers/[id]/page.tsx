@@ -37,7 +37,7 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FilePlus, FileText, Gavel, Hand, User, Edit, Upload, ArrowLeft, Briefcase, CalendarClock, Star, LogOut, Download } from "lucide-react";
+import { FileText, Gavel, Hand, User, Edit, Upload, ArrowLeft, Briefcase, CalendarClock, Star, LogOut, Download, Clock, CheckCircle } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -60,6 +60,29 @@ import {
 } from "@/components/ui/alert-dialog";
 import { WorkerPassPrintLayout } from '@/components/dashboard/worker-pass-print-layout';
 import { WorkerSheetPrintLayout } from '@/components/dashboard/worker-sheet-print-layout';
+import { WorkerPayslipPrintLayout } from '@/components/dashboard/worker-payslip-print-layout';
+
+const attendanceHistory = [
+    { date: '2024-07-29', entry: '08:01', exit: '17:05', absence: '00:00' },
+    { date: '2024-07-28', entry: '08:15', exit: '17:00', absence: '00:15' },
+    { date: '2024-07-27', entry: '08:00', exit: '16:30', absence: '00:30' },
+];
+
+const vacationHistory = [
+    { start: '2023-12-20', end: '2024-01-05', days: 10, status: 'Aprovado' },
+    { start: '2023-08-01', end: '2023-08-15', days: 10, status: 'Aprovado' },
+];
+
+const performanceHistory = [
+    { date: '2024-06-15', evaluator: 'Supervisor A', score: 4.5, notes: 'Excelente desempenho, proativo e colaborativo.' },
+    { date: '2023-12-10', evaluator: 'Supervisor A', score: 4.0, notes: 'Bom desempenho, cumpriu todas as metas.' },
+];
+
+const payrollHistory = [
+    { period: 'Julho 2024', status: 'Pago' },
+    { period: 'Junho 2024', status: 'Pago' },
+    { period: 'Maio 2024', status: 'Pago' },
+];
 
 
 export default function WorkerDetailPage() {
@@ -68,17 +91,25 @@ export default function WorkerDetailPage() {
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const worker = workers.find((w) => w.id === id);
 
-  const [isPrinting, setIsPrinting] = useState<null | 'pass' | 'sheet'>(null);
+  const [isPrinting, setIsPrinting] = useState<null | 'pass' | 'sheet' | 'payslip'>(null);
+  const [payslipData, setPayslipData] = useState<{period: string, netSalary: number} | null>(null);
   
    useEffect(() => {
     if (isPrinting) {
       const timer = setTimeout(() => {
+        let printTitle = `DSKarga_${isPrinting}`;
+        if (worker) {
+            printTitle = `${isPrinting === 'payslip' ? `Recibo-${payslipData?.period}` : isPrinting === 'pass' ? 'Passe_Trabalho' : 'Ficha_Trabalhador'}_${worker.name.replace(/ /g, '_')}`;
+        }
+        document.title = printTitle;
         window.print();
+        document.title = "DS KARGA SISTEM"; // Reset title
         setIsPrinting(null);
+        setPayslipData(null);
       }, 100);
       return () => clearTimeout(timer);
     }
-  }, [isPrinting]);
+  }, [isPrinting, worker, payslipData]);
 
 
   if (!worker) {
@@ -89,12 +120,21 @@ export default function WorkerDetailPage() {
   const irt = ((worker.baseSalary || 0) - inss) * 0.10; // Simple calc, might need complex rules
   const netSalary = (worker.baseSalary || 0) - inss - irt;
 
+  const handlePrintPayslip = (period: string, netSalary: number) => {
+    setPayslipData({ period, netSalary });
+    setIsPrinting('payslip');
+  };
+
   if (isPrinting === 'pass' && worker) {
     return <WorkerPassPrintLayout worker={worker} />;
   }
 
   if (isPrinting === 'sheet' && worker) {
     return <WorkerSheetPrintLayout worker={worker} />;
+  }
+  
+  if (isPrinting === 'payslip' && worker && payslipData) {
+    return <WorkerPayslipPrintLayout worker={worker} salaryData={{...payslipData, baseSalary: worker.baseSalary, inss, irt}} />;
   }
 
   return (
@@ -274,9 +314,26 @@ export default function WorkerDetailPage() {
                           <CardDescription>Histórico de assiduidade do trabalhador.</CardDescription>
                       </CardHeader>
                       <CardContent>
-                          <div className="text-center text-muted-foreground py-16">
-                              <p>Funcionalidade em breve...</p>
-                          </div>
+                          <Table>
+                              <TableHeader>
+                                  <TableRow>
+                                      <TableHead>Data</TableHead>
+                                      <TableHead>Entrada</TableHead>
+                                      <TableHead>Saída</TableHead>
+                                      <TableHead>Ausência (hh:mm)</TableHead>
+                                  </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                 {attendanceHistory.map(item => (
+                                    <TableRow key={item.date}>
+                                        <TableCell>{item.date}</TableCell>
+                                        <TableCell>{item.entry}</TableCell>
+                                        <TableCell>{item.exit}</TableCell>
+                                        <TableCell>{item.absence}</TableCell>
+                                    </TableRow>
+                                 ))}
+                              </TableBody>
+                          </Table>
                       </CardContent>
                   </Card>
               </TabsContent>
@@ -298,22 +355,16 @@ export default function WorkerDetailPage() {
                                   </TableRow>
                               </TableHeader>
                               <TableBody>
-                                  <TableRow>
-                                      <TableCell className="font-medium">Julho 2024</TableCell>
-                                      <TableCell><Badge>Pago</Badge></TableCell>
-                                      <TableCell>Kz {netSalary.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</TableCell>
-                                      <TableCell className="text-right">
-                                          <Button variant="outline" size="sm"><Download className="mr-2 h-3 w-3"/> Baixar Recibo</Button>
-                                      </TableCell>
-                                  </TableRow>
-                                   <TableRow>
-                                      <TableCell className="font-medium">Junho 2024</TableCell>
-                                      <TableCell><Badge>Pago</Badge></TableCell>
-                                      <TableCell>Kz {netSalary.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</TableCell>
-                                      <TableCell className="text-right">
-                                          <Button variant="outline" size="sm"><Download className="mr-2 h-3 w-3"/> Baixar Recibo</Button>
-                                      </TableCell>
-                                  </TableRow>
+                                  {payrollHistory.map(item => (
+                                       <TableRow key={item.period}>
+                                          <TableCell className="font-medium">{item.period}</TableCell>
+                                          <TableCell><Badge>{item.status}</Badge></TableCell>
+                                          <TableCell>Kz {netSalary.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</TableCell>
+                                          <TableCell className="text-right">
+                                              <Button variant="outline" size="sm" onClick={() => handlePrintPayslip(item.period, netSalary)}><Download className="mr-2 h-3 w-3"/> Baixar Recibo</Button>
+                                          </TableCell>
+                                      </TableRow>
+                                  ))}
                               </TableBody>
                           </Table>
                       </CardContent>
@@ -327,9 +378,31 @@ export default function WorkerDetailPage() {
                           <CardDescription>Solicite e consulte o estado das férias.</CardDescription>
                       </CardHeader>
                       <CardContent>
-                           <div className="text-center text-muted-foreground py-16">
-                              <p>Funcionalidade em breve...</p>
-                          </div>
+                           <div className='mb-6 p-4 rounded-lg bg-muted/50 grid grid-cols-3 items-center'>
+                                <div><p className='text-sm text-muted-foreground'>Total de Dias</p><p className='text-2xl font-bold'>22</p></div>
+                                <div><p className='text-sm text-muted-foreground'>Dias Gozados</p><p className='text-2xl font-bold'>20</p></div>
+                                <div><p className='text-sm text-muted-foreground'>Dias Restantes</p><p className='text-2xl font-bold text-primary'>2</p></div>
+                           </div>
+                           <Table>
+                               <TableHeader>
+                                   <TableRow>
+                                       <TableHead>Data Início</TableHead>
+                                       <TableHead>Data Fim</TableHead>
+                                       <TableHead>Nº Dias</TableHead>
+                                       <TableHead>Estado</TableHead>
+                                   </TableRow>
+                               </TableHeader>
+                               <TableBody>
+                                    {vacationHistory.map(item => (
+                                        <TableRow key={item.start}>
+                                            <TableCell>{item.start}</TableCell>
+                                            <TableCell>{item.end}</TableCell>
+                                            <TableCell>{item.days}</TableCell>
+                                            <TableCell><Badge>{item.status}</Badge></TableCell>
+                                        </TableRow>
+                                    ))}
+                               </TableBody>
+                           </Table>
                       </CardContent>
                   </Card>
               </TabsContent>
@@ -341,9 +414,40 @@ export default function WorkerDetailPage() {
                           <CardDescription>Registo de avaliações de desempenho.</CardDescription>
                       </CardHeader>
                       <CardContent>
-                           <div className="text-center text-muted-foreground py-16">
-                              <p>Funcionalidade em breve...</p>
-                          </div>
+                           <div className='mb-6 p-4 rounded-lg bg-muted/50 flex items-center justify-between'>
+                                <div className='flex items-center gap-4'>
+                                    <p className='text-sm'>Última Avaliação</p>
+                                    <div className='flex gap-1'>
+                                        <Star className='text-yellow-400 fill-yellow-400' />
+                                        <Star className='text-yellow-400 fill-yellow-400' />
+                                        <Star className='text-yellow-400 fill-yellow-400' />
+                                        <Star className='text-yellow-400 fill-yellow-400' />
+                                        <Star className='text-yellow-400 fill-yellow-200' />
+                                    </div>
+                                    <p className='font-bold text-lg'>4.5 / 5</p>
+                                </div>
+                                <Button>Nova Avaliação</Button>
+                           </div>
+                            <Table>
+                               <TableHeader>
+                                   <TableRow>
+                                       <TableHead>Data</TableHead>
+                                       <TableHead>Avaliador</TableHead>
+                                       <TableHead>Pontuação</TableHead>
+                                       <TableHead>Observações</TableHead>
+                                   </TableRow>
+                               </TableHeader>
+                               <TableBody>
+                                    {performanceHistory.map(item => (
+                                        <TableRow key={item.date}>
+                                            <TableCell>{item.date}</TableCell>
+                                            <TableCell>{item.evaluator}</TableCell>
+                                            <TableCell>{item.score}</TableCell>
+                                            <TableCell>{item.notes}</TableCell>
+                                        </TableRow>
+                                    ))}
+                               </TableBody>
+                           </Table>
                       </CardContent>
                   </Card>
               </TabsContent>
@@ -430,7 +534,3 @@ export default function WorkerDetailPage() {
     </>
   );
 }
-
-    
-
-    
