@@ -37,7 +37,7 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FileText, Gavel, Hand, User, Edit, Upload, ArrowLeft, Briefcase, CalendarClock, Star, LogOut, Download, Clock, CheckCircle } from "lucide-react";
+import { FileText, Gavel, Hand, User, Edit, Upload, ArrowLeft, Briefcase, CalendarClock, Star, LogOut, Download, Clock, CheckCircle, PlusCircle } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -84,6 +84,14 @@ const payrollHistory = [
     { period: 'Maio 2024', status: 'Pago' },
 ];
 
+interface Document {
+    id: number;
+    name: string;
+    expiry?: string;
+    notes?: string;
+    file: File;
+}
+
 
 export default function WorkerDetailPage() {
   const params = useParams();
@@ -96,6 +104,10 @@ export default function WorkerDetailPage() {
   const [payslipData, setPayslipData] = useState<{period: string, netSalary: number} | null>(null);
   
   const [performanceHistory, setPerformanceHistory] = useState(initialPerformanceHistory);
+  
+  const [documents, setDocuments] = useState<Document[]>([]);
+  const [newDocument, setNewDocument] = useState<{name: string, expiry?: string, notes?: string, file?: File}>({ name: '' });
+
   
    useEffect(() => {
     if (isPrinting) {
@@ -132,6 +144,36 @@ export default function WorkerDetailPage() {
     setPerformanceHistory(prev => [newEvaluation, ...prev]);
   };
   
+  const handleAddDocument = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newDocument.name || !newDocument.file) {
+        alert("Por favor, preencha o nome do documento e selecione um ficheiro.");
+        return;
+    }
+    const doc: Document = {
+        id: Date.now(),
+        name: newDocument.name,
+        expiry: newDocument.expiry,
+        notes: newDocument.notes,
+        file: newDocument.file
+    };
+    setDocuments(prev => [...prev, doc]);
+    setNewDocument({ name: '' }); // Reset form
+    const form = e.target as HTMLFormElement;
+    form.reset();
+  };
+
+  const handleDownloadDocument = (file: File) => {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   const inss = (worker.baseSalary || 0) * 0.03;
   const irt = ((worker.baseSalary || 0) - inss) * 0.10; // Simple calc, might need complex rules
   const netSalary = (worker.baseSalary || 0) - inss - irt;
@@ -570,30 +612,61 @@ export default function WorkerDetailPage() {
                       <CardDescription>Carregue e gira os documentos relevantes.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
-                        <div className="space-y-4 rounded-lg border p-4">
-                            <h4 className="font-semibold">Carregar Novo Documento</h4>
-                            <div className="grid md:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="doc-name">Nome do documento</Label>
-                                    <Input id="doc-name" />
+                        <form onSubmit={handleAddDocument}>
+                            <div className="space-y-4 rounded-lg border p-4">
+                                <h4 className="font-semibold">Carregar Novo Documento</h4>
+                                <div className="grid md:grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="doc-name">Nome do documento</Label>
+                                        <Input id="doc-name" value={newDocument.name} onChange={(e) => setNewDocument(prev => ({ ...prev, name: e.target.value }))} />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="doc-expiry">Expira?</Label>
+                                        <Input id="doc-expiry" type="date" onChange={(e) => setNewDocument(prev => ({ ...prev, expiry: e.target.value }))} />
+                                    </div>
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="doc-expiry">Expira?</Label>
-                                    <Input id="doc-expiry" type="date" />
+                                    <Label htmlFor="doc-notes">Notas (opcional)</Label>
+                                    <Textarea id="doc-notes" onChange={(e) => setNewDocument(prev => ({ ...prev, notes: e.target.value }))} />
                                 </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="doc-file">Ficheiro</Label>
+                                    <Input id="doc-file" type="file" onChange={(e) => e.target.files && setNewDocument(prev => ({...prev, file: e.target.files![0]}))} />
+                                </div>
+                                <Button type="submit"><Upload className="mr-2 h-4 w-4"/> Adicionar à Lista</Button>
                             </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="doc-notes">Notas (opcional)</Label>
-                                <Textarea id="doc-notes" />
-                            </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="doc-file">Ficheiro</Label>
-                                <Input id="doc-file" type="file" />
-                            </div>
-                            <Button><Upload className="mr-2 h-4 w-4"/> Adicionar à Lista</Button>
-                        </div>
-                        {/* Uploaded documents would be listed here */}
-                         <div className="text-center text-muted-foreground py-8">Nenhum documento carregado.</div>
+                        </form>
+                        
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Nome</TableHead>
+                                    <TableHead>Data Expira</TableHead>
+                                    <TableHead>Notas</TableHead>
+                                    <TableHead className="text-right">Ação</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {documents.length === 0 ? (
+                                     <TableRow>
+                                        <TableCell colSpan={4} className="text-center text-muted-foreground py-8">Nenhum documento carregado.</TableCell>
+                                    </TableRow>
+                                ) : (
+                                    documents.map(doc => (
+                                        <TableRow key={doc.id}>
+                                            <TableCell className="font-medium">{doc.name}</TableCell>
+                                            <TableCell>{doc.expiry || 'N/A'}</TableCell>
+                                            <TableCell>{doc.notes || 'N/A'}</TableCell>
+                                            <TableCell className="text-right">
+                                                <Button variant="outline" size="sm" onClick={() => handleDownloadDocument(doc.file)}>
+                                                    <Download className="mr-2 h-3 w-3"/> Baixar
+                                                </Button>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
                     </CardContent>
                   </Card>
               </TabsContent>
@@ -603,3 +676,5 @@ export default function WorkerDetailPage() {
     </>
   );
 }
+
+    
