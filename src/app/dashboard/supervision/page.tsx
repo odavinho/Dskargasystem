@@ -21,16 +21,18 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Eye, FilePlus, Hourglass, BarChart, ShieldAlert, Loader2, Users, Calendar as CalendarIcon, UserX } from "lucide-react";
+import { Eye, FilePlus, BarChart as BarChartIcon, ShieldAlert, Loader2, Users, Calendar as CalendarIcon, UserX } from "lucide-react";
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, orderBy, Timestamp } from 'firebase/firestore';
-import { format, addDays } from 'date-fns';
+import { format, addDays, eachDayOfInterval, startOfDay } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { DateRange } from "react-day-picker"
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+
 
 interface SupervisionReport {
   id: string;
@@ -91,10 +93,56 @@ export default function SupervisionPage() {
       });
     }, [allReports, date, selectedClient]);
     
-    const totalHours = filteredReports?.reduce((acc, r) => acc + (r.staffNormalHours || 0) + (r.staffExtraHours || 0), 0) || 0;
-    const totalIncidents = filteredReports?.filter(r => r.safetyIncidents && r.safetyIncidents.length > 0).length || 0;
-    const totalWorkers = filteredReports?.reduce((acc, r) => acc + r.staffAllocated, 0) || 0;
-    const totalAbsences = filteredReports?.reduce((acc, r) => acc + r.staffAbsences, 0) || 0;
+    const { totalHours, totalIncidents, totalWorkers, totalAbsences } = useMemo(() => {
+        if (!filteredReports) return { totalHours: 0, totalIncidents: 0, totalWorkers: 0, totalAbsences: 0 };
+        return {
+            totalHours: filteredReports.reduce((acc, r) => acc + (r.staffNormalHours || 0) + (r.staffExtraHours || 0), 0),
+            totalIncidents: filteredReports.filter(r => r.safetyIncidents && r.safetyIncidents.length > 0).length,
+            totalWorkers: filteredReports.reduce((acc, r) => acc + r.staffAllocated, 0),
+            totalAbsences: filteredReports.reduce((acc, r) => acc + r.staffAbsences, 0)
+        };
+    }, [filteredReports]);
+    
+    const performanceByClient = useMemo(() => {
+        if (!filteredReports) return [];
+        const dataByClient = filteredReports.reduce((acc, report) => {
+            if (!acc[report.client]) {
+                acc[report.client] = { client: report.client, 'Pessoal Alocado': 0, 'Faltas': 0 };
+            }
+            acc[report.client]['Pessoal Alocado'] += report.staffAllocated;
+            acc[report.client]['Faltas'] += report.staffAbsences;
+            return acc;
+        }, {} as Record<string, { client: string; 'Pessoal Alocado': number; 'Faltas': number }>);
+
+        return Object.values(dataByClient);
+    }, [filteredReports]);
+
+    const reportsOverTime = useMemo(() => {
+        if (!filteredReports || !date?.from) return [];
+        
+        const from = startOfDay(date.from);
+        const to = startOfDay(date.to || date.from);
+        const interval = eachDayOfInterval({ start: from, end: to });
+
+        const reportsByDay = filteredReports.reduce((acc, report) => {
+             if (report.createdAt) {
+                const reportDay = format(report.createdAt.toDate(), 'dd/MM');
+                if (!acc[reportDay]) {
+                    acc[reportDay] = 0;
+                }
+                acc[reportDay]++;
+            }
+            return acc;
+        }, {} as Record<string, number>);
+
+        return interval.map(day => {
+            const formattedDay = format(day, 'dd/MM');
+            return {
+                date: formattedDay,
+                'Nº Relatórios': reportsByDay[formattedDay] || 0
+            };
+        });
+    }, [filteredReports, date]);
 
 
   return (
@@ -162,7 +210,7 @@ export default function SupervisionPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total de Relatórios</CardTitle>
-            <BarChart className="h-4 w-4 text-muted-foreground" />
+            <BarChartIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{loading ? <Loader2 className='h-6 w-6 animate-spin'/> : filteredReports?.length || 0}</div>
@@ -200,6 +248,47 @@ export default function SupervisionPage() {
           </CardContent>
         </Card>
       </div>
+
+       <div className="grid gap-8 md:grid-cols-2 mb-8">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="font-headline">Desempenho por Cliente</CardTitle>
+                    <CardDescription>Pessoal alocado vs. Faltas por cliente no período selecionado.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                     <ResponsiveContainer width="100%" height={300}>
+                        <BarChart data={performanceByClient}>
+                            <CartesianGrid strokeDasharray="3 3" />
+                            <XAxis dataKey="client" fontSize={12} tickLine={false} axisLine={false} />
+                            <YAxis fontSize={12} tickLine={false} axisLine={false} />
+                            <Tooltip />
+                            <Legend />
+                            <Bar dataKey="Pessoal Alocado" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="Faltas" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                    </ResponsiveContainer>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle className="font-headline">Evolução dos Relatórios</CardTitle>
+                    <CardDescription>Número de relatórios submetidos ao longo do tempo.</CardDescription>
+                </CardHeader>
+                 <CardContent>
+                    <ResponsiveContainer width="100%" height={300}>
+                        <LineChart data={reportsOverTime}>
+                            <CartesianGrid strokeDasharray="3 3" />
+                            <XAxis dataKey="date" fontSize={12} tickLine={false} axisLine={false}/>
+                            <YAxis fontSize={12} tickLine={false} axisLine={false} domain={[0, 'dataMax + 2']}/>
+                            <Tooltip />
+                            <Legend />
+                            <Line type="monotone" dataKey="Nº Relatórios" stroke="hsl(var(--primary))" strokeWidth={2} />
+                        </LineChart>
+                    </ResponsiveContainer>
+                 </CardContent>
+            </Card>
+        </div>
+
 
       <Card>
         <CardHeader>
