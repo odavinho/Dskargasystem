@@ -61,6 +61,8 @@ import {
 import { WorkerPassPrintLayout } from '@/components/dashboard/worker-pass-print-layout';
 import { WorkerSheetPrintLayout } from '@/components/dashboard/worker-sheet-print-layout';
 import { WorkerPayslipPrintLayout } from '@/components/dashboard/worker-payslip-print-layout';
+import { WorkerDisciplinaryPrintLayout, type DisciplinaryAction } from '@/components/dashboard/worker-disciplinary-print-layout';
+
 
 const attendanceHistory = [
     { date: '2024-07-29', entry: '08:01', exit: '17:05', absence: '00:00' },
@@ -100,7 +102,7 @@ export default function WorkerDetailPage() {
   
   const [worker, setWorker] = useState(staticWorkers.find((w) => w.id === id));
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [isPrinting, setIsPrinting] = useState<null | 'pass' | 'sheet' | 'payslip'>(null);
+  const [isPrinting, setIsPrinting] = useState<null | 'pass' | 'sheet' | 'payslip' | 'disciplinary'>(null);
   const [payslipData, setPayslipData] = useState<{period: string, netSalary: number} | null>(null);
   
   const [performanceHistory, setPerformanceHistory] = useState(initialPerformanceHistory);
@@ -108,23 +110,38 @@ export default function WorkerDetailPage() {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [newDocument, setNewDocument] = useState<{name: string, expiry?: string, notes?: string, file?: File}>({ name: '' });
 
-  
+  const [disciplinaryHistory, setDisciplinaryHistory] = useState<DisciplinaryAction[]>([]);
+  const [newDisciplinaryAction, setNewDisciplinaryAction] = useState<DisciplinaryAction>({
+    type: 'verbal',
+    date: '',
+    description: '',
+    actionTaken: ''
+  });
+  const [currentDisciplinaryAction, setCurrentDisciplinaryAction] = useState<DisciplinaryAction | null>(null);
+
+
    useEffect(() => {
     if (isPrinting) {
       const timer = setTimeout(() => {
         let printTitle = `DSKarga_${isPrinting}`;
         if (worker) {
-            printTitle = `${isPrinting === 'payslip' ? `Recibo-${payslipData?.period}` : isPrinting === 'pass' ? 'Passe_Trabalho' : 'Ficha_Trabalhador'}_${worker.name.replace(/ /g, '_')}`;
+            printTitle = 
+              isPrinting === 'payslip' ? `Recibo-${payslipData?.period}_${worker.name.replace(/ /g, '_')}` :
+              isPrinting === 'pass' ? `Passe_Trabalho_${worker.name.replace(/ /g, '_')}` :
+              isPrinting === 'sheet' ? `Ficha_Trabalhador_${worker.name.replace(/ /g, '_')}` :
+              isPrinting === 'disciplinary' ? `Advertencia_${worker.name.replace(/ /g, '_')}`
+              : printTitle;
         }
         document.title = printTitle;
         window.print();
         document.title = "DS KARGA SISTEM"; // Reset title
         setIsPrinting(null);
         setPayslipData(null);
+        setCurrentDisciplinaryAction(null);
       }, 100);
       return () => clearTimeout(timer);
     }
-  }, [isPrinting, worker, payslipData]);
+  }, [isPrinting, worker, payslipData, currentDisciplinaryAction]);
 
 
   if (!worker) {
@@ -142,6 +159,22 @@ export default function WorkerDetailPage() {
         ...evaluationData
     };
     setPerformanceHistory(prev => [newEvaluation, ...prev]);
+  };
+
+  const handleAddDisciplinaryAction = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newDisciplinaryAction.type || !newDisciplinaryAction.date || !newDisciplinaryAction.description) {
+      alert('Por favor, preencha todos os campos da ocorrência.');
+      return;
+    }
+    const newAction = { ...newDisciplinaryAction, id: Date.now() };
+    setDisciplinaryHistory(prev => [newAction, ...prev]);
+    setCurrentDisciplinaryAction(newAction);
+    setIsPrinting('disciplinary');
+    // Reset form after printing logic handles it
+    setNewDisciplinaryAction({ type: 'verbal', date: '', description: '', actionTaken: '' });
+     const form = e.target as HTMLFormElement;
+    form.reset();
   };
   
   const handleAddDocument = (e: React.FormEvent) => {
@@ -194,6 +227,11 @@ export default function WorkerDetailPage() {
   if (isPrinting === 'payslip' && worker && payslipData) {
     return <WorkerPayslipPrintLayout worker={worker} salaryData={{...payslipData, baseSalary: worker.baseSalary, inss, irt}} />;
   }
+
+  if (isPrinting === 'disciplinary' && worker && currentDisciplinaryAction) {
+    return <WorkerDisciplinaryPrintLayout worker={worker} action={currentDisciplinaryAction} />;
+  }
+
 
   return (
     <>
@@ -570,37 +608,63 @@ export default function WorkerDetailPage() {
                       <CardDescription>Adicione e consulte ocorrências disciplinares.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
-                        <div className="space-y-4 rounded-lg border p-4">
-                           <h4 className="font-semibold">Adicionar Nova Ocorrência</h4>
-                            <div className="grid md:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="occurrence-type">Tipo</Label>
-                                    <Select>
-                                        <SelectTrigger id="occurrence-type"><SelectValue placeholder="Selecione o tipo" /></SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="verbal">Verbal</SelectItem>
-                                            <SelectItem value="escrita">Advertência Escrita</SelectItem>
-                                            <SelectItem value="suspensao">Suspensão</SelectItem>
-                                        </SelectContent>
-                                    </Select>
+                       <form onSubmit={handleAddDisciplinaryAction}>
+                            <div className="space-y-4 rounded-lg border p-4">
+                               <h4 className="font-semibold">Adicionar Nova Ocorrência</h4>
+                                <div className="grid md:grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="occurrence-type">Tipo</Label>
+                                        <Select name="type" onValueChange={(value) => setNewDisciplinaryAction(p => ({ ...p, type: value as DisciplinaryAction['type'] }))}>
+                                            <SelectTrigger id="occurrence-type"><SelectValue placeholder="Selecione o tipo" /></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="verbal">Verbal</SelectItem>
+                                                <SelectItem value="escrita">Advertência Escrita</SelectItem>
+                                                <SelectItem value="suspensao">Suspensão</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="occurrence-date">Data da Ocorrência</Label>
+                                        <Input id="occurrence-date" name="date" type="date" onChange={(e) => setNewDisciplinaryAction(p => ({ ...p, date: e.target.value }))} />
+                                    </div>
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="occurrence-date">Data da Ocorrência</Label>
-                                    <Input id="occurrence-date" type="date" />
+                                    <Label htmlFor="occurrence-description">Descrição Detalhada da Falta</Label>
+                                    <Textarea id="occurrence-description" name="description" placeholder="Descreva a ocorrência..." onChange={(e) => setNewDisciplinaryAction(p => ({ ...p, description: e.target.value }))} />
                                 </div>
+                                 <div className="space-y-2">
+                                    <Label htmlFor="occurrence-result">Resultado/Ação</Label>
+                                    <Input id="occurrence-result" name="actionTaken" placeholder="Ex: Suspensão 1 dia" onChange={(e) => setNewDisciplinaryAction(p => ({ ...p, actionTaken: e.target.value }))} />
+                                </div>
+                                <Button type="submit"><Gavel className="mr-2 h-4 w-4" /> Adicionar e Gerar Documento</Button>
                             </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="occurrence-description">Descrição Detalhada da Falta</Label>
-                                <Textarea id="occurrence-description" placeholder="Descreva a ocorrência..." />
-                            </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="occurrence-result">Resultado/Ação</Label>
-                                <Input id="occurrence-result" placeholder="Ex: Suspensão 1 dia" />
-                            </div>
-                            <Button><Gavel className="mr-2 h-4 w-4" /> Adicionar e Gerar Documento</Button>
-                        </div>
-                         {/* History would be listed here */}
-                        <div className="text-center text-muted-foreground py-8">Nenhum processo disciplinar registado.</div>
+                        </form>
+                         <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Data</TableHead>
+                                    <TableHead>Tipo</TableHead>
+                                    <TableHead>Descrição</TableHead>
+                                    <TableHead>Ação</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {disciplinaryHistory.length === 0 ? (
+                                    <TableRow>
+                                        <TableCell colSpan={4} className="text-center text-muted-foreground py-8">Nenhum processo disciplinar registado.</TableCell>
+                                    </TableRow>
+                                ) : (
+                                    disciplinaryHistory.map(item => (
+                                        <TableRow key={item.id}>
+                                            <TableCell>{item.date}</TableCell>
+                                            <TableCell><Badge variant={item.type === 'suspensao' ? 'destructive' : 'secondary'}>{item.type}</Badge></TableCell>
+                                            <TableCell>{item.description}</TableCell>
+                                            <TableCell>{item.actionTaken}</TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
                     </CardContent>
                   </Card>
               </TabsContent>
