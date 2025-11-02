@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { workers, type Worker } from "@/lib/data";
+import { workers as staticWorkers, type Worker } from "@/lib/data";
 import { notFound, useParams, useRouter } from "next/navigation";
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
@@ -90,8 +90,8 @@ export default function WorkerDetailPage() {
   const router = useRouter();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   
-  const [worker, setWorker] = useState(workers.find((w) => w.id === id));
-
+  const [worker, setWorker] = useState(staticWorkers.find((w) => w.id === id));
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isPrinting, setIsPrinting] = useState<null | 'pass' | 'sheet' | 'payslip'>(null);
   const [payslipData, setPayslipData] = useState<{period: string, netSalary: number} | null>(null);
   
@@ -121,7 +121,7 @@ export default function WorkerDetailPage() {
 
   const handleUpdateWorker = (updatedData: Partial<Worker>) => {
       setWorker(prevWorker => prevWorker ? { ...prevWorker, ...updatedData } : undefined);
-      // NOTE: This updates the state locally. For persistence, data should be in a database.
+      setIsEditDialogOpen(false);
   }
   
   const handleAddEvaluation = (evaluationData: { evaluator: string, score: number, notes: string }) => {
@@ -159,7 +159,7 @@ export default function WorkerDetailPage() {
         <Button variant="outline" onClick={() => router.back()}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Retroceder
         </Button>
-        <Dialog>
+        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
             <DialogTrigger asChild>
                 <Button variant="outline"><Edit className="mr-2 h-4 w-4" /> Editar Perfil</Button>
             </DialogTrigger>
@@ -181,7 +181,6 @@ export default function WorkerDetailPage() {
                         contractStatus: formData.get('status') as Worker['contractStatus'],
                     };
                     handleUpdateWorker(updatedData);
-                    (e.currentTarget.closest('[role="dialog"]') as HTMLElement)?.querySelector('[aria-label="Close"]')?.click();
                 }}>
                     <div className="grid gap-4 py-4">
                         <div className="grid grid-cols-4 items-center gap-4">
