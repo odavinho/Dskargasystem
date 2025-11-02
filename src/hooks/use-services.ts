@@ -18,8 +18,11 @@ export interface Service {
   estimatedStaff: number;
   budget?: number;
   assignedWorkers?: { id: string; name: string }[];
-  status: 'Pendente' | 'Aprovado' | 'Rejeitado';
+  status: 'Pendente' | 'Aprovado' | 'Rejeitado' | 'Ativo' | 'Concluído' | 'Suspenso';
   createdAt: Timestamp;
+  type: 'Contrato Fixo' | 'Eventual (Requisição)';
+  client: string;
+  progress: number;
 }
 
 export function useServices() {
