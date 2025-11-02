@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { workers as staticWorkers, type Worker } from "@/lib/data";
 import { notFound, useParams, useRouter } from "next/navigation";
 import { DashboardHeader } from "@/components/dashboard/header";
@@ -38,7 +38,7 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FileText, Gavel, Hand, User, Edit, Upload, ArrowLeft, Briefcase, CalendarClock, Star, LogOut, Download, Clock, CheckCircle, PlusCircle, View } from "lucide-react";
+import { FileText, Gavel, Hand, User, Edit, Upload, ArrowLeft, Briefcase, CalendarClock, Star, LogOut, Download, Clock, CheckCircle, PlusCircle, View, Camera } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -122,6 +122,9 @@ export default function WorkerDetailPage() {
     actionTaken: ''
   });
   const [currentDisciplinaryAction, setCurrentDisciplinaryAction] = useState<DisciplinaryAction | null>(null);
+  
+  const [profilePic, setProfilePic] = useState(`https://picsum.photos/seed/${id}/200/200`);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
 
    useEffect(() => {
@@ -151,6 +154,18 @@ export default function WorkerDetailPage() {
   if (!worker) {
     notFound();
   }
+  
+  const handlePhotoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setProfilePic(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
 
   const handleUpdateWorker = (updatedData: Partial<Worker>) => {
       setWorker(prevWorker => prevWorker ? { ...prevWorker, ...updatedData } : undefined);
@@ -318,10 +333,25 @@ export default function WorkerDetailPage() {
           <div className="lg:col-span-1 space-y-6">
               <Card>
                   <CardHeader className="items-center text-center">
-                      <Avatar className="h-24 w-24 mb-4">
-                          <AvatarImage src={`https://picsum.photos/seed/${worker.id}/200/200`} />
-                          <AvatarFallback>{worker.name.charAt(0)}</AvatarFallback>
-                      </Avatar>
+                    <div className="relative group">
+                        <Avatar className="h-24 w-24 mb-4">
+                            <AvatarImage src={profilePic} />
+                            <AvatarFallback>{worker.name.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                         <button 
+                            onClick={() => fileInputRef.current?.click()}
+                            className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                            <Camera className="h-8 w-8 text-white" />
+                        </button>
+                        <input 
+                            type="file" 
+                            ref={fileInputRef} 
+                            className="hidden" 
+                            accept="image/*" 
+                            onChange={handlePhotoUpload} 
+                        />
+                    </div>
                       <CardTitle className="font-headline text-2xl">{worker.name}</CardTitle>
                       <CardDescription>{worker.role}</CardDescription>
                       <Badge variant={worker.contractStatus === 'Ativo' ? 'default' : 'secondary'}>{worker.contractStatus}</Badge>
@@ -774,4 +804,5 @@ export default function WorkerDetailPage() {
 }
 
     
+
 
