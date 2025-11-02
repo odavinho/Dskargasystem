@@ -2,9 +2,8 @@
 
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useParams, notFound, useRouter } from 'next/navigation';
-import Image from 'next/image';
 import { useFirestore, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { type Service } from '@/hooks/use-services';
@@ -17,9 +16,9 @@ import { Loader2, Printer, Check, X, Users, Calendar, DollarSign, Clock, Briefca
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
-import { Logo } from '@/components/icons';
 import { useCandidates, type Candidate } from '@/hooks/use-candidates';
 import { CandidateDetailDialog } from '@/components/dashboard/candidate-detail-dialog';
+import { ServiceRequisitionPrintLayout } from '@/components/dashboard/service-requisition-print-layout';
 
 const DetailItem = ({ icon: Icon, label, value }: { icon: React.ElementType, label: string, value: React.ReactNode }) => {
     if (!value) return null;
@@ -36,6 +35,7 @@ export default function ServiceDetailPage() {
     const router = useRouter();
     const { toast } = useToast();
     const id = params.id as string;
+    const [isPrinting, setIsPrinting] = useState(false);
 
     const firestore = useFirestore();
     const serviceRef = useMemo(() => {
@@ -46,6 +46,21 @@ export default function ServiceDetailPage() {
     const { data: service, loading } = useDoc<Service>(serviceRef);
     const { candidates } = useCandidates();
     const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
+
+    useEffect(() => {
+        if (isPrinting) {
+          const timer = setTimeout(() => {
+            const printTitle = service?.guideNumber || 'Guia-Requisicao';
+            const originalTitle = document.title;
+            document.title = printTitle;
+            window.print();
+            document.title = originalTitle;
+            setIsPrinting(false);
+          }, 100);
+          return () => clearTimeout(timer);
+        }
+      }, [isPrinting, service]);
+
 
     const handleUpdateStatus = async (status: 'Aprovado' | 'Rejeitado') => {
         if (!firestore || !id) return;
@@ -66,11 +81,7 @@ export default function ServiceDetailPage() {
     };
     
     const handlePrint = () => {
-        if (!service) return;
-        const originalTitle = document.title;
-        document.title = service.guideNumber;
-        window.print();
-        document.title = originalTitle;
+        setIsPrinting(true);
     }
 
     const handleWorkerClick = (workerId: string) => {
@@ -98,6 +109,9 @@ export default function ServiceDetailPage() {
     if (!service) {
         return notFound();
     }
+     if (isPrinting) {
+        return <ServiceRequisitionPrintLayout service={service} />;
+    }
 
     const getStatusVariant = (status: Service['status']) => {
         switch (status) {
@@ -122,7 +136,7 @@ export default function ServiceDetailPage() {
         </div>
       </DashboardHeader>
 
-      <div className="grid gap-8 lg:grid-cols-3 print:hidden">
+      <div className="grid gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-8">
             <Card>
                 <CardHeader>
@@ -205,69 +219,7 @@ export default function ServiceDetailPage() {
             </Card>
         </div>
       </div>
-
-       <div className="hidden print-only print:block">
-            <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8 flex flex-col">
-                <div className="flex justify-between items-start mb-8">
-                    <div className="w-1/2">
-                        <Logo />
-                         <div className="text-xs mt-4 space-y-px">
-                            <p className="font-bold">DS KARGA Engenhosos</p>
-                            <p>Luanda, Urbanização Nova Vida, Rua 181, Casa 6024</p>
-                            <p>Contribuinte: 5000870595</p>
-                        </div>
-                    </div>
-                     <div className="w-1/2 text-right">
-                        <div className='flex justify-end items-center gap-4'>
-                          <div>
-                            <h1 className='text-2xl font-bold font-headline'>GUIA DE REQUISIÇÃO DE MÃO DE OBRA</h1>
-                            <p className='font-mono font-bold mt-2'>{service.guideNumber}</p>
-                          </div>
-                           <Image src={`https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${service.guideNumber}`} alt="QR Code" width={80} height={80} />
-                        </div>
-                    </div>
-                </div>
-
-                <Card className='shadow-none border-gray-400'>
-                    <CardContent className="p-4 grid grid-cols-3 gap-4 text-sm">
-                        <div><p className="font-bold">Área Solicitante:</p><p>{service.requestingArea}</p></div>
-                        <div><p className="font-bold">Responsável:</p><p>{service.responsible}</p></div>
-                        <div><p className="font-bold">Data:</p><p>{format(service.requestDate.toDate(), 'dd/MM/yyyy')}</p></div>
-                    </CardContent>
-                </Card>
-                
-                <div className='my-6 space-y-4 text-sm'>
-                    <div><h4 className='font-bold text-base border-b-2 border-black pb-1 mb-2'>Motivo da Solicitação</h4><p>{service.reason}</p></div>
-                    <div><h4 className='font-bold text-base border-b-2 border-black pb-1 mb-2'>Principais Atividades</h4><p>{service.mainActivities}</p></div>
-                </div>
-
-                <div className='my-6 grid grid-cols-3 gap-4 text-sm'>
-                     <div className='p-2 border rounded-md border-gray-400'><p className="font-bold">Tempo Estimado:</p><p>{service.estimatedTime}</p></div>
-                     <div className='p-2 border rounded-md border-gray-400'><p className="font-bold">Pessoal Estimado:</p><p>{service.estimatedStaff}</p></div>
-                     <div className='p-2 border rounded-md border-gray-400'><p className="font-bold">Orçamento:</p><p>{service.budget?.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' }) || 'N/A'}</p></div>
-                </div>
-
-                <div className="flex-grow"></div>
-
-                <div className="space-y-12">
-                    <div className="grid grid-cols-3 gap-8 text-center">
-                        <div>
-                            <div className="border-t border-black w-full mx-auto pt-1">Chefe da Área Solicitante</div>
-                        </div>
-                         <div>
-                            <div className="border-t border-black w-full mx-auto pt-1">Recursos Humanos (Cliente)</div>
-                        </div>
-                         <div>
-                            <div className="border-t border-black w-full mx-auto pt-1">Diretor Fabril</div>
-                        </div>
-                    </div>
-
-                     <div className="text-center text-xs pt-4 border-t border-black">
-                        <p>Processado por computador - DS KARGA SISTEM</p>
-                    </div>
-                </div>
-            </div>
-        </div>
+      
         <CandidateDetailDialog 
             candidate={selectedCandidate}
             open={!!selectedCandidate}
@@ -276,7 +228,3 @@ export default function ServiceDetailPage() {
     </>
   );
 }
-
-    
-
-    
