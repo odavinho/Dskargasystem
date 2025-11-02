@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { CalendarIcon, PlusCircle, Trash2, Users, Printer, Eraser, Search, Loader2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { useCandidates, type Candidate } from '@/hooks/use-candidates';
+import { workers as staticWorkers, type Worker } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
 import { addRequisition } from '@/firebase/firestore/requisitions';
@@ -55,7 +55,6 @@ const clients = [
 ]
 
 export default function NewServicePage() {
-  const { candidates, loading: candidatesLoading } = useCandidates();
   const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -119,9 +118,9 @@ export default function NewServicePage() {
     setIsPrinting(true);
   }
   
-  const addWorker = (candidate: Candidate) => {
-    if(!fields.some(worker => worker.id === candidate.id)) {
-        append({ id: candidate.id, name: candidate.name });
+  const addWorker = (worker: Worker) => {
+    if(!fields.some(w => w.id === worker.id)) {
+        append({ id: worker.id, name: worker.name });
     }
   }
 
@@ -139,12 +138,11 @@ export default function NewServicePage() {
     });
   }
   
-  const filteredCandidates = useMemo(() => {
-    if (!candidates) return [];
-    return candidates.filter(candidate =>
-      candidate.name.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredWorkers = useMemo(() => {
+    return staticWorkers.filter(worker =>
+      worker.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
-  }, [candidates, searchTerm]);
+  }, [searchTerm]);
 
   if (isPrinting) {
      return (
@@ -240,27 +238,21 @@ export default function NewServicePage() {
                             />
                         </div>
                         <div className="max-h-60 overflow-y-auto pr-2 space-y-2">
-                           {candidatesLoading ? (
-                                <p className='text-sm text-muted-foreground'>A carregar trabalhadores...</p>
-                           ) : (
-                            <>
-                                {filteredCandidates.map(candidate => (
-                                    <div key={candidate.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
-                                        <div>
-                                            <p className="font-medium">{candidate.name}</p>
-                                            <p className="text-xs text-muted-foreground">{candidate.role || 'N/A'}</p>
-                                        </div>
-                                        <Button type="button" size="sm" variant="outline" onClick={() => addWorker(candidate)} disabled={fields.some(w => w.id === candidate.id)}>
-                                            <PlusCircle className="mr-2 h-4 w-4" />
-                                            Alocar
-                                        </Button>
+                            {filteredWorkers.map(worker => (
+                                <div key={worker.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
+                                    <div>
+                                        <p className="font-medium">{worker.name}</p>
+                                        <p className="text-xs text-muted-foreground">{worker.role || 'N/A'}</p>
                                     </div>
-                                ))}
-                                {filteredCandidates.length === 0 && !candidatesLoading && (
-                                     <p className="text-sm text-muted-foreground text-center py-4">Nenhum trabalhador encontrado.</p>
-                                )}
-                            </>
-                           )}
+                                    <Button type="button" size="sm" variant="outline" onClick={() => addWorker(worker)} disabled={fields.some(w => w.id === worker.id)}>
+                                        <PlusCircle className="mr-2 h-4 w-4" />
+                                        Alocar
+                                    </Button>
+                                </div>
+                            ))}
+                            {filteredWorkers.length === 0 && (
+                                 <p className="text-sm text-muted-foreground text-center py-4">Nenhum trabalhador encontrado.</p>
+                            )}
                         </div>
                         <Separator />
                          <h4 className='font-medium'>Pessoal Alocado</h4>
