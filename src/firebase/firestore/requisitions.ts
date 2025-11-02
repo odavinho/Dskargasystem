@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import {
@@ -82,11 +83,8 @@ export function updateRequisitionStatus(
 
     const requisitionRef = doc(firestore, 'service-requisitions', requisitionId);
     
-    let updateData: { status: string, type?: string } = { status };
-    if (status === 'Aprovado') {
-        updateData.type = 'Eventual (Requisição)';
-        updateData.status = 'Ativo';
-    }
+    // For an eventual service, "Aprovado" means it becomes "Ativo"
+    const newStatus = status === 'Aprovado' ? 'Ativo' : 'Rejeitado';
 
-    updateDoc(requisitionRef, updateData);
+    updateDoc(requisitionRef, { status: newStatus });
 }

@@ -156,6 +156,8 @@ export default function NewServicePage() {
         />
     );
   }
+  
+  const selectedType = form.watch('type');
 
   return (
     <>
@@ -189,7 +191,7 @@ export default function NewServicePage() {
                             <FormItem>
                                 <FormLabel>Nº da Guia/Ref.</FormLabel>
                                 <FormControl>
-                                    <Input value={formValues.type === 'Eventual (Requisição)' ? "A ser gerado" : "N/A"} disabled />
+                                    <Input value={selectedType === 'Eventual (Requisição)' ? "A ser gerado" : "N/A"} disabled />
                                 </FormControl>
                             </FormItem>
                             <FormField name="requestingArea" control={form.control} render={({ field }) => (<FormItem><FormLabel>Área Solicitante</FormLabel><FormControl><Input placeholder="Ex: Produção" {...field} /></FormControl><FormMessage /></FormItem>)} />
@@ -201,7 +203,7 @@ export default function NewServicePage() {
                                 name="requestDate"
                                 render={({ field }) => (
                                     <FormItem className="flex flex-col">
-                                    <FormLabel>Data Início</FormLabel>
+                                    <FormLabel>{selectedType === 'Contrato Fixo' ? 'Data de Início do Contrato' : 'Data Início'}</FormLabel>
                                     <Popover>
                                         <PopoverTrigger asChild>
                                         <FormControl>
@@ -218,9 +220,9 @@ export default function NewServicePage() {
                                 )}
                             />
                             <FormField name="estimatedStaff" control={form.control} render={({ field }) => (<FormItem><FormLabel>Nº Pessoal Estimado</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                            <FormField name="estimatedTime" control={form.control} render={({ field }) => (<FormItem><FormLabel>Duração</FormLabel><FormControl><Input placeholder="Ex: 5 dias, 12 meses" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                            <FormField name="estimatedTime" control={form.control} render={({ field }) => (<FormItem><FormLabel>{selectedType === 'Contrato Fixo' ? 'Duração do Contrato' : 'Duração'}</FormLabel><FormControl><Input placeholder={selectedType === 'Contrato Fixo' ? 'Ex: 12 meses' : 'Ex: 5 dias'} {...field} /></FormControl><FormMessage /></FormItem>)} />
                         </div>
-                        <FormField name="reason" control={form.control} render={({ field }) => (<FormItem><FormLabel>Objeto do Serviço</FormLabel><FormControl><Textarea placeholder="Descreva o motivo/objeto do serviço..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField name="reason" control={form.control} render={({ field }) => (<FormItem><FormLabel>{selectedType === 'Contrato Fixo' ? 'Objeto do Contrato' : 'Objeto do Serviço'}</FormLabel><FormControl><Textarea placeholder="Descreva o motivo/objeto do serviço..." {...field} /></FormControl><FormMessage /></FormItem>)} />
                         <FormField name="mainActivities" control={form.control} render={({ field }) => (<FormItem><FormLabel>Principais Atividades a Desempenhar</FormLabel><FormControl><Textarea placeholder="Liste as atividades..." {...field} /></FormControl><FormMessage /></FormItem>)} />
                         <FormField name="budget" control={form.control} render={({ field }) => (<FormItem><FormLabel>Orçamento do Serviço (Opcional)</FormLabel><FormControl><Input type="number" placeholder="Kz" value={field.value ?? 0} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>)} />
                     </CardContent>
