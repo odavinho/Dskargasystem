@@ -19,16 +19,17 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Check, X } from "lucide-react";
+import { Check, X, Eye } from "lucide-react";
 import { terminationRequests } from "@/lib/data";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import Link from "next/link";
 
 
 const purchaseRequests = [
   { id: 'PR-001', department: 'Logística', requestedBy: 'Admin', date: '2024-07-29', amount: 150000, status: 'Pendente' },
 ];
 const serviceRequests = [
-    { id: 'SRV-004', client: 'Cliente D', requestedBy: 'Admin', date: '2024-07-15', workerCount: 15, status: 'Pendente' },
+    { id: 'SRV-004', client: 'Cliente D', requestedBy: 'Admin', date: '2024-07-15', workerCount: 15, status: 'Pendente', serviceId: 'SRV-004-ID' },
 ];
 
 const payrolls = [
@@ -76,6 +77,9 @@ export default function ApprovalsPage() {
                             <Badge variant="secondary">{request.status}</Badge>
                         </TableCell>
                         <TableCell className="text-right space-x-2">
+                             <Button variant="outline" size="sm" disabled>
+                                <Eye className="mr-2 h-4 w-4" /> Ver
+                            </Button>
                             <Button variant="outline" size="sm">
                             <X className="mr-2 h-4 w-4" /> Rejeitar
                             </Button>
@@ -126,6 +130,9 @@ export default function ApprovalsPage() {
                                 <TableCell>{request.date}</TableCell>
                                 <TableCell>{request.amount.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</TableCell>
                                 <TableCell className="text-right space-x-2">
+                                     <Button variant="outline" size="sm" disabled>
+                                        <Eye className="mr-2 h-4 w-4" /> Ver
+                                    </Button>
                                     <Button variant="outline" size="sm">
                                     <X className="mr-2 h-4 w-4" /> Rejeitar
                                     </Button>
@@ -174,6 +181,9 @@ export default function ApprovalsPage() {
                                 <TableCell>{request.date}</TableCell>
                                 <TableCell>{request.workerCount}</TableCell>
                                 <TableCell className="text-right space-x-2">
+                                    <Button variant="outline" size="sm" asChild>
+                                        <Link href={`/dashboard/services/${request.serviceId}`}><Eye className="mr-2 h-4 w-4" /> Ver</Link>
+                                    </Button>
                                     <Button variant="outline" size="sm">
                                     <X className="mr-2 h-4 w-4" /> Rejeitar
                                     </Button>

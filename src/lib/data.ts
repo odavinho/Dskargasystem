@@ -1,5 +1,6 @@
 
 
+
 export type Candidate = {
     id: string;
     name: string;
@@ -56,7 +57,6 @@ export type TerminationRequest = {
 
 export const terminationRequests: TerminationRequest[] = [
     { id: 'TERM-001', workerId: 'WRK-003', workerName: 'Igor Santos', requestDate: '2024-07-30', reason: 'Fim de Contrato a Termo', status: 'Pendente' },
-    { id: 'TERM-002', workerId: 'WRK-005', workerName: 'Luís Pereira', requestDate: '2024-07-29', reason: 'Iniciativa do Trabalhador', status: 'Pendente' },
 ];
 
 
@@ -77,7 +77,7 @@ export const services: Service[] = [
   { id: 'SRV-001', client: 'CUCA', type: 'Mão de obra', status: 'Ativo', startDate: '2024-06-01', endDate: '2024-12-31', workerCount: 12, budget: 12000000, progress: 30, allocatedWorkers: [{id: 'WRK-001', name: 'Fábio Gomes'}, {id: 'WRK-003', name: 'Igor Santos'}] },
   { id: 'SRV-002', client: 'NOCAL', type: 'Baseado em evento', status: 'Concluído', startDate: '2024-05-20', endDate: '2024-06-20', workerCount: 8, budget: 2500000, progress: 100, allocatedWorkers: [{id: 'WRK-002', name: 'Helena Pinto'}] },
   { id: 'SRV-003', client: 'BFA', type: 'Mão de obra', status: 'Suspenso', startDate: '2023-11-10', endDate: '2024-11-09', workerCount: 5, budget: 7500000, progress: 65 },
-  { id: 'SRV-004', client: 'Cliente D', type: 'Baseado em evento', status: 'Ativo', startDate: '2024-07-15', endDate: '2024-07-25', workerCount: 15, budget: 1800000, progress: 75, allocatedWorkers: [{id: 'WRK-004', name: 'Joana Almeida'}, {id: 'WRK-005', name: 'Luís Pereira'}] },
+  { id: 'SRV-004-ID', client: 'Cliente D', type: 'Baseado em evento', status: 'Ativo', startDate: '2024-07-15', endDate: '2024-07-25', workerCount: 15, budget: 1800000, progress: 75, allocatedWorkers: [{id: 'WRK-004', name: 'Joana Almeida'}, {id: 'WRK-005', name: 'Luís Pereira'}] },
 ];
 
 
