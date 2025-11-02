@@ -64,6 +64,7 @@ import { WorkerSheetPrintLayout } from '@/components/dashboard/worker-sheet-prin
 import { WorkerPayslipPrintLayout } from '@/components/dashboard/worker-payslip-print-layout';
 import { WorkerDisciplinaryPrintLayout, type DisciplinaryAction } from '@/components/dashboard/worker-disciplinary-print-layout';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useToast } from '@/hooks/use-toast';
 
 
 const attendanceHistory = [
@@ -101,6 +102,7 @@ export default function WorkerDetailPage() {
   const params = useParams();
   const router = useRouter();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
+  const { toast } = useToast();
   
   const [worker, setWorker] = useState(staticWorkers.find((w) => w.id === id));
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -161,6 +163,10 @@ export default function WorkerDetailPage() {
       const reader = new FileReader();
       reader.onloadend = () => {
         setProfilePic(reader.result as string);
+         toast({
+          title: "Foto de Perfil Atualizada",
+          description: "A nova foto foi carregada nesta sessão.",
+        });
       };
       reader.readAsDataURL(file);
     }
@@ -170,6 +176,10 @@ export default function WorkerDetailPage() {
   const handleUpdateWorker = (updatedData: Partial<Worker>) => {
       setWorker(prevWorker => prevWorker ? { ...prevWorker, ...updatedData } : undefined);
       setIsEditDialogOpen(false);
+       toast({
+          title: "Perfil Atualizado",
+          description: "As informações do trabalhador foram atualizadas nesta sessão.",
+        });
   }
   
   const handleAddEvaluation = (evaluationData: { evaluator: string, score: number, notes: string }) => {
@@ -183,7 +193,11 @@ export default function WorkerDetailPage() {
   const handleAddDisciplinaryAction = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newDisciplinaryAction.type || !newDisciplinaryAction.date || !newDisciplinaryAction.description) {
-      alert('Por favor, preencha todos os campos da ocorrência.');
+      toast({
+        title: "Campos Obrigatórios",
+        description: "Por favor, preencha todos os campos da ocorrência.",
+        variant: "destructive"
+      });
       return;
     }
     const newAction = { ...newDisciplinaryAction, id: Date.now() };
@@ -199,7 +213,11 @@ export default function WorkerDetailPage() {
   const handleAddDocument = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newDocument.name || !newDocument.file) {
-        alert("Por favor, preencha o nome do documento e selecione um ficheiro.");
+        toast({
+            title: "Campos Obrigatórios",
+            description: "Por favor, preencha o nome do documento e selecione um ficheiro.",
+            variant: "destructive"
+        });
         return;
     }
     const doc: Document = {
@@ -214,6 +232,10 @@ export default function WorkerDetailPage() {
     setDocumentExpires('nao');
     const form = e.target as HTMLFormElement;
     form.reset();
+     toast({
+        title: "Documento Adicionado",
+        description: `O documento "${doc.name}" foi carregado com sucesso.`,
+    });
   };
 
   const handleDownloadDocument = (file: File) => {
@@ -333,28 +355,26 @@ export default function WorkerDetailPage() {
           <div className="lg:col-span-1 space-y-6">
               <Card>
                   <CardHeader className="items-center text-center">
-                    <div className="relative group">
-                        <Avatar className="h-24 w-24 mb-4">
-                            <AvatarImage src={profilePic} />
-                            <AvatarFallback>{worker.name.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                         <button 
-                            onClick={() => fileInputRef.current?.click()}
-                            className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                            <Camera className="h-8 w-8 text-white" />
-                        </button>
-                        <input 
-                            type="file" 
-                            ref={fileInputRef} 
-                            className="hidden" 
-                            accept="image/*" 
-                            onChange={handlePhotoUpload} 
-                        />
-                    </div>
+                    <Avatar className="h-24 w-24 mb-4">
+                        <AvatarImage src={profilePic} />
+                        <AvatarFallback>{worker.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <input 
+                        type="file" 
+                        ref={fileInputRef} 
+                        className="hidden" 
+                        accept="image/*" 
+                        onChange={handlePhotoUpload} 
+                    />
                       <CardTitle className="font-headline text-2xl">{worker.name}</CardTitle>
                       <CardDescription>{worker.role}</CardDescription>
-                      <Badge variant={worker.contractStatus === 'Ativo' ? 'default' : 'secondary'}>{worker.contractStatus}</Badge>
+                      <Button variant="outline" size="sm" className="mt-2" onClick={() => fileInputRef.current?.click()}>
+                        <Camera className="mr-2 h-4 w-4" />
+                        Alterar Foto
+                      </Button>
+                      <div className="pt-2">
+                        <Badge variant={worker.contractStatus === 'Ativo' ? 'default' : 'secondary'}>{worker.contractStatus}</Badge>
+                      </div>
                   </CardHeader>
                   <CardContent>
                        <TabsList className="grid w-full grid-cols-1 h-auto">
@@ -804,5 +824,6 @@ export default function WorkerDetailPage() {
 }
 
     
+
 
 
