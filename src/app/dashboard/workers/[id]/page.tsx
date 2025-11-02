@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -37,7 +38,7 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FileText, Gavel, Hand, User, Edit, Upload, ArrowLeft, Briefcase, CalendarClock, Star, LogOut, Download, Clock, CheckCircle, PlusCircle } from "lucide-react";
+import { FileText, Gavel, Hand, User, Edit, Upload, ArrowLeft, Briefcase, CalendarClock, Star, LogOut, Download, Clock, CheckCircle, PlusCircle, View } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -62,6 +63,7 @@ import { WorkerPassPrintLayout } from '@/components/dashboard/worker-pass-print-
 import { WorkerSheetPrintLayout } from '@/components/dashboard/worker-sheet-print-layout';
 import { WorkerPayslipPrintLayout } from '@/components/dashboard/worker-payslip-print-layout';
 import { WorkerDisciplinaryPrintLayout, type DisciplinaryAction } from '@/components/dashboard/worker-disciplinary-print-layout';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 
 const attendanceHistory = [
@@ -109,6 +111,8 @@ export default function WorkerDetailPage() {
   
   const [documents, setDocuments] = useState<Document[]>([]);
   const [newDocument, setNewDocument] = useState<{name: string, expiry?: string, notes?: string, file?: File}>({ name: '' });
+  const [documentExpires, setDocumentExpires] = useState<'nao' | 'sim'>('nao');
+
 
   const [disciplinaryHistory, setDisciplinaryHistory] = useState<DisciplinaryAction[]>([]);
   const [newDisciplinaryAction, setNewDisciplinaryAction] = useState<DisciplinaryAction>({
@@ -171,9 +175,9 @@ export default function WorkerDetailPage() {
     setDisciplinaryHistory(prev => [newAction, ...prev]);
     setCurrentDisciplinaryAction(newAction);
     setIsPrinting('disciplinary');
-    // Reset form after printing logic handles it
+    
     setNewDisciplinaryAction({ type: 'verbal', date: '', description: '', actionTaken: '' });
-     const form = e.target as HTMLFormElement;
+    const form = e.target as HTMLFormElement;
     form.reset();
   };
   
@@ -186,12 +190,13 @@ export default function WorkerDetailPage() {
     const doc: Document = {
         id: Date.now(),
         name: newDocument.name,
-        expiry: newDocument.expiry,
+        expiry: documentExpires === 'sim' ? newDocument.expiry : undefined,
         notes: newDocument.notes,
         file: newDocument.file
     };
     setDocuments(prev => [...prev, doc]);
-    setNewDocument({ name: '' }); // Reset form
+    setNewDocument({ name: '' });
+    setDocumentExpires('nao');
     const form = e.target as HTMLFormElement;
     form.reset();
   };
@@ -215,6 +220,12 @@ export default function WorkerDetailPage() {
     setPayslipData({ period, netSalary });
     setIsPrinting('payslip');
   };
+
+  const handleViewDisciplinary = (action: DisciplinaryAction) => {
+    setCurrentDisciplinaryAction(action);
+    setIsPrinting('disciplinary');
+  };
+
 
   if (isPrinting === 'pass' && worker) {
     return <WorkerPassPrintLayout worker={worker} />;
@@ -646,12 +657,13 @@ export default function WorkerDetailPage() {
                                     <TableHead>Tipo</TableHead>
                                     <TableHead>Descrição</TableHead>
                                     <TableHead>Ação</TableHead>
+                                    <TableHead className="text-right">Ações</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {disciplinaryHistory.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={4} className="text-center text-muted-foreground py-8">Nenhum processo disciplinar registado.</TableCell>
+                                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">Nenhum processo disciplinar registado.</TableCell>
                                     </TableRow>
                                 ) : (
                                     disciplinaryHistory.map(item => (
@@ -660,6 +672,11 @@ export default function WorkerDetailPage() {
                                             <TableCell><Badge variant={item.type === 'suspensao' ? 'destructive' : 'secondary'}>{item.type}</Badge></TableCell>
                                             <TableCell>{item.description}</TableCell>
                                             <TableCell>{item.actionTaken}</TableCell>
+                                            <TableCell className="text-right">
+                                                <Button variant="outline" size="sm" onClick={() => handleViewDisciplinary(item)}>
+                                                    <View className="mr-2 h-3 w-3" /> Ver/Baixar
+                                                </Button>
+                                            </TableCell>
                                         </TableRow>
                                     ))
                                 )}
@@ -685,10 +702,25 @@ export default function WorkerDetailPage() {
                                         <Input id="doc-name" value={newDocument.name} onChange={(e) => setNewDocument(prev => ({ ...prev, name: e.target.value }))} />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label htmlFor="doc-expiry">Expira?</Label>
-                                        <Input id="doc-expiry" type="date" onChange={(e) => setNewDocument(prev => ({ ...prev, expiry: e.target.value }))} />
+                                        <Label>O documento expira?</Label>
+                                        <RadioGroup defaultValue="nao" value={documentExpires} onValueChange={(value: 'sim' | 'nao') => setDocumentExpires(value)} className="flex items-center space-x-4">
+                                            <div className="flex items-center space-x-2">
+                                                <RadioGroupItem value="sim" id="expires-sim" />
+                                                <Label htmlFor="expires-sim">Sim</Label>
+                                            </div>
+                                            <div className="flex items-center space-x-2">
+                                                <RadioGroupItem value="nao" id="expires-nao" />
+                                                <Label htmlFor="expires-nao">Não</Label>
+                                            </div>
+                                        </RadioGroup>
                                     </div>
                                 </div>
+                                {documentExpires === 'sim' && (
+                                <div className="space-y-2">
+                                    <Label htmlFor="doc-expiry">Data de Expiração</Label>
+                                    <Input id="doc-expiry" type="date" onChange={(e) => setNewDocument(prev => ({ ...prev, expiry: e.target.value }))} />
+                                </div>
+                                )}
                                 <div className="space-y-2">
                                     <Label htmlFor="doc-notes">Notas (opcional)</Label>
                                     <Textarea id="doc-notes" onChange={(e) => setNewDocument(prev => ({ ...prev, notes: e.target.value }))} />
@@ -742,3 +774,4 @@ export default function WorkerDetailPage() {
 }
 
     
+
