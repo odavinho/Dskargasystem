@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { useRouter } from 'next/navigation';
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -70,6 +71,7 @@ const FormSection = ({ title, description, children }: { title: string, descript
 export default function NewSupervisionReportPage() {
     const { toast } = useToast();
     const firestore = useFirestore();
+    const router = useRouter();
     const [lastReport, setLastReport] = useState<SupervisionReportFormValues | null>(null);
     const [isPrinting, setIsPrinting] = useState(false);
     const [submissionStatus, setSubmissionStatus] = useState<'idle' | 'submitting' | 'success'>('idle');
@@ -125,9 +127,7 @@ export default function NewSupervisionReportPage() {
         try {
             await addSupervisionReport(firestore, data);
             toast({ title: 'Sucesso!', description: 'Relatório diário submetido com sucesso.'});
-            setLastReport(data);
-            setSubmissionStatus('success');
-            form.reset(); // Reset the form for the next entry
+            router.push('/dashboard/supervision');
         } catch (error) {
             console.error('Failed to submit report:', error);
             toast({ title: 'Erro', description: 'Não foi possível submeter o relatório.', variant: 'destructive'});
@@ -266,3 +266,5 @@ export default function NewSupervisionReportPage() {
     </>
   );
 }
+
+    
