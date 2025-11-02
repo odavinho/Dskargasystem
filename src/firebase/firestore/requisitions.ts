@@ -22,7 +22,6 @@ async function getNextGuideNumber(firestore: Firestore): Promise<string> {
     const year = new Date().getFullYear();
     const requisitionsRef = collection(firestore, 'service-requisitions');
     
-    // Query for the latest guide number of the current year
     const q = query(
         requisitionsRef,
         where('guideNumber', '>=', `GUIA-${year}-0000`),
@@ -34,10 +33,8 @@ async function getNextGuideNumber(firestore: Firestore): Promise<string> {
     const querySnapshot = await getDocs(q);
 
     if (querySnapshot.empty) {
-        // First one of the year
         return `GUIA-${year}-0001`;
     } else {
-        // Increment the last one
         const lastGuideNumber = querySnapshot.docs[0].data().guideNumber;
         const lastSequence = parseInt(lastGuideNumber.split('-')[2], 10);
         const newSequence = lastSequence + 1;
@@ -47,9 +44,9 @@ async function getNextGuideNumber(firestore: Firestore): Promise<string> {
 }
 
 
-export function addRequisition(
+export async function addRequisition(
   firestore: Firestore,
-  requisitionData: Omit<RequisitionFormValues, 'guideNumber'>
+  requisitionData: RequisitionFormValues
 ) {
   if (!firestore) {
     throw new Error('Firestore is not initialized');
@@ -57,16 +54,20 @@ export function addRequisition(
 
   const requisitionsCollection = collection(firestore, 'service-requisitions');
   
-  // We get the next number, but we don't wait for the addDoc to finish
-  // This makes the UI feel fast.
-  getNextGuideNumber(firestore).then(nextGuideNumber => {
-      addDoc(requisitionsCollection, {
-        ...requisitionData,
-        guideNumber: nextGuideNumber,
-        requestDate: Timestamp.fromDate(requisitionData.requestDate),
-        status: 'Pendente', // Default status
-        createdAt: serverTimestamp(),
-      });
+  let guideNumber = `Contrato-${new Date().getTime()}`; // Default for fixed contracts
+  let status = 'Ativo';
+
+  if (requisitionData.type === 'Eventual (Requisição)') {
+    guideNumber = await getNextGuideNumber(firestore);
+    status = 'Pendente';
+  }
+
+  await addDoc(requisitionsCollection, {
+    ...requisitionData,
+    guideNumber,
+    requestDate: Timestamp.fromDate(requisitionData.requestDate),
+    status,
+    createdAt: serverTimestamp(),
   });
 }
 
@@ -80,9 +81,12 @@ export function updateRequisitionStatus(
     }
 
     const requisitionRef = doc(firestore, 'service-requisitions', requisitionId);
-    updateDoc(requisitionRef, { status });
+    
+    let updateData: { status: string, type?: string } = { status };
+    if (status === 'Aprovado') {
+        updateData.type = 'Eventual (Requisição)';
+        updateData.status = 'Ativo';
+    }
+
+    updateDoc(requisitionRef, updateData);
 }
-
-    
-
-    

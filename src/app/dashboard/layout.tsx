@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import Link from 'next/link';
@@ -42,7 +43,7 @@ const navItems = [
     label: 'Serviços',
     subItems: [
         { href: '/dashboard/services', icon: LayoutDashboard, label: 'Gestão de Serviços' },
-        { href: '/dashboard/services/new', icon: FileText, label: 'Nova Requisição' },
+        { href: '/dashboard/services/new', icon: FileText, label: 'Novo Serviço' },
         { href: '/dashboard/services/payment-guide', icon: Wallet, label: 'Guias de Pagamento' },
     ]
   },

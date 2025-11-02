@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { DashboardHeader } from "@/components/dashboard/header";
@@ -77,8 +78,8 @@ export default function ApprovalsPage() {
                             <Badge variant="secondary">{request.status}</Badge>
                         </TableCell>
                         <TableCell className="text-right space-x-2">
-                             <Button variant="outline" size="sm" disabled>
-                                <Eye className="mr-2 h-4 w-4" /> Ver
+                             <Button variant="outline" size="sm" asChild>
+                                <Link href={`/dashboard/workers/${request.workerId}/termination`}><Eye className="mr-2 h-4 w-4" /> Ver</Link>
                             </Button>
                             <Button variant="outline" size="sm">
                             <X className="mr-2 h-4 w-4" /> Rejeitar

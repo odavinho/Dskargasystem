@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 
 const servicesNav = [
     { name: "Gestão de Serviços", href: "/dashboard/services" },
-    { name: "Nova Requisição", href: "/dashboard/services/new" },
+    { name: "Novo Serviço", href: "/dashboard/services/new" },
     { name: "Guias de Pagamento", href: "/dashboard/services/payment-guide" },
 ];
 

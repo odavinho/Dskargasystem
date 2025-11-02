@@ -34,6 +34,8 @@ import { addRequisition } from '@/firebase/firestore/requisitions';
 import { ServiceRequisitionPrintLayout } from '@/components/dashboard/service-requisition-print-layout';
 
 const requisitionSchema = z.object({
+  type: z.enum(['Contrato Fixo', 'Eventual (Requisição)'], { required_error: 'O tipo de serviço é obrigatório.'}),
+  client: z.string().min(1, 'O cliente é obrigatório'),
   guideNumber: z.string().optional(),
   requestingArea: z.string().min(1, 'Área é obrigatória'),
   responsible: z.string().min(1, 'Responsável é obrigatório'),
@@ -72,6 +74,7 @@ export default function NewServicePage() {
       assignedWorkers: [],
       estimatedStaff: 1,
       budget: 0,
+      client: '',
     },
   });
   
@@ -109,7 +112,7 @@ export default function NewServicePage() {
     addRequisition(firestore, data);
     toast({
         title: "Sucesso!",
-        description: "A requisição foi submetida com sucesso.",
+        description: "O serviço foi submetido com sucesso.",
     });
     resetForm();
   };
@@ -135,6 +138,8 @@ export default function NewServicePage() {
         mainActivities: '',
         estimatedTime: '',
         budget: 0,
+        client: '',
+        type: undefined,
     });
   }
   
@@ -154,7 +159,7 @@ export default function NewServicePage() {
 
   return (
     <>
-      <DashboardHeader title="Guia de Requisição de Mão de Obra">
+      <DashboardHeader title="Novo Serviço">
           <div className="print:hidden flex items-center gap-2">
             <Button variant="outline" onClick={resetForm}><Eraser className="mr-2 h-4 w-4" /> Limpar</Button>
             <Button variant="outline" onClick={handlePrint}><Printer className="mr-2 h-4 w-4" /> Imprimir Guia</Button>
@@ -170,17 +175,21 @@ export default function NewServicePage() {
             <div className="lg:col-span-2 space-y-8">
                 <Card>
                     <CardHeader>
-                    <CardTitle className="font-headline">Detalhes da Requisição</CardTitle>
+                    <CardTitle className="font-headline">Detalhes do Serviço</CardTitle>
                     <CardDescription>
-                        Preencha as informações para gerar a guia de requisição de serviço eventual.
+                        Preencha as informações para registar um novo serviço (Contrato Fixo ou Requisição Eventual).
                     </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
+                        <div className="grid md:grid-cols-2 gap-4">
+                            <FormField name="type" control={form.control} render={({ field }) => (<FormItem><FormLabel>Tipo de Serviço</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Selecione o tipo..." /></SelectTrigger></FormControl><SelectContent><SelectItem value="Contrato Fixo">Contrato Fixo</SelectItem><SelectItem value="Eventual (Requisição)">Eventual (Requisição)</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+                            <FormField name="client" control={form.control} render={({ field }) => (<FormItem><FormLabel>Cliente</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Selecione o cliente..." /></SelectTrigger></FormControl><SelectContent>{clients.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>)} />
+                        </div>
                         <div className='grid md:grid-cols-3 gap-4'>
                             <FormItem>
-                                <FormLabel>Nº da Guia</FormLabel>
+                                <FormLabel>Nº da Guia/Ref.</FormLabel>
                                 <FormControl>
-                                    <Input value="A ser gerado" disabled />
+                                    <Input value={formValues.type === 'Eventual (Requisição)' ? "A ser gerado" : "N/A"} disabled />
                                 </FormControl>
                             </FormItem>
                             <FormField name="requestingArea" control={form.control} render={({ field }) => (<FormItem><FormLabel>Área Solicitante</FormLabel><FormControl><Input placeholder="Ex: Produção" {...field} /></FormControl><FormMessage /></FormItem>)} />
@@ -192,7 +201,7 @@ export default function NewServicePage() {
                                 name="requestDate"
                                 render={({ field }) => (
                                     <FormItem className="flex flex-col">
-                                    <FormLabel>Data da Solicitação</FormLabel>
+                                    <FormLabel>Data Início</FormLabel>
                                     <Popover>
                                         <PopoverTrigger asChild>
                                         <FormControl>
@@ -209,9 +218,9 @@ export default function NewServicePage() {
                                 )}
                             />
                             <FormField name="estimatedStaff" control={form.control} render={({ field }) => (<FormItem><FormLabel>Nº Pessoal Estimado</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                            <FormField name="estimatedTime" control={form.control} render={({ field }) => (<FormItem><FormLabel>Tempo Estimado</FormLabel><FormControl><Input placeholder="Ex: 5 dias, 8 horas" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                            <FormField name="estimatedTime" control={form.control} render={({ field }) => (<FormItem><FormLabel>Duração</FormLabel><FormControl><Input placeholder="Ex: 5 dias, 12 meses" {...field} /></FormControl><FormMessage /></FormItem>)} />
                         </div>
-                        <FormField name="reason" control={form.control} render={({ field }) => (<FormItem><FormLabel>Motivo da Solicitação</FormLabel><FormControl><Textarea placeholder="Descreva o motivo..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField name="reason" control={form.control} render={({ field }) => (<FormItem><FormLabel>Objeto do Serviço</FormLabel><FormControl><Textarea placeholder="Descreva o motivo/objeto do serviço..." {...field} /></FormControl><FormMessage /></FormItem>)} />
                         <FormField name="mainActivities" control={form.control} render={({ field }) => (<FormItem><FormLabel>Principais Atividades a Desempenhar</FormLabel><FormControl><Textarea placeholder="Liste as atividades..." {...field} /></FormControl><FormMessage /></FormItem>)} />
                         <FormField name="budget" control={form.control} render={({ field }) => (<FormItem><FormLabel>Orçamento do Serviço (Opcional)</FormLabel><FormControl><Input type="number" placeholder="Kz" value={field.value ?? 0} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>)} />
                     </CardContent>
