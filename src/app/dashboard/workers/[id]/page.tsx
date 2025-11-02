@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { workers } from "@/lib/data";
+import { workers, type Worker } from "@/lib/data";
 import { notFound, useParams, useRouter } from "next/navigation";
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
@@ -73,7 +73,7 @@ const vacationHistory = [
     { start: '2023-08-01', end: '2023-08-15', days: 10, status: 'Aprovado' },
 ];
 
-const performanceHistory = [
+const initialPerformanceHistory = [
     { date: '2024-06-15', evaluator: 'Supervisor A', score: 4.5, notes: 'Excelente desempenho, proativo e colaborativo.' },
     { date: '2023-12-10', evaluator: 'Supervisor A', score: 4.0, notes: 'Bom desempenho, cumpriu todas as metas.' },
 ];
@@ -89,10 +89,13 @@ export default function WorkerDetailPage() {
   const params = useParams();
   const router = useRouter();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
-  const worker = workers.find((w) => w.id === id);
+  
+  const [worker, setWorker] = useState(workers.find((w) => w.id === id));
 
   const [isPrinting, setIsPrinting] = useState<null | 'pass' | 'sheet' | 'payslip'>(null);
   const [payslipData, setPayslipData] = useState<{period: string, netSalary: number} | null>(null);
+  
+  const [performanceHistory, setPerformanceHistory] = useState(initialPerformanceHistory);
   
    useEffect(() => {
     if (isPrinting) {
@@ -115,6 +118,19 @@ export default function WorkerDetailPage() {
   if (!worker) {
     notFound();
   }
+
+  const handleUpdateWorker = (updatedData: Partial<Worker>) => {
+      setWorker(prevWorker => prevWorker ? { ...prevWorker, ...updatedData } : undefined);
+      // NOTE: This updates the state locally. For persistence, data should be in a database.
+  }
+  
+  const handleAddEvaluation = (evaluationData: { evaluator: string, score: number, notes: string }) => {
+    const newEvaluation = {
+        date: new Date().toISOString().split('T')[0], // format to 'YYYY-MM-DD'
+        ...evaluationData
+    };
+    setPerformanceHistory(prev => [newEvaluation, ...prev]);
+  };
   
   const inss = (worker.baseSalary || 0) * 0.03;
   const irt = ((worker.baseSalary || 0) - inss) * 0.10; // Simple calc, might need complex rules
@@ -154,43 +170,55 @@ export default function WorkerDetailPage() {
                         Faça alterações nas informações do trabalhador.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="grid gap-4 py-4">
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="name" className="text-right">Nome</Label>
-                        <Input id="name" defaultValue={worker.name} className="col-span-3" />
+                <form onSubmit={(e) => {
+                    e.preventDefault();
+                    const formData = new FormData(e.currentTarget);
+                    const updatedData = {
+                        name: formData.get('name') as string,
+                        role: formData.get('role') as string,
+                        department: formData.get('department') as string,
+                        baseSalary: Number(formData.get('salary')),
+                        contractStatus: formData.get('status') as Worker['contractStatus'],
+                    };
+                    handleUpdateWorker(updatedData);
+                    (e.currentTarget.closest('[role="dialog"]') as HTMLElement)?.querySelector('[aria-label="Close"]')?.click();
+                }}>
+                    <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="name" className="text-right">Nome</Label>
+                            <Input id="name" name="name" defaultValue={worker.name} className="col-span-3" />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="role" className="text-right">Função</Label>
+                            <Input id="role" name="role" defaultValue={worker.role} className="col-span-3" />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="department" className="text-right">Departamento</Label>
+                            <Input id="department" name="department" defaultValue={worker.department} className="col-span-3" />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="salary" className="text-right">Salário Base</Label>
+                            <Input id="salary" name="salary" type="number" defaultValue={worker.baseSalary} className="col-span-3" />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="status" className="text-right">Estado</Label>
+                            <Select name="status" defaultValue={worker.contractStatus}>
+                                <SelectTrigger className="col-span-3">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="Ativo">Ativo</SelectItem>
+                                    <SelectItem value="Suspenso">Suspenso</SelectItem>
+                                    <SelectItem value="Concluído">Concluído</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
                     </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="role" className="text-right">Função</Label>
-                        <Input id="role" defaultValue={worker.role} className="col-span-3" />
-                    </div>
-                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="department" className="text-right">Departamento</Label>
-                        <Input id="department" defaultValue={worker.department} className="col-span-3" />
-                    </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="salary" className="text-right">Salário Base</Label>
-                        <Input id="salary" type="number" defaultValue={worker.baseSalary} className="col-span-3" />
-                    </div>
-                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="status" className="text-right">Estado</Label>
-                        <Select defaultValue={worker.contractStatus}>
-                            <SelectTrigger className="col-span-3">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="Ativo">Ativo</SelectItem>
-                                <SelectItem value="Suspenso">Suspenso</SelectItem>
-                                <SelectItem value="Concluído">Concluído</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </div>
-                <DialogFooter>
-                    <DialogClose asChild>
-                        <Button type="button" variant="secondary">Cancelar</Button>
-                    </DialogClose>
-                    <Button type="submit">Guardar Alterações</Button>
-                </DialogFooter>
+                    <DialogFooter>
+                        <DialogClose asChild><Button type="button" variant="secondary">Cancelar</Button></DialogClose>
+                        <Button type="submit">Guardar Alterações</Button>
+                    </DialogFooter>
+                </form>
             </DialogContent>
         </Dialog>
       </DashboardHeader>
@@ -426,7 +454,49 @@ export default function WorkerDetailPage() {
                                     </div>
                                     <p className='font-bold text-lg'>4.5 / 5</p>
                                 </div>
-                                <Button>Nova Avaliação</Button>
+                                <Dialog>
+                                    <DialogTrigger asChild>
+                                        <Button>Nova Avaliação</Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>Nova Avaliação de Desempenho</DialogTitle>
+                                            <DialogDescription>
+                                                Registe uma nova avaliação para <span className="font-bold">{worker.name}</span>.
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <form onSubmit={(e) => {
+                                            e.preventDefault();
+                                            const formData = new FormData(e.currentTarget);
+                                            const evaluationData = {
+                                                evaluator: formData.get('evaluator') as string,
+                                                score: Number(formData.get('score')),
+                                                notes: formData.get('notes') as string,
+                                            };
+                                            handleAddEvaluation(evaluationData);
+                                            (e.currentTarget.closest('[role="dialog"]') as HTMLElement)?.querySelector('[aria-label="Close"]')?.click();
+                                        }}>
+                                            <div className="grid gap-4 py-4">
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="evaluator">Avaliador</Label>
+                                                    <Input id="evaluator" name="evaluator" defaultValue="Supervisor A" />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="score">Pontuação (1-5)</Label>
+                                                    <Input id="score" name="score" type="number" min="1" max="5" step="0.1" defaultValue="4" />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="notes">Observações</Label>
+                                                    <Textarea id="notes" name="notes" placeholder="Descreva o desempenho..." />
+                                                </div>
+                                            </div>
+                                            <DialogFooter>
+                                                <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
+                                                <Button type="submit">Guardar Avaliação</Button>
+                                            </DialogFooter>
+                                        </form>
+                                    </DialogContent>
+                                </Dialog>
                            </div>
                             <Table>
                                <TableHeader>
