@@ -11,16 +11,16 @@ interface PrintLayoutProps {
 
 const DetailSection = ({ title, children }: { title: string; children: React.ReactNode }) => (
     <div className="mb-4 break-inside-avoid">
-        <h2 className="font-bold text-base border-b-2 border-black pb-1 mb-2">{title}</h2>
-        <div className="space-y-2">{children}</div>
+        <h2 className="font-bold text-base bg-gray-100 border border-gray-300 p-2 rounded-t-md -mx-2">{title}</h2>
+        <div className="space-y-2 p-2 border border-t-0 rounded-b-md border-gray-300">{children}</div>
     </div>
 );
 
 const DetailItem = ({ label, value }: { label: string; value: React.ReactNode }) => {
     if (!value && typeof value !== 'number') return null;
     return (
-        <div className="grid grid-cols-3 gap-4">
-            <p className="font-semibold col-span-1">{label}:</p>
+        <div className="grid grid-cols-3 gap-4 text-xs py-1 border-b border-gray-200">
+            <p className="font-semibold col-span-1 text-gray-600">{label}:</p>
             <p className="col-span-2">{value}</p>
         </div>
     );
@@ -84,17 +84,17 @@ export function SupervisionReportPrintLayout({ report }: PrintLayoutProps) {
                         <DetailItem label="Briefing de Segurança" value={report.safetyBriefing} />
                     </div>
                     <DetailItem label="Acidentes / Incidentes" value={report.safetyIncidents} />
-                    <DetailItem label="Condições Inseguras Observadas" value={report.safetyUnsafeConditions} />
+                    <DetailItem label="Condições Inseguras" value={report.safetyUnsafeConditions} />
                 </DetailSection>
                 
                  <DetailSection title="V. Questões de Cliente e Pendências">
-                    <DetailItem label="Feedback ou Reclamações do Cliente" value={report.clientFeedback} />
-                    <DetailItem label="Necessidades do Cliente (Próximo Turno)" value={report.clientNeeds} />
+                    <DetailItem label="Feedback do Cliente" value={report.clientFeedback} />
+                    <DetailItem label="Necessidades do Cliente" value={report.clientNeeds} />
                     <DetailItem label="Pendências (Follow-up)" value={report.pendingIssues} />
                 </DetailSection>
 
                  <DetailSection title="VI. Observações e Recomendações">
-                    <DetailItem label="Destaques do Dia (Positivos)" value={report.highlights} />
+                    <DetailItem label="Destaques do Dia" value={report.highlights} />
                     <DetailItem label="Recomendações" value={report.recommendations} />
                 </DetailSection>
             </main>

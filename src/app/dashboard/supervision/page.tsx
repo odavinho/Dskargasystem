@@ -21,7 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Eye, FilePlus, Hourglass, BarChart, ShieldAlert, Loader2, Users, Calendar as CalendarIcon } from "lucide-react";
+import { Eye, FilePlus, Hourglass, BarChart, ShieldAlert, Loader2, Users, Calendar as CalendarIcon, UserX } from "lucide-react";
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, orderBy, Timestamp } from 'firebase/firestore';
 import { format, addDays } from 'date-fns';
@@ -94,6 +94,7 @@ export default function SupervisionPage() {
     const totalHours = filteredReports?.reduce((acc, r) => acc + (r.staffNormalHours || 0) + (r.staffExtraHours || 0), 0) || 0;
     const totalIncidents = filteredReports?.filter(r => r.safetyIncidents && r.safetyIncidents.length > 0).length || 0;
     const totalWorkers = filteredReports?.reduce((acc, r) => acc + r.staffAllocated, 0) || 0;
+    const totalAbsences = filteredReports?.reduce((acc, r) => acc + r.staffAbsences, 0) || 0;
 
 
   return (
@@ -179,14 +180,14 @@ export default function SupervisionPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Horas (Normal+Extra)</CardTitle>
-            <Hourglass className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{loading ? <Loader2 className='h-6 w-6 animate-spin'/> : totalHours.toLocaleString('pt-AO')}</div>
-            <p className="text-xs text-muted-foreground">Horas faturáveis registadas</p>
-          </CardContent>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Faltas / Ausências</CardTitle>
+                <UserX className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">{loading ? <Loader2 className='h-6 w-6 animate-spin'/> : totalAbsences}</div>
+                <p className="text-xs text-muted-foreground">Total de faltas registadas</p>
+            </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
