@@ -37,6 +37,7 @@ import { cn } from '@/lib/utils';
 
 const navItems = [
   { href: '/dashboard', icon: Home, label: 'Painel' },
+  { href: '/dashboard/clients', icon: Contact, label: 'Clientes' },
   { 
     id: 'services',
     icon: Briefcase, 

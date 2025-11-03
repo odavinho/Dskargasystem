@@ -31,7 +31,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Checkbox } from '@/components/ui/checkbox';
-import { Calendar as CalendarIcon, FileDown, Printer, PlusCircle } from "lucide-react";
+import { Calendar as CalendarIcon, FileDown, Printer, PlusCircle, Loader2 } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Separator } from "@/components/ui/separator";
@@ -39,6 +39,9 @@ import { Logo } from "@/components/icons";
 import Image from "next/image";
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
+import { useCollection, useFirestore } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
+import { type Client } from '@/app/dashboard/clients/page';
 
 interface InvoiceItem {
     id: number;
@@ -48,40 +51,17 @@ interface InvoiceItem {
     discount: number;
 }
 
-interface Client {
-    id: string;
-    name: string;
-    nif: string;
-    address: string;
-    province: string;
-    country: string;
-}
-
-const initialClients: Client[] = [
-    {
-        id: 'client-cuca',
-        name: 'CUCA',
-        nif: '5000123456',
-        address: 'Cazenga, Luanda',
-        province: 'Luanda',
-        country: 'Angola'
-    },
-    {
-        id: 'client-nocal',
-        name: 'NOCAL',
-        nif: '5000654321',
-        address: 'Porto de Luanda',
-        province: 'Luanda',
-        country: 'Angola'
-    }
-];
-
 export default function BillingPage() {
+    const firestore = useFirestore();
+    const { data: clients, loading: clientsLoading } = useCollection<Client>(
+        firestore ? query(collection(firestore, 'clients'), orderBy('name')) : null
+    );
+
     const [docType, setDocType] = useState('Fatura');
     const [invoiceNumber, setInvoiceNumber] = useState(`FT ${new Date().getFullYear()}/${Math.floor(Math.random() * 1000)}`);
     
-    const [selectedClientId, setSelectedClientId] = useState(initialClients[0].id);
-    const [clientDetails, setClientDetails] = useState<Client>(initialClients[0]);
+    const [selectedClientId, setSelectedClientId] = useState<string | undefined>();
+    const [clientDetails, setClientDetails] = useState<Partial<Client>>({});
     
     const [issueDate, setIssueDate] = useState<Date | undefined>(new Date());
     const [dueDate, setDueDate] = useState<Date | undefined>();
@@ -104,11 +84,15 @@ export default function BillingPage() {
     }, [docType]);
 
     useEffect(() => {
-        const client = initialClients.find(c => c.id === selectedClientId);
-        if (client) {
-            setClientDetails(client);
+        if (selectedClientId) {
+            const client = clients?.find(c => c.id === selectedClientId);
+            if (client) {
+                setClientDetails(client);
+            }
+        } else {
+            setClientDetails({});
         }
-    }, [selectedClientId]);
+    }, [selectedClientId, clients]);
 
     const handleClientDetailChange = (field: keyof Client, value: string) => {
         setClientDetails(prev => ({...prev, [field]: value }));
@@ -193,10 +177,12 @@ export default function BillingPage() {
             </CardHeader>
             <CardContent className="space-y-4">
                  <div className="space-y-2">
-                    <Select value={selectedClientId} onValueChange={setSelectedClientId}>
-                        <SelectTrigger><SelectValue placeholder="Selecione um cliente para pré-preencher" /></SelectTrigger>
+                    <Select onValueChange={setSelectedClientId} disabled={clientsLoading}>
+                        <SelectTrigger>
+                            <SelectValue placeholder={clientsLoading ? <div className='flex items-center gap-2'><Loader2 className='animate-spin'/> A carregar...</div> : "Selecione um cliente para pré-preencher"} />
+                        </SelectTrigger>
                         <SelectContent>
-                            {initialClients.map(client => (
+                            {clients?.map(client => (
                                 <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>
                             ))}
                         </SelectContent>
@@ -204,19 +190,19 @@ export default function BillingPage() {
                 </div>
                 <div className="space-y-2">
                     <Label>Nome do Cliente</Label>
-                    <Input value={clientDetails.name} onChange={(e) => handleClientDetailChange('name', e.target.value)} />
+                    <Input value={clientDetails.name || ''} onChange={(e) => handleClientDetailChange('name', e.target.value)} />
                 </div>
                 <div className="space-y-2">
                     <Label>NIF</Label>
-                    <Input value={clientDetails.nif} onChange={(e) => handleClientDetailChange('nif', e.target.value)} />
+                    <Input value={clientDetails.nif || ''} onChange={(e) => handleClientDetailChange('nif', e.target.value)} />
                 </div>
                 <div className="space-y-2">
                     <Label>Morada</Label>
-                    <Input value={clientDetails.address} onChange={(e) => handleClientDetailChange('address', e.target.value)} />
+                    <Input value={clientDetails.address || ''} onChange={(e) => handleClientDetailChange('address', e.target.value)} />
                 </div>
                 <div className="space-y-2">
                     <Label>Província</Label>
-                    <Input value={clientDetails.province} onChange={(e) => handleClientDetailChange('province', e.target.value)} />
+                    <Input value={clientDetails.province || ''} onChange={(e) => handleClientDetailChange('province', e.target.value)} />
                 </div>
             </CardContent>
           </Card>
@@ -308,9 +294,9 @@ export default function BillingPage() {
                            </div>
                            <div className="text-xs">
                                 <p className="font-bold">Exmo.(s) Sr(s)</p>
-                                <p>{clientDetails.name}</p>
-                                <p>{clientDetails.address}</p>
-                                <p>{clientDetails.province} - {clientDetails.country}</p>
+                                <p>{clientDetails.name || 'N/A'}</p>
+                                <p>{clientDetails.address || 'N/A'}</p>
+                                <p>{clientDetails.province || 'N/A'} - {clientDetails.country || 'N/A'}</p>
                            </div>
                         </div>
                     </div>
@@ -326,7 +312,7 @@ export default function BillingPage() {
                         </div>
                         <div>
                             <p className="font-bold">Contribuinte</p>
-                            <p>{clientDetails.nif}</p>
+                            <p>{clientDetails.nif || 'N/A'}</p>
                         </div>
                         <div>
                             <p className="font-bold">Vencimento</p>
@@ -416,5 +402,3 @@ export default function BillingPage() {
     </>
   );
 }
-
-    
