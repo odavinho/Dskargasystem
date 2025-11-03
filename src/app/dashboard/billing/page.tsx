@@ -193,9 +193,8 @@ export default function BillingPage() {
             </CardHeader>
             <CardContent className="space-y-4">
                  <div className="space-y-2">
-                    <Label>Selecionar Cliente (Base)</Label>
                     <Select value={selectedClientId} onValueChange={setSelectedClientId}>
-                        <SelectTrigger><SelectValue placeholder="Selecione um cliente" /></SelectTrigger>
+                        <SelectTrigger><SelectValue placeholder="Selecione um cliente para pré-preencher" /></SelectTrigger>
                         <SelectContent>
                             {initialClients.map(client => (
                                 <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>
