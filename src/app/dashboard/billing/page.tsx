@@ -59,18 +59,18 @@ interface Client {
 
 const initialClients: Client[] = [
     {
-        id: 'client-1',
-        name: 'Hotel Ekuikui I',
-        nif: '54170778298',
-        address: 'Rua Torres Garcia, Cidade Alta',
-        province: 'Huambo',
+        id: 'client-cuca',
+        name: 'CUCA',
+        nif: '5000123456',
+        address: 'Cazenga, Luanda',
+        province: 'Luanda',
         country: 'Angola'
     },
     {
-        id: 'client-2',
-        name: 'Cliente B',
-        nif: '12345678901',
-        address: 'Outro Endereço',
+        id: 'client-nocal',
+        name: 'NOCAL',
+        nif: '5000654321',
+        address: 'Porto de Luanda',
         province: 'Luanda',
         country: 'Angola'
     }
@@ -416,3 +416,5 @@ export default function BillingPage() {
     </>
   );
 }
+
+    
