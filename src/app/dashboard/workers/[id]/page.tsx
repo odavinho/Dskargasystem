@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { workers as staticWorkers, type Worker } from "@/lib/data";
 import { notFound, useParams, useRouter } from "next/navigation";
 import { DashboardHeader } from "@/components/dashboard/header";
@@ -38,7 +38,7 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FileText, Gavel, Hand, User, Edit, Upload, ArrowLeft, Briefcase, CalendarClock, Star, LogOut, Download, Clock, CheckCircle, PlusCircle, View, Camera } from "lucide-react";
+import { FileText, Gavel, Hand, User, Edit, Upload, ArrowLeft, Briefcase, CalendarClock, Star, LogOut, Download, Clock, CheckCircle, PlusCircle, View, Camera, Loader2 } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -65,6 +65,8 @@ import { WorkerPayslipPrintLayout } from '@/components/dashboard/worker-payslip-
 import { WorkerDisciplinaryPrintLayout, type DisciplinaryAction } from '@/components/dashboard/worker-disciplinary-print-layout';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
+import { useCollection, useFirestore } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
 
 
 const attendanceHistory = [
@@ -104,7 +106,29 @@ export default function WorkerDetailPage() {
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const { toast } = useToast();
   
-  const [worker, setWorker] = useState(staticWorkers.find((w) => w.id === id));
+  const firestore = useFirestore();
+  const workersQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'workers'), orderBy('name'));
+  }, [firestore]);
+
+  const { data: firestoreWorkers, loading } = useCollection<Worker>(workersQuery);
+  
+  const allWorkers = useMemo(() => {
+    const combinedWorkers = [...staticWorkers, ...(firestoreWorkers || [])];
+    const uniqueWorkers = Array.from(new Map(combinedWorkers.map(item => [item.id, item])).values());
+    return uniqueWorkers;
+  }, [firestoreWorkers]);
+
+  const [worker, setWorker] = useState<Worker | undefined>(allWorkers.find(w => w.id === id));
+  
+  useEffect(() => {
+    if(!loading) {
+      setWorker(allWorkers.find(w => w.id === id));
+    }
+  }, [id, allWorkers, loading]);
+
+  
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isPrinting, setIsPrinting] = useState<null | 'pass' | 'sheet' | 'payslip' | 'disciplinary'>(null);
   const [payslipData, setPayslipData] = useState<{period: string, netSalary: number} | null>(null);
@@ -152,6 +176,13 @@ export default function WorkerDetailPage() {
     }
   }, [isPrinting, worker, payslipData, currentDisciplinaryAction]);
 
+  if (loading) {
+    return (
+        <div className="flex justify-center items-center h-64">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+    );
+  }
 
   if (!worker) {
     notFound();
