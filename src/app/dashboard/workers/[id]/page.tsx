@@ -3,7 +3,8 @@
 'use client';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { workers as staticWorkers, type Worker } from "@/lib/data";
+import { workers as staticWorkers } from "@/lib/data";
+import { type Worker } from "../page";
 import { notFound, useParams, useRouter } from "next/navigation";
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
@@ -120,10 +121,10 @@ export default function WorkerDetailPage() {
     return uniqueWorkers;
   }, [firestoreWorkers]);
 
-  const [worker, setWorker] = useState<Worker | undefined>(allWorkers.find(w => w.id === id));
+  const [worker, setWorker] = useState<Worker | undefined>(undefined);
   
   useEffect(() => {
-    if(!loading) {
+    if(!loading && allWorkers.length > 0) {
       setWorker(allWorkers.find(w => w.id === id));
     }
   }, [id, allWorkers, loading]);
@@ -176,7 +177,7 @@ export default function WorkerDetailPage() {
     }
   }, [isPrinting, worker, payslipData, currentDisciplinaryAction]);
 
-  if (loading) {
+  if (loading || worker === undefined) {
     return (
         <div className="flex justify-center items-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -853,5 +854,3 @@ export default function WorkerDetailPage() {
     </>
   );
 }
-
-    

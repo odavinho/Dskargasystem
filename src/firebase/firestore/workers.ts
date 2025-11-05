@@ -25,17 +25,18 @@ const workersCollection = 'workers';
 export async function addWorker(
   firestore: Firestore,
   workerData: WorkerData
-) {
+): Promise<string> {
   if (!firestore) {
     throw new Error('Firestore is not initialized');
   }
 
   const collectionRef = collection(firestore, workersCollection);
   
-  await addDoc(collectionRef, {
+  const docRef = await addDoc(collectionRef, {
     ...workerData,
     createdAt: serverTimestamp(),
   });
+  return docRef.id;
 }
 
 export async function updateWorker(

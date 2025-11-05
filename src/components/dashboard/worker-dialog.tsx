@@ -80,7 +80,7 @@ export function WorkerDialog({ open, onOpenChange, worker }: WorkerDialogProps) 
                 await updateWorker(firestore, worker.id, data);
                  toast({ title: 'Sucesso!', description: 'Os dados do trabalhador foram atualizados.' });
             } else {
-                await addWorker(firestore, data);
+                const newWorkerId = await addWorker(firestore, data);
                 toast({ title: 'Sucesso!', description: 'O novo trabalhador foi adicionado.' });
             }
             onOpenChange(false);
