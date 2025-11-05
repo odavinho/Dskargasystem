@@ -161,12 +161,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                        <SidebarMenuSub>
                           {item.subItems.map(subItem => (
                             <SidebarMenuSubItem key={subItem.href}>
-                               <SidebarMenuSubButton isActive={pathname === subItem.href}>
-                                <Link href={subItem.href}>
-                                    <subItem.icon />
-                                    <span>{subItem.label}</span>
+                                <Link href={subItem.href} legacyBehavior passHref>
+                                    <SidebarMenuSubButton isActive={pathname === subItem.href}>
+                                        <subItem.icon />
+                                        <span>{subItem.label}</span>
+                                    </SidebarMenuSubButton>
                                 </Link>
-                               </SidebarMenuSubButton>
                             </SidebarMenuSubItem>
                           ))}
                        </SidebarMenuSub>
