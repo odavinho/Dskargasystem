@@ -29,6 +29,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useCollection, useFirestore } from "@/firebase";
 import { collection, query, orderBy } from "firebase/firestore";
 import { WorkerDialog } from "@/components/dashboard/worker-dialog";
+import { workers as staticWorkers } from "@/lib/data";
+
 
 export interface Worker {
   id: string;
@@ -51,8 +53,14 @@ export default function WorkersPage() {
     return query(collection(firestore, 'workers'), orderBy('name'));
   }, [firestore]);
 
-  const { data: workers, loading } = useCollection<Worker>(workersQuery);
+  const { data: firestoreWorkers, loading } = useCollection<Worker>(workersQuery);
   
+  const allWorkers = useMemo(() => {
+    const combinedWorkers = [...staticWorkers, ...(firestoreWorkers || [])];
+    const uniqueWorkers = Array.from(new Map(combinedWorkers.map(item => [item.id, item])).values());
+    return uniqueWorkers;
+  }, [firestoreWorkers]);
+
   const handleEdit = (worker: Worker) => {
     setSelectedWorker(worker);
     setDialogOpen(true);
@@ -114,7 +122,7 @@ export default function WorkersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {workers?.map((worker) => (
+                {allWorkers?.map((worker) => (
                   <TableRow key={worker.id}>
                     <TableCell className="font-medium">{worker.name}</TableCell>
                     <TableCell>{worker.department}</TableCell>
@@ -151,7 +159,7 @@ export default function WorkersPage() {
             </Table>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {workers?.map((worker) => (
+                {allWorkers?.map((worker) => (
                   <Card key={worker.id} className="flex flex-col">
                     <CardHeader className="flex flex-col items-center text-center">
                       <Avatar className="w-16 h-16 mb-4">
