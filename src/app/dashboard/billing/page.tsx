@@ -177,6 +177,7 @@ export default function BillingPage() {
             </CardHeader>
             <CardContent className="space-y-4">
                  <div className="space-y-2">
+                    <Label>Selecionar Cliente (Base)</Label>
                     <Select onValueChange={setSelectedClientId} disabled={clientsLoading}>
                         <SelectTrigger>
                             <SelectValue placeholder={clientsLoading ? <div className='flex items-center gap-2'><Loader2 className='animate-spin'/> A carregar...</div> : "Selecione um cliente para pré-preencher"} />

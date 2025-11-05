@@ -441,7 +441,7 @@ export default function WorkerDetailPage() {
                   <Card>
                       <CardHeader><CardTitle className="font-headline text-lg">Informações Profissionais</CardTitle></CardHeader>
                       <CardContent className="grid md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
-                          <div><p className="text-muted-foreground">Local de Alocação/Cliente</p><p className="font-medium">CUCA</p></div>
+                          <div><p className="text-muted-foreground">Local de Alocação/Cliente</p><p className="font-medium">Cliente A</p></div>
                           <div><p className="text-muted-foreground">Departamento</p><p className="font-medium">{worker.department}</p></div>
                           <div><p className="text-muted-foreground">Estado</p><p className="font-medium">{worker.contractStatus}</p></div>
                           <div><p className="text-muted-foreground">Data de Admissão</p><p className="font-medium">N/A</p></div>
@@ -824,6 +824,3 @@ export default function WorkerDetailPage() {
 }
 
     
-
-
-

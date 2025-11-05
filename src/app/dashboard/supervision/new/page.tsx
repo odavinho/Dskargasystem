@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -186,10 +187,10 @@ export default function NewSupervisionReportPage() {
                          <FormField control={form.control} name="client" render={({ field }) => ( 
                             <FormItem> 
                                 <FormLabel>Cliente / Local</FormLabel> 
-                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={clientsLoading}>
+                                <Select onValueChange={field.onChange} value={field.value} disabled={clientsLoading}>
                                     <FormControl>
                                         <SelectTrigger>
-                                            <SelectValue placeholder="Selecione o cliente..." />
+                                            <SelectValue placeholder={clientsLoading ? 'A carregar...' : 'Selecione o cliente...'} />
                                         </SelectTrigger>
                                     </FormControl>
                                     <SelectContent>
