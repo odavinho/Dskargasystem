@@ -19,11 +19,7 @@ import Link from "next/link";
 export default function DashboardPage() {
   return (
     <>
-      <DashboardHeader title="Painel">
-        <Link href="/dashboard/billing" passHref>
-          <Button>Nova Fatura</Button>
-        </Link>
-      </DashboardHeader>
+      <DashboardHeader title="Painel" />
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
