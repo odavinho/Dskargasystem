@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
@@ -22,15 +22,46 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { MoreHorizontal, Search, UserPlus, List, LayoutGrid } from "lucide-react";
+import { MoreHorizontal, Search, UserPlus, List, LayoutGrid, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useCollection, useFirestore } from "@/firebase";
+import { collection, query, orderBy } from "firebase/firestore";
+import { WorkerDialog } from "@/components/dashboard/worker-dialog";
 
-import { workers } from "@/lib/data";
+export interface Worker {
+  id: string;
+  name: string;
+  department: string;
+  role: string;
+  contractStatus: 'Ativo' | 'Suspenso' | 'Concluído';
+  baseSalary: number;
+  category?: string;
+}
 
 export default function WorkersPage() {
-  const [view, setView] = useState<'list' | 'grid'>('list');
+  const [view, setView] = useState<'list' | 'grid'>('grid');
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [selectedWorker, setSelectedWorker] = useState<Worker | null>(null);
+
+  const firestore = useFirestore();
+  const workersQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'workers'), orderBy('name'));
+  }, [firestore]);
+
+  const { data: workers, loading } = useCollection<Worker>(workersQuery);
+  
+  const handleEdit = (worker: Worker) => {
+    setSelectedWorker(worker);
+    setDialogOpen(true);
+  };
+  
+  const handleAddNew = () => {
+    setSelectedWorker(null);
+    setDialogOpen(true);
+  }
 
   return (
     <>
@@ -53,7 +84,7 @@ export default function WorkersPage() {
                 <span className="sr-only">Grelha</span>
             </Button>
         </div>
-        <Button>
+        <Button onClick={handleAddNew}>
           <UserPlus className="mr-2 h-4 w-4" />
           Adicionar Trabalhador
         </Button>
@@ -67,7 +98,11 @@ export default function WorkersPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {view === 'list' ? (
+          {loading ? (
+            <div className="flex justify-center items-center h-64">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : view === 'list' ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -79,7 +114,7 @@ export default function WorkersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {workers.map((worker) => (
+                {workers?.map((worker) => (
                   <TableRow key={worker.id}>
                     <TableCell className="font-medium">{worker.name}</TableCell>
                     <TableCell>{worker.department}</TableCell>
@@ -104,7 +139,7 @@ export default function WorkersPage() {
                         <DropdownMenuItem asChild>
                           <Link href={`/dashboard/workers/${worker.id}`}>Ver Detalhes</Link>
                         </DropdownMenuItem>
-                        <DropdownMenuItem>Editar</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleEdit(worker)}>Editar</DropdownMenuItem>
                         <DropdownMenuItem>Gerar Folha de Salário</DropdownMenuItem>
                         <DropdownMenuItem className="text-destructive">Rescindir Contrato</DropdownMenuItem>
                       </DropdownMenuContent>
@@ -116,7 +151,7 @@ export default function WorkersPage() {
             </Table>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {workers.map((worker) => (
+                {workers?.map((worker) => (
                   <Card key={worker.id} className="flex flex-col">
                     <CardHeader className="flex flex-col items-center text-center">
                       <Avatar className="w-16 h-16 mb-4">
@@ -146,6 +181,12 @@ export default function WorkersPage() {
           )}
         </CardContent>
       </Card>
+      
+      <WorkerDialog 
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        worker={selectedWorker}
+      />
     </>
   );
 }
