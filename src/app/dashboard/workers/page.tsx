@@ -3,6 +3,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import * as XLSX from 'xlsx';
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Table,
@@ -22,7 +23,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { MoreHorizontal, Search, UserPlus, List, LayoutGrid, Loader2 } from "lucide-react";
+import { MoreHorizontal, Search, UserPlus, List, LayoutGrid, Loader2, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -30,6 +31,7 @@ import { useCollection, useFirestore } from "@/firebase";
 import { collection, query, orderBy } from "firebase/firestore";
 import { WorkerDialog } from "@/components/dashboard/worker-dialog";
 import { workers as staticWorkers } from "@/lib/data";
+import { WorkersReportPrintLayout } from "@/components/dashboard/workers-report-print-layout";
 
 
 export interface Worker {
@@ -46,6 +48,7 @@ export default function WorkersPage() {
   const [view, setView] = useState<'list' | 'grid'>('grid');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedWorker, setSelectedWorker] = useState<Worker | null>(null);
+  const [isPrinting, setIsPrinting] = useState(false);
 
   const firestore = useFirestore();
   const workersQuery = useMemo(() => {
@@ -71,6 +74,35 @@ export default function WorkersPage() {
     setDialogOpen(true);
   }
 
+  const downloadXLSX = () => {
+    if (!allWorkers) return;
+    const worksheet = XLSX.utils.json_to_sheet(allWorkers.map(worker => ({
+      'ID': worker.id,
+      'Nome': worker.name,
+      'Departamento': worker.department,
+      'Função': worker.role,
+      'Categoria': worker.category || 'N/A',
+      'Estado Contrato': worker.contractStatus,
+      'Salário Base': worker.baseSalary,
+    })));
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Trabalhadores');
+    XLSX.writeFile(workbook, 'Relatorio_Trabalhadores.xlsx');
+  };
+
+  const handlePrint = () => {
+    setIsPrinting(true);
+    setTimeout(() => {
+        window.print();
+        setIsPrinting(false);
+    }, 100);
+  };
+  
+  if (isPrinting) {
+    return <WorkersReportPrintLayout workers={allWorkers} />;
+  }
+
+
   return (
     <>
       <DashboardHeader title="Trabalhadores">
@@ -92,6 +124,15 @@ export default function WorkersPage() {
                 <span className="sr-only">Grelha</span>
             </Button>
         </div>
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="outline"><Download className="mr-2 h-4 w-4" /> Baixar Relatório</Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+                <DropdownMenuItem onSelect={downloadXLSX}>Exportar para Excel (.xlsx)</DropdownMenuItem>
+                <DropdownMenuItem onSelect={handlePrint}>Exportar para PDF</DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
         <Button onClick={handleAddNew}>
           <UserPlus className="mr-2 h-4 w-4" />
           Adicionar Trabalhador

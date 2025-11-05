@@ -17,10 +17,11 @@ body {
         margin: 0;
         padding: 0;
     }
-    .print-this, .print-this * {
+    .print-this, .print-this *,
+    .print-only, .print-only * {
         visibility: visible;
     }
-    .print-this {
+    .print-this, .print-only {
         position: absolute;
         left: 0;
         top: 0;
