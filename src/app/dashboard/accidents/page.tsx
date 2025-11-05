@@ -24,6 +24,7 @@ import { AccidentReportDialog } from "@/components/dashboard/accident-report-dia
 import { useCollection, useFirestore } from "@/firebase";
 import { collection, query, orderBy } from "firebase/firestore";
 import { format } from 'date-fns';
+import { type Client } from "@/app/dashboard/clients/page";
 
 interface Accident {
     id: string;
@@ -40,8 +41,16 @@ export default function AccidentsPage() {
     if (!firestore) return null;
     return query(collection(firestore, 'work-accidents'), orderBy('datetime', 'desc'));
   }, [firestore]);
+  
+  const clientsQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'clients'), orderBy('name'));
+  }, [firestore]);
 
-  const { data: accidents, loading } = useCollection<Accident>(accidentsQuery);
+  const { data: accidents, loading: accidentsLoading } = useCollection<Accident>(accidentsQuery);
+  const { data: clients, loading: clientsLoading } = useCollection<Client>(clientsQuery);
+
+  const loading = accidentsLoading || clientsLoading;
 
   const totalAccidents = accidents?.length || 0;
   const severeAccidents = accidents?.filter(a => a.severity === 'grave').length || 0;
@@ -67,7 +76,7 @@ export default function AccidentsPage() {
   return (
     <>
       <DashboardHeader title="Acidentes de Trabalho">
-        <AccidentReportDialog />
+        <AccidentReportDialog clients={clients || []} />
       </DashboardHeader>
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-8">

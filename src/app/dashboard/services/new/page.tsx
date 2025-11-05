@@ -29,9 +29,12 @@ import { CalendarIcon, PlusCircle, Trash2, Users, Printer, Eraser, Search, Loade
 import { Separator } from '@/components/ui/separator';
 import { workers as staticWorkers, type Worker } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore } from '@/firebase';
+import { useCollection, useFirestore } from '@/firebase';
 import { addRequisition } from '@/firebase/firestore/requisitions';
 import { ServiceRequisitionPrintLayout } from '@/components/dashboard/service-requisition-print-layout';
+import { collection, query, orderBy } from 'firebase/firestore';
+import { type Client } from '@/app/dashboard/clients/page';
+
 
 const requisitionSchema = z.object({
   type: z.enum(['Contrato Fixo', 'Eventual (Requisição)'], { required_error: 'O tipo de serviço é obrigatório.'}),
@@ -50,17 +53,15 @@ const requisitionSchema = z.object({
 
 export type RequisitionFormValues = z.infer<typeof requisitionSchema>;
 
-const clients = [
-    { id: 'client-1', name: 'CUCA' },
-    { id: 'client-2', name: 'NOCAL' },
-    { id: 'client-3', name: 'BFA' },
-]
-
 export default function NewServicePage() {
   const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
   const firestore = useFirestore();
   const [isPrinting, setIsPrinting] = useState(false);
+
+  const { data: clients, loading: clientsLoading } = useCollection<Client>(
+    firestore ? query(collection(firestore, 'clients'), orderBy('name')) : null
+  );
   
   const form = useForm<RequisitionFormValues>({
     resolver: zodResolver(requisitionSchema),
@@ -185,7 +186,7 @@ export default function NewServicePage() {
                     <CardContent className="space-y-6">
                         <div className="grid md:grid-cols-2 gap-4">
                             <FormField name="type" control={form.control} render={({ field }) => (<FormItem><FormLabel>Tipo de Serviço</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Selecione o tipo..." /></SelectTrigger></FormControl><SelectContent><SelectItem value="Contrato Fixo">Contrato Fixo</SelectItem><SelectItem value="Eventual (Requisição)">Eventual (Requisição)</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-                            <FormField name="client" control={form.control} render={({ field }) => (<FormItem><FormLabel>Cliente</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Selecione o cliente..." /></SelectTrigger></FormControl><SelectContent>{clients.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>)} />
+                            <FormField name="client" control={form.control} render={({ field }) => (<FormItem><FormLabel>Cliente</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value} disabled={clientsLoading}><FormControl><SelectTrigger><SelectValue placeholder="Selecione o cliente..." /></SelectTrigger></FormControl><SelectContent>{clients?.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>)} />
                         </div>
                         <div className='grid md:grid-cols-3 gap-4'>
                             <FormItem>

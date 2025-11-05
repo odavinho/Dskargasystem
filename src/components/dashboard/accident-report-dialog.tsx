@@ -36,6 +36,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
 import { addAccidentReport } from '@/firebase/firestore/accidents';
 import { workers } from '@/lib/data';
+import { type Client } from '@/app/dashboard/clients/page';
 
 
 const accidentSchema = z.object({
@@ -54,8 +55,12 @@ const accidentSchema = z.object({
 
 type AccidentFormValues = z.infer<typeof accidentSchema>;
 
+interface AccidentReportDialogProps {
+    clients: Client[];
+}
 
-export function AccidentReportDialog() {
+
+export function AccidentReportDialog({ clients }: AccidentReportDialogProps) {
   const { toast } = useToast();
   const firestore = useFirestore();
 
@@ -142,9 +147,9 @@ export function AccidentReportDialog() {
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                             <FormControl><SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger></FormControl>
                             <SelectContent>
-                                <SelectItem value="cuca">CUCA</SelectItem>
-                                <SelectItem value="nocal">NOCAL</SelectItem>
-                                <SelectItem value="bfa">BFA</SelectItem>
+                                {clients.map(client => (
+                                    <SelectItem key={client.id} value={client.name}>{client.name}</SelectItem>
+                                ))}
                                 <SelectItem value="dskarga">Instalações DS Karga</SelectItem>
                             </SelectContent>
                         </Select>

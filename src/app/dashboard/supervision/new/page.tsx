@@ -22,9 +22,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Loader2, Download, CheckCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore } from '@/firebase';
+import { useCollection, useFirestore } from '@/firebase';
 import { addSupervisionReport } from '@/firebase/firestore/supervision';
 import { SupervisionReportPrintLayout } from '@/components/dashboard/supervision-report-print-layout';
+import { collection, query, orderBy } from 'firebase/firestore';
+import { type Client } from '@/app/dashboard/clients/page';
 
 const reportSchema = z.object({
     supervisor: z.string().default('Admin'),
@@ -75,6 +77,10 @@ export default function NewSupervisionReportPage() {
     const [lastReport, setLastReport] = useState<SupervisionReportFormValues | null>(null);
     const [isPrinting, setIsPrinting] = useState(false);
     const [submissionStatus, setSubmissionStatus] = useState<'idle' | 'submitting' | 'success'>('idle');
+
+    const { data: clients, loading: clientsLoading } = useCollection<Client>(
+        firestore ? query(collection(firestore, 'clients'), orderBy('name')) : null
+    );
 
     const form = useForm<SupervisionReportFormValues>({
         resolver: zodResolver(reportSchema),
@@ -177,7 +183,22 @@ export default function NewSupervisionReportPage() {
                         <FormField control={form.control} name="reportDate" render={({ field }) => ( <FormItem> <FormLabel>Data e Turno</FormLabel> <FormControl><Input type="datetime-local" {...field} /></FormControl> <FormMessage /> </FormItem> )} />
                     </div>
                     <div className="grid md:grid-cols-2 gap-4">
-                         <FormField control={form.control} name="client" render={({ field }) => ( <FormItem> <FormLabel>Cliente / Local</FormLabel> <FormControl><Input placeholder="Ex: CUCA, Navio 'Esperança'" {...field} /></FormControl> <FormMessage /> </FormItem> )} />
+                         <FormField control={form.control} name="client" render={({ field }) => ( 
+                            <FormItem> 
+                                <FormLabel>Cliente / Local</FormLabel> 
+                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={clientsLoading}>
+                                    <FormControl>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Selecione o cliente..." />
+                                        </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        {clients?.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage /> 
+                            </FormItem> 
+                        )} />
                          <FormField control={form.control} name="weather" render={({ field }) => ( <FormItem> <FormLabel>Condições Climáticas</FormLabel> <FormControl><Input placeholder="Ex: Chuva fraca, Sol intenso" {...field} /></FormControl> <FormMessage /> </FormItem> )} />
                     </div>
                     <FormField control={form.control} name="activity" render={({ field }) => ( <FormItem> <FormLabel>Atividade Supervisionada</FormLabel> <FormControl><Textarea placeholder="Ex: Carga de contêineres 20', descarga de cimento a granel..." {...field} /></FormControl> <FormMessage /> </FormItem> )} />
@@ -266,5 +287,3 @@ export default function NewSupervisionReportPage() {
     </>
   );
 }
-
-    
