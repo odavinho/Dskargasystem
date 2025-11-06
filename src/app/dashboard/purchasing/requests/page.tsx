@@ -113,7 +113,9 @@ export default function PurchaseRequestsPage() {
                   <TableCell className="font-mono">{request.requestNumber}</TableCell>
                   <TableCell>{request.department}</TableCell>
                   <TableCell className="font-medium">{request.requester}</TableCell>
-                  <TableCell>{format(request.createdAt.toDate(), 'dd/MM/yyyy', { locale: pt })}</TableCell>
+                  <TableCell>
+                    {request.createdAt ? format(request.createdAt.toDate(), 'dd/MM/yyyy', { locale: pt }) : 'A processar...'}
+                  </TableCell>
                   <TableCell>{request.items.length}</TableCell>
                   <TableCell className="text-center">
                     <Badge variant={getStatusVariant(request.status)}>{request.status}</Badge>
