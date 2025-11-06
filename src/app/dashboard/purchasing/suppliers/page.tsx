@@ -1,5 +1,7 @@
+
 'use client';
 
+import { useState } from 'react';
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -18,19 +20,37 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, PlusCircle } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Loader2 } from "lucide-react";
+import { useCollection, useFirestore } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
+import { SupplierDialog, type SupplierFormValues } from '@/components/dashboard/purchasing/supplier-dialog';
 
-const suppliers = [
-    { id: '1', name: 'Papelaria XYZ', nif: '123456789', contact: 'geral@papelaria.com', phone: '912 345 678' },
-    { id: '2', name: 'Fornecedor de EPIs Lda', nif: '987654321', contact: 'comercial@epis.co.ao', phone: '923 456 789' },
-    { id: '3', name: 'Material de Escritório & Cia', nif: '555666777', contact: 'vendas@escritorio.com', phone: '934 567 890' },
-];
+export interface Supplier extends SupplierFormValues {
+    id: string;
+}
 
 export default function PurchaseSuppliersPage() {
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
+
+  const firestore = useFirestore();
+  const suppliersQuery = firestore ? query(collection(firestore, 'suppliers'), orderBy('name')) : null;
+  const { data: suppliers, loading } = useCollection<Supplier>(suppliersQuery);
+
+  const handleAddNew = () => {
+    setSelectedSupplier(null);
+    setDialogOpen(true);
+  };
+  
+  const handleEdit = (supplier: Supplier) => {
+    setSelectedSupplier(supplier);
+    setDialogOpen(true);
+  };
+
   return (
     <>
       <DashboardHeader title="Fornecedores">
-        <Button>
+        <Button onClick={handleAddNew}>
           <PlusCircle className="mr-2 h-4 w-4" /> Adicionar Fornecedor
         </Button>
       </DashboardHeader>
@@ -53,11 +73,13 @@ export default function PurchaseSuppliersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {suppliers.map((supplier) => (
+              {loading ? (
+                 <TableRow><TableCell colSpan={5} className="h-24 text-center"><Loader2 className="animate-spin mx-auto"/></TableCell></TableRow>
+              ) : suppliers?.map((supplier) => (
                 <TableRow key={supplier.id}>
                   <TableCell className="font-medium">{supplier.name}</TableCell>
                   <TableCell>{supplier.nif}</TableCell>
-                  <TableCell>{supplier.contact}</TableCell>
+                  <TableCell>{supplier.contactEmail}</TableCell>
                   <TableCell>{supplier.phone}</TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
@@ -68,18 +90,27 @@ export default function PurchaseSuppliersPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem>Editar</DropdownMenuItem>
-                        <DropdownMenuItem>Ver Histórico de Compras</DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive">Remover</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleEdit(supplier)}>Editar</DropdownMenuItem>
+                        <DropdownMenuItem disabled>Ver Histórico de Compras</DropdownMenuItem>
+                        <DropdownMenuItem className="text-destructive" disabled>Remover</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
                 </TableRow>
               ))}
+              {!loading && suppliers?.length === 0 && (
+                 <TableRow><TableCell colSpan={5} className="h-24 text-center">Nenhum fornecedor encontrado.</TableCell></TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
+
+      <SupplierDialog 
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        supplier={selectedSupplier}
+      />
     </>
   );
 }

@@ -1,5 +1,7 @@
+
 'use client';
 
+import { useMemo } from "react";
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -19,13 +21,16 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, FileText } from "lucide-react";
+import { MoreHorizontal, FileText, Loader2 } from "lucide-react";
+import { useFirestore, useCollection } from "@/firebase";
+import { collection, query, orderBy, Timestamp } from 'firebase/firestore';
+import { format } from "date-fns";
+import { pt } from "date-fns/locale";
+import { useRouter } from "next/navigation";
+import { addPurchaseOrder, updatePurchaseRequestStatus, type PurchaseRequest } from "@/firebase/firestore/purchasing";
+import { useToast } from "@/hooks/use-toast";
+import Link from "next/link";
 
-const purchaseRequests = [
-  { id: 'PR-001', department: 'Logística', requestedBy: 'Admin', date: '2024-07-29', amount: 150000, status: 'Pendente' },
-  { id: 'PR-002', department: 'Administração', requestedBy: 'Helena Pinto', date: '2024-07-28', amount: 45000, status: 'Aprovado' },
-  { id: 'PR-003', department: 'Recursos Humanos', requestedBy: 'Admin', date: '2024-07-27', amount: 80000, status: 'Rejeitado' },
-];
 
 const getStatusVariant = (status: string) => {
     switch (status) {
@@ -37,6 +42,38 @@ const getStatusVariant = (status: string) => {
 };
 
 export default function PurchaseRequestsPage() {
+  const firestore = useFirestore();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const requestsQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'purchase-requests'), orderBy('createdAt', 'desc'));
+  }, [firestore]);
+
+  const { data: purchaseRequests, loading } = useCollection<PurchaseRequest>(requestsQuery);
+
+  const handleUpdateStatus = async (id: string, status: 'Aprovado' | 'Rejeitado') => {
+    if (!firestore) return;
+    try {
+      await updatePurchaseRequestStatus(firestore, id, status);
+      toast({ title: "Sucesso", description: `Solicitação marcada como ${status.toLowerCase()}.` });
+    } catch (error) {
+      toast({ title: "Erro", description: "Não foi possível atualizar o estado.", variant: "destructive"});
+    }
+  }
+
+  const handleGenerateOrder = async (request: PurchaseRequest) => {
+    if (!firestore) return;
+    try {
+      await addPurchaseOrder(firestore, request);
+      toast({ title: "Sucesso", description: "Ordem de compra gerada." });
+      router.push('/dashboard/purchasing/orders');
+    } catch (error) {
+       toast({ title: "Erro", description: "Não foi possível gerar a ordem de compra.", variant: "destructive"});
+    }
+  }
+
   return (
     <>
       <DashboardHeader title="Solicitações de Compra" />
@@ -55,19 +92,29 @@ export default function PurchaseRequestsPage() {
                 <TableHead>Departamento</TableHead>
                 <TableHead>Requisitante</TableHead>
                 <TableHead>Data</TableHead>
-                <TableHead>Valor Estimado</TableHead>
+                <TableHead>Nº Itens</TableHead>
                 <TableHead className="text-center">Estado</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {purchaseRequests.map((request) => (
+              {loading ? (
+                <TableRow>
+                    <TableCell colSpan={7} className="h-24 text-center">
+                        <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+                    </TableCell>
+                </TableRow>
+              ) : purchaseRequests?.length === 0 ? (
+                <TableRow>
+                    <TableCell colSpan={7} className="h-24 text-center">Nenhuma solicitação encontrada.</TableCell>
+                </TableRow>
+              ) : purchaseRequests?.map((request) => (
                 <TableRow key={request.id}>
-                  <TableCell className="font-mono">{request.id}</TableCell>
+                  <TableCell className="font-mono">{request.requestNumber}</TableCell>
                   <TableCell>{request.department}</TableCell>
-                  <TableCell className="font-medium">{request.requestedBy}</TableCell>
-                  <TableCell>{request.date}</TableCell>
-                  <TableCell>{request.amount.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}</TableCell>
+                  <TableCell className="font-medium">{request.requester}</TableCell>
+                  <TableCell>{format(request.createdAt.toDate(), 'dd/MM/yyyy', { locale: pt })}</TableCell>
+                  <TableCell>{request.items.length}</TableCell>
                   <TableCell className="text-center">
                     <Badge variant={getStatusVariant(request.status)}>{request.status}</Badge>
                   </TableCell>
@@ -80,15 +127,15 @@ export default function PurchaseRequestsPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem>Ver Detalhes</DropdownMenuItem>
+                        <DropdownMenuItem asChild><Link href={`/dashboard/purchasing/requests/${request.id}`}>Ver Detalhes</Link></DropdownMenuItem>
                         {request.status === 'Pendente' && (
                           <>
-                            <DropdownMenuItem>Aprovar</DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive">Rejeitar</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleUpdateStatus(request.id, 'Aprovado')}>Aprovar</DropdownMenuItem>
+                            <DropdownMenuItem className="text-destructive" onClick={() => handleUpdateStatus(request.id, 'Rejeitado')}>Rejeitar</DropdownMenuItem>
                           </>
                         )}
                          {request.status === 'Aprovado' && (
-                            <DropdownMenuItem>Gerar Ordem de Compra</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleGenerateOrder(request)}>Gerar Ordem de Compra</DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
                     </DropdownMenu>
