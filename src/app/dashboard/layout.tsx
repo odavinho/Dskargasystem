@@ -81,18 +81,8 @@ const navItems = [
   { href: '/dashboard/attendance', icon: CalendarCheck, label: 'Assiduidade' },
   { href: '/dashboard/payroll', icon: Wallet, label: 'Folha de Pagamento'},
   { href: '/dashboard/accidents', icon: Siren, label: 'Acidentes' },
-  { 
-    id: 'finance',
-    icon: Banknote, 
-    label: 'Gestão Financeira',
-    subItems: [
-        { href: '/dashboard/finance', icon: LayoutDashboard, label: 'Dashboard' },
-        { href: '/dashboard/billing', icon: FileText, label: 'Faturação' },
-        { href: '/dashboard/accounts-payable-receivable', icon: Scale, label: 'Contas a Pagar/Receber' },
-        { href: '/dashboard/cash-flow', icon: Landmark, label: 'Fluxo de Caixa' },
-        { href: '/dashboard/kpi-analysis', icon: GanttChart, label: 'Análise de KPIs' },
-    ]
-  },
+  { href: '/dashboard/billing', icon: FileText, label: 'Faturação' },
+  { href: '/dashboard/cash-flow', icon: Landmark, label: 'Fluxo de Caixa' },
   { 
     id: 'accounting',
     icon: Book, 
@@ -113,7 +103,6 @@ const navItems = [
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({
-    finance: pathname.startsWith('/dashboard/finance') || pathname.startsWith('/dashboard/billing') || pathname.startsWith('/dashboard/cash-flow') || pathname.startsWith('/dashboard/bank-reconciliation') || pathname.startsWith('/dashboard/accounts-payable-receivable') || pathname.startsWith('/dashboard/kpi-analysis') || pathname.startsWith('/dashboard/ai-analysis') || pathname.startsWith('/dashboard/financial-statements'),
     accounting: pathname.startsWith('/dashboard/accounting') || pathname.startsWith('/dashboard/financial-statements'),
     epi: pathname.startsWith('/dashboard/epi'),
     purchasing: pathname.startsWith('/dashboard/purchasing'),

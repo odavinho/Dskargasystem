@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -26,10 +26,7 @@ import * as XLSX from 'xlsx';
 import { format } from "date-fns";
 import { pt } from 'date-fns/locale';
 import { useRouter } from "next/navigation";
-import { useCollection, useFirestore } from "@/firebase";
-import { collection, query, Timestamp } from "firebase/firestore";
-import { pgcAccounts as staticAccounts, PGCAccount } from '@/lib/pgc-data';
-
+import { pgcAccounts, type PGCAccount } from '@/lib/pgc-data';
 
 interface JournalEntryLine {
     accountId: string;
@@ -40,12 +37,11 @@ interface JournalEntryLine {
 
 interface JournalEntry {
     id: string;
-    date: Timestamp;
+    date: Date;
     description: string;
     documentRef?: string;
     lines: JournalEntryLine[];
 }
-
 
 const numberFormat = (value: number) => {
     return new Intl.NumberFormat('pt-AO', {
@@ -57,20 +53,10 @@ const numberFormat = (value: number) => {
 
 export default function BalanceSheetPage() {
     const router = useRouter();
-    const firestore = useFirestore();
-
-    const { data: journalEntries, loading: entriesLoading } = useCollection<JournalEntry>(
-        firestore ? query(collection(firestore, 'journal-entries')) : null
-    );
-
-    const { data: customAccounts, loading: accountsLoading } = useCollection<PGCAccount>(
-        firestore ? query(collection(firestore, 'chart-of-accounts')) : null
-    );
-
-    const allAccounts = useMemo(() => {
-        return [...staticAccounts, ...(customAccounts || [])];
-    }, [customAccounts]);
-
+    // Using mocked data since there's no live connection
+    const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]); 
+    const [accounts, setAccounts] = useState<PGCAccount[]>(pgcAccounts);
+    const [loading, setLoading] = useState(false);
 
     const balanceSheetData = useMemo(() => {
         if (!journalEntries) return null;
@@ -92,7 +78,7 @@ export default function BalanceSheetPage() {
         const equity = [] as { account: string; value: number }[];
         let netIncomeForPeriod = 0;
 
-        allAccounts.forEach(account => {
+        accounts.forEach(account => {
             const balance = balances[account.code] || 0;
             if (balance === 0) return;
 
@@ -100,14 +86,12 @@ export default function BalanceSheetPage() {
             const invertedAccountItem = { account: account.name, value: -balance };
             
             if (account.class.includes('Activo')) {
-                // Simplified: Assuming accounts < 20 are non-current
                 if (parseInt(account.code.split('.')[0]) < 20) {
                     assets.nonCurrent.push(accountItem);
                 } else {
                     assets.current.push(accountItem);
                 }
             } else if (account.class.includes('Passivo')) {
-                 // Simplified: Assuming accounts > 40 are non-current
                  if (parseInt(account.code.split('.')[0]) > 40) {
                     liabilities.nonCurrent.push(invertedAccountItem);
                 } else {
@@ -126,21 +110,12 @@ export default function BalanceSheetPage() {
 
         const totalAssets = assets.current.reduce((sum, item) => sum + item.value, 0) + assets.nonCurrent.reduce((sum, item) => sum + item.value, 0);
         const totalLiabilities = liabilities.current.reduce((sum, item) => sum + item.value, 0) + liabilities.nonCurrent.reduce((sum, item) => sum + item.value, 0);
-        const calculatedEquity = equity.reduce((sum, item) => sum + item.value, 0);
         
-        // The fundamental accounting equation: Assets = Liabilities + Equity
-        // So, Equity = Assets - Liabilities
-        const totalEquityCalculated = totalAssets - totalLiabilities;
-        
-        // This diff can be shown as "Ajuste de Balanço" or "Lucros/Prejuízos Acumulados" if not explicit
-        // For simplicity, we adjust the main equity component if it doesn't balance.
-        // This is a simplified approach. A real accounting system would have more complex equity accounts.
+        return { assets, liabilities, equity, totalAssets, totalLiabilities };
 
-        return { assets, liabilities, equity, totalEquityCalculated };
-
-    }, [journalEntries, allAccounts]);
+    }, [journalEntries, accounts]);
     
-    const isLoading = entriesLoading || accountsLoading;
+    const isLoading = loading;
 
     const totalCurrentAssets = balanceSheetData?.assets.current.reduce((sum, item) => sum + item.value, 0) || 0;
     const totalNonCurrentAssets = balanceSheetData?.assets.nonCurrent.reduce((sum, item) => sum + item.value, 0) || 0;
@@ -152,7 +127,6 @@ export default function BalanceSheetPage() {
     
     const totalEquity = balanceSheetData?.equity.reduce((sum, item) => sum + item.value, 0) || 0;
     const totalLiabilitiesAndEquity = totalLiabilities + totalEquity;
-
 
     const downloadXLSX = () => {
         if (!balanceSheetData) return;

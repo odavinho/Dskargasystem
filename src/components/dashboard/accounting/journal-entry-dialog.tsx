@@ -47,40 +47,12 @@ import {
 } from "@/components/ui/command"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore } from '@/firebase';
-import { addJournalEntry, type JournalEntryFormValues } from '@/firebase/firestore/journal';
 import { FilePlus, CalendarIcon, Trash2, PlusCircle, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { format, toDate } from 'date-fns';
+import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { pgcAccounts as staticAccounts } from '@/lib/pgc-data';
 import { ScrollArea } from '@/components/ui/scroll-area';
-
-
-const transactionTemplates = {
-    'salary': {
-        description: 'Pagamento de salários referente ao mês de ',
-        lines: [
-            { accountId: '631', type: 'debit' },
-            { accountId: '41', type: 'credit' },
-        ]
-    },
-    'sales': {
-        description: 'Venda de mercadorias a ',
-        lines: [
-            { accountId: '43', type: 'debit' }, // Caixa
-            { accountId: '71', type: 'credit' }, // Vendas
-        ]
-    },
-    'purchase': {
-        description: 'Compra de mercadorias a ',
-        lines: [
-            { accountId: '211', type: 'debit' }, // Mercadorias
-            { accountId: '41', type: 'credit' }, // Depósitos à Ordem
-        ]
-    }
-};
-
 
 const entryLineSchema = z.object({
     accountId: z.string().min(1, 'Conta é obrigatória'),
@@ -106,7 +78,31 @@ const journalEntrySchema = z.object({
     }
 });
 
+type JournalEntryFormValues = z.infer<typeof journalEntrySchema>;
 
+const transactionTemplates = {
+    'salary': {
+        description: 'Pagamento de salários referente ao mês de ',
+        lines: [
+            { accountId: '631', type: 'debit' },
+            { accountId: '41', type: 'credit' },
+        ]
+    },
+    'sales': {
+        description: 'Venda de mercadorias a ',
+        lines: [
+            { accountId: '43', type: 'debit' }, // Caixa
+            { accountId: '71', type: 'credit' }, // Vendas
+        ]
+    },
+    'purchase': {
+        description: 'Compra de mercadorias a ',
+        lines: [
+            { accountId: '211', type: 'debit' }, // Mercadorias
+            { accountId: '41', type: 'credit' }, // Depósitos à Ordem
+        ]
+    }
+};
 
 const numberFormat = (value: number) => {
     return new Intl.NumberFormat('pt-AO', {
@@ -116,11 +112,14 @@ const numberFormat = (value: number) => {
     }).format(value);
 };
 
+interface JournalEntryDialogProps {
+    onEntryAdded: (entry: JournalEntryFormValues) => void;
+}
 
-export function JournalEntryDialog() {
+export function JournalEntryDialog({ onEntryAdded }: JournalEntryDialogProps) {
     const { toast } = useToast();
-    const firestore = useFirestore();
     const [open, setOpen] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     
     const form = useForm<JournalEntryFormValues>({
         resolver: zodResolver(journalEntrySchema),
@@ -163,15 +162,14 @@ export function JournalEntryDialog() {
         const currentLines = form.getValues('lines');
         const otherField = field === 'debit' ? 'credit' : 'debit';
         
-        // Update the field that was changed
         currentLines[index][field] = value;
-        // currentLines[index][otherField] = 0; // Ensure only one value per line
+        // currentLines[index][otherField] = 0; // This was removed to allow manual balancing
 
         // Simple auto-balance for 2 lines
-        if(currentLines.length === 2) {
+        if(currentLines.length === 2 && value > 0) {
             const otherIndex = index === 0 ? 1 : 0;
             currentLines[otherIndex][otherField] = value;
-            // currentLines[otherIndex][field] = 0;
+            currentLines[otherIndex][field] = 0;
         }
 
         replace(currentLines);
@@ -187,37 +185,23 @@ export function JournalEntryDialog() {
     const isBalanced = useMemo(() => totals.debit > 0 && Math.abs(totals.debit - totals.credit) < 0.001, [totals]);
 
     const onSubmit = (data: JournalEntryFormValues) => {
-        if (!firestore) {
-            toast({
-                title: "Erro",
-                description: "A base de dados não está disponível.",
-                variant: "destructive"
-            });
-            return;
-        }
-        try {
-            addJournalEntry(firestore, data);
-            toast({
-                title: 'Lançamento Submetido!',
-                description: 'O seu lançamento foi registado com sucesso.',
-            });
-            form.reset({
-                 date: new Date(),
-                 description: '',
-                 documentRef: '',
-                 lines: [
-                     { accountId: '', accountName: '', debit: 0, credit: 0 },
-                     { accountId: '', accountName: '', debit: 0, credit: 0 },
-                 ],
-            });
-            setOpen(false);
-        } catch (error) {
-             toast({
-                title: 'Erro ao Guardar',
-                description: 'Não foi possível guardar o lançamento.',
-                variant: "destructive"
-            });
-        }
+        setIsSubmitting(true);
+        onEntryAdded(data);
+        toast({
+            title: 'Lançamento Adicionado!',
+            description: 'O seu lançamento foi registado localmente com sucesso.',
+        });
+        form.reset({
+             date: new Date(),
+             description: '',
+             documentRef: '',
+             lines: [
+                 { accountId: '', accountName: '', debit: 0, credit: 0 },
+                 { accountId: '', accountName: '', debit: 0, credit: 0 },
+             ],
+        });
+        setIsSubmitting(false);
+        setOpen(false);
     };
 
     const handleAccountSelect = (lineIndex: number, accountCode: string, callback: () => void) => {
@@ -228,7 +212,6 @@ export function JournalEntryDialog() {
         }
         callback();
     }
-
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -374,8 +357,8 @@ export function JournalEntryDialog() {
 
                         <DialogFooter>
                             <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
-                            <Button type="submit" disabled={!isBalanced || form.formState.isSubmitting}>
-                                {form.formState.isSubmitting && <Loader2 className="mr-2 animate-spin"/>}
+                            <Button type="submit" disabled={!isBalanced || isSubmitting}>
+                                {isSubmitting && <Loader2 className="mr-2 animate-spin"/>}
                                 Guardar Lançamento
                             </Button>
                         </DialogFooter>
@@ -385,4 +368,3 @@ export function JournalEntryDialog() {
         </Dialog>
     );
 }
-

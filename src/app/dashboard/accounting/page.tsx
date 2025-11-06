@@ -12,11 +12,9 @@ import {
 import { Book, Landmark, Banknote, FilePlus, FolderKanban, Receipt, TrendingUp, TrendingDown } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { useCollection, useFirestore } from "@/firebase";
 import { useMemo } from "react";
-import { collection, query } from "firebase/firestore";
 import { Loader2 } from "lucide-react";
-
+import { pgcAccounts } from "@/lib/pgc-data";
 
 interface JournalEntryLine {
     accountId: string;
@@ -30,12 +28,35 @@ interface JournalEntry {
     lines: JournalEntryLine[];
 }
 
-export default function AccountingDashboardPage() {
-  const firestore = useFirestore();
+// Mocked journal entries for demonstration
+const journalEntries: JournalEntry[] = [
+    {
+        id: "1",
+        lines: [
+            { accountId: "43", accountName: "Caixa", debit: 850000, credit: 0 },
+            { accountId: "71", accountName: "Vendas", debit: 0, credit: 850000 },
+        ]
+    },
+    {
+        id: "2",
+        lines: [
+            { accountId: "631", accountName: "Remunerações", debit: 1200000, credit: 0 },
+            { accountId: "41", accountName: "Depósitos à Ordem", debit: 0, credit: 1200000 },
+        ]
+    },
+     {
+        id: "3",
+        lines: [
+            { accountId: "26", accountName: "Matérias Subsidiárias, Consumíveis", debit: 350000, credit: 0 },
+            { accountId: "41", accountName: "Depósitos à Ordem", debit: 0, credit: 350000 },
+        ]
+    }
+];
 
-  const { data: journalEntries, loading: entriesLoading } = useCollection<JournalEntry>(
-      firestore ? query(collection(firestore, 'journal-entries')) : null
-  );
+
+export default function AccountingDashboardPage() {
+  
+  const entriesLoading = false; // Mocking loading state
 
   const totals = useMemo(() => {
       if (!journalEntries) return { assets: 0, liabilities: 0, equity: 0, revenue: 0, expenses: 0 };
@@ -55,18 +76,21 @@ export default function AccountingDashboardPage() {
       let expenses = 0;
 
       for (const accountId in balances) {
+          const account = pgcAccounts.find(a => a.code === accountId);
+          if (!account) continue;
+
           const classCode = parseInt(accountId.split('.')[0]);
           const balance = balances[accountId];
 
-          if (classCode >= 10 && classCode < 40) { // Activo
+          if (account.class.includes('Activo')) {
               assets += balance;
-          } else if (classCode >= 40 && classCode < 50) { // Passivo
+          } else if (account.class.includes('Passivo')) {
               liabilities -= balance;
-          } else if (classCode >= 50 && classCode < 60) { // Capital Próprio
+          } else if (account.class.includes('Capital Próprio')) {
               equity -= balance;
-          } else if (classCode >= 60 && classCode < 70) { // Custos
+          } else if (account.class.includes('Custos')) {
               expenses += balance;
-          } else if (classCode >= 70 && classCode < 80) { // Proveitos
+          } else if (account.class.includes('Proveitos')) {
               revenue -= balance;
           }
       }

@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -19,8 +19,6 @@ import {
     TableRow,
   } from "@/components/ui/table";
 import { JournalEntryDialog } from "@/components/dashboard/accounting/journal-entry-dialog";
-import { useCollection, useFirestore } from "@/firebase";
-import { collection, query, orderBy, Timestamp } from "firebase/firestore";
 import { Loader2 } from "lucide-react";
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
@@ -34,7 +32,7 @@ interface JournalEntryLine {
 
 interface JournalEntry {
     id: string;
-    date: Timestamp;
+    date: Date;
     description: string;
     documentRef?: string;
     lines: JournalEntryLine[];
@@ -50,19 +48,17 @@ const numberFormat = (value: number) => {
 };
 
 export default function JournalPage() {
-    const firestore = useFirestore();
+    const [entries, setEntries] = useState<JournalEntry[]>([]);
+    const [loading, setLoading] = useState(false);
 
-    const journalQuery = useMemo(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'journal-entries'), orderBy('date', 'desc'));
-    }, [firestore]);
-
-    const { data: entries, loading } = useCollection<JournalEntry>(journalQuery);
+    const addEntry = (entry: Omit<JournalEntry, 'id'>) => {
+        setEntries(prev => [{ id: `entry-${Date.now()}`, ...entry }, ...prev]);
+    }
 
   return (
     <>
       <DashboardHeader title="Livro Diário - Lançamentos Contabilísticos">
-        <JournalEntryDialog />
+        <JournalEntryDialog onEntryAdded={addEntry} />
       </DashboardHeader>
       <Card>
         <CardHeader>
@@ -103,7 +99,7 @@ export default function JournalPage() {
                                 {lineIndex === 0 ? (
                                     <>
                                         <TableCell rowSpan={entry.lines.length} className="align-top font-medium">
-                                            {format(entry.date.toDate(), 'dd/MM/yyyy', { locale: pt })}
+                                            {format(entry.date, 'dd/MM/yyyy', { locale: pt })}
                                         </TableCell>
                                         <TableCell rowSpan={entry.lines.length} className="align-top text-muted-foreground">
                                             {entry.documentRef}
