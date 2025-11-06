@@ -41,6 +41,19 @@ export default function AttendancePage() {
     const eventualWorkers = useMemo(() => workers.filter(w => w.type === 'Eventual'), [workers]);
 
     useEffect(() => {
+      // Initialize attendance with default values
+      const initialAttendance: Record<string, AttendanceRecord> = {};
+      workers.forEach(worker => {
+        initialAttendance[worker.id] = {
+          entry: '08:00',
+          exit: '17:00',
+          observations: ''
+        };
+      });
+      setAttendance(initialAttendance);
+    }, [workers]);
+
+    useEffect(() => {
       if (isPrinting) {
         const timer = setTimeout(() => {
           window.print();
@@ -61,6 +74,7 @@ export default function AttendancePage() {
     };
     
     const handleSave = () => {
+        console.log('Saving attendance data:', attendance);
         toast({
             title: "Registos Salvos",
             description: "A folha de ponto do dia foi guardada com sucesso.",
@@ -94,7 +108,8 @@ export default function AttendancePage() {
                             <TableCell className="text-center">
                               <Input 
                                 type="time" 
-                                className="w-32 mx-auto" 
+                                className="w-32 mx-auto"
+                                defaultValue="08:00"
                                 onChange={(e) => handleTimeChange(worker.id, 'entry', e.target.value)}
                                 />
                             </TableCell>
@@ -102,6 +117,7 @@ export default function AttendancePage() {
                               <Input 
                                 type="time" 
                                 className="w-32 mx-auto" 
+                                defaultValue="17:00"
                                 onChange={(e) => handleTimeChange(worker.id, 'exit', e.target.value)}
                                 />
                             </TableCell>

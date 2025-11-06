@@ -1,3 +1,7 @@
+
+'use client';
+
+import { useState } from 'react';
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -7,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { FileText, PlayCircle } from "lucide-react";
+import { FileText, PlayCircle, Download } from "lucide-react";
 import {
     Select,
     SelectContent,
@@ -24,12 +28,45 @@ import {
     TableRow,
   } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { format } from 'date-fns';
+import { pt } from 'date-fns/locale';
+
+interface PayrollRun {
+    id: string;
+    period: string;
+    status: 'Pendente de Aprovação' | 'Aprovado' | 'Pago';
+    totalAmount: number;
+    processedAt: Date;
+}
+
+const initialPayrollRuns: PayrollRun[] = [
+    { id: 'pay-2024-07', period: 'Julho 2024', status: 'Pago', totalAmount: 15480000, processedAt: new Date(2024, 6, 25) },
+    { id: 'pay-2024-06', period: 'Junho 2024', status: 'Pago', totalAmount: 15320000, processedAt: new Date(2024, 5, 25) },
+];
+
 
 export default function PayrollPage() {
+    const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>(initialPayrollRuns);
+
+    const handleProcessPayroll = () => {
+        const nextMonth = new Date(payrollRuns[0]?.processedAt || new Date());
+        nextMonth.setMonth(nextMonth.getMonth() + 1);
+
+        const newRun: PayrollRun = {
+            id: `pay-${format(nextMonth, 'yyyy-MM')}`,
+            period: format(nextMonth, 'MMMM yyyy', { locale: pt }),
+            status: 'Pendente de Aprovação',
+            totalAmount: 15650000, // Dummy amount
+            processedAt: new Date(),
+        };
+
+        setPayrollRuns(prev => [newRun, ...prev]);
+    };
+
   return (
     <>
       <DashboardHeader title="Processamento de Salários">
-        <Button>
+        <Button onClick={handleProcessPayroll}>
           <PlayCircle className="mr-2 h-4 w-4" /> Processar Salários do Mês
         </Button>
       </DashboardHeader>
@@ -38,20 +75,20 @@ export default function PayrollPage() {
         <CardHeader>
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-                <CardTitle className="font-headline">Folha de Pagamento</CardTitle>
+                <CardTitle className="font-headline">Histórico de Processamento</CardTitle>
                 <CardDescription>
-                    Gira e processe os salários dos trabalhadores.
+                    Acompanhe e aprove as folhas de pagamento de cada período.
                 </CardDescription>
             </div>
-            <div className="flex items-center gap-4">
-                <Select defaultValue="2024-07">
+             <div className="flex items-center gap-4">
+                <Select defaultValue="all-time">
                     <SelectTrigger className="w-full md:w-[180px]">
-                        <SelectValue placeholder="Selecionar Mês" />
+                        <SelectValue placeholder="Selecionar Período" />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="2024-07">Julho 2024</SelectItem>
-                        <SelectItem value="2024-06">Junho 2024</SelectItem>
-                        <SelectItem value="2024-05">Maio 2024</SelectItem>
+                        <SelectItem value="all-time">Todo o Histórico</SelectItem>
+                        <SelectItem value="2024">2024</SelectItem>
+                        <SelectItem value="2023">2023</SelectItem>
                     </SelectContent>
                 </Select>
             </div>
@@ -61,45 +98,33 @@ export default function PayrollPage() {
             <Table>
                 <TableHeader>
                     <TableRow>
-                        <TableHead>Trabalhador</TableHead>
-                        <TableHead>Salário Bruto</TableHead>
-                        <TableHead>Deduções</TableHead>
-                        <TableHead>Salário Líquido</TableHead>
+                        <TableHead>Período</TableHead>
+                        <TableHead>Data de Processamento</TableHead>
+                        <TableHead>Valor Total</TableHead>
                         <TableHead className="text-center">Estado</TableHead>
                         <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    <TableRow>
-                        <TableCell className="font-medium">Fábio Gomes</TableCell>
-                        <TableCell>Kz 150,000.00</TableCell>
-                        <TableCell>Kz 18,150.00</TableCell>
-                        <TableCell className="font-semibold">Kz 131,850.00</TableCell>
-                        <TableCell className="text-center"><Badge>Pago</Badge></TableCell>
-                        <TableCell className="text-right">
-                            <Button variant="outline" size="sm"><FileText className="mr-2 h-3 w-3" /> Recibo</Button>
-                        </TableCell>
-                    </TableRow>
-                    <TableRow>
-                        <TableCell className="font-medium">Helena Pinto</TableCell>
-                        <TableCell>Kz 180,000.00</TableCell>
-                        <TableCell>Kz 21,780.00</TableCell>
-                        <TableCell className="font-semibold">Kz 158,220.00</TableCell>
-                        <TableCell className="text-center"><Badge>Pago</Badge></TableCell>
-                        <TableCell className="text-right">
-                            <Button variant="outline" size="sm"><FileText className="mr-2 h-3 w-3" /> Recibo</Button>
-                        </TableCell>
-                    </TableRow>
-                    <TableRow>
-                        <TableCell className="font-medium">Joana Almeida</TableCell>
-                        <TableCell>Kz 140,000.00</TableCell>
-                        <TableCell>Kz 16,940.00</TableCell>
-                        <TableCell className="font-semibold">Kz 123,060.00</TableCell>
-                        <TableCell className="text-center"><Badge variant="outline">Pendente</Badge></TableCell>
-                        <TableCell className="text-right">
-                            <Button variant="outline" size="sm"><FileText className="mr-2 h-3 w-3" /> Recibo</Button>
-                        </TableCell>
-                    </TableRow>
+                     {payrollRuns.map(run => (
+                        <TableRow key={run.id}>
+                            <TableCell className="font-medium">{run.period}</TableCell>
+                            <TableCell>{format(run.processedAt, 'dd/MM/yyyy')}</TableCell>
+                            <TableCell>{run.totalAmount.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA'})}</TableCell>
+                            <TableCell className="text-center">
+                                <Badge variant={run.status === 'Pago' ? 'default' : run.status === 'Aprovado' ? 'secondary' : 'outline'}>
+                                    {run.status}
+                                </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                                {run.status === 'Pendente de Aprovação' ? (
+                                    <Button size="sm">Aprovar Folha</Button>
+                                ) : (
+                                    <Button variant="outline" size="sm"><Download className="mr-2 h-3 w-3" /> Baixar Mapa</Button>
+                                )}
+                            </TableCell>
+                        </TableRow>
+                    ))}
                 </TableBody>
             </Table>
         </CardContent>
