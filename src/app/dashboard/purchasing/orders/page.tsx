@@ -91,7 +91,7 @@ export default function PurchaseOrdersPage() {
                   <TableCell className="font-mono">{order.orderNumber}</TableCell>
                   <TableCell className="font-mono">{order.requestNumber}</TableCell>
                   <TableCell className="font-medium">{order.supplierName || 'A definir'}</TableCell>
-                  <TableCell>{format(order.createdAt.toDate(), 'dd/MM/yyyy')}</TableCell>
+                  <TableCell>{order.createdAt ? format(order.createdAt.toDate(), 'dd/MM/yyyy') : 'A processar...'}</TableCell>
                   <TableCell>{order.items.length}</TableCell>
                   <TableCell className="text-center">
                     <Badge variant={getStatusVariant(order.status)}>{order.status}</Badge>
