@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -25,12 +26,9 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore, useCollection } from '@/firebase';
-import { addEpiStock } from '@/firebase/firestore/epis';
 import { Loader2 } from 'lucide-react';
 import { EpiItem } from '@/app/dashboard/epi/page';
 import { EpiSupplier } from '@/app/dashboard/epi/suppliers/page';
-import { collection, query, orderBy } from 'firebase/firestore';
 
 const stockEntrySchema = z.object({
   epiId: z.string().min(1, 'Selecione um item.'),
@@ -47,16 +45,14 @@ interface EpiStockEntryDialogProps {
     epis: EpiItem[];
 }
 
+const mockSuppliers: EpiSupplier[] = [
+    { id: 'sup-1', name: 'Fornecedor de EPIs Lda', category: 'Segurança' },
+    { id: 'sup-2', name: 'Uniformes & Cia', category: 'Vestuário' },
+];
+
 export function EpiStockEntryDialog({ open, onOpenChange, epis }: EpiStockEntryDialogProps) {
     const { toast } = useToast();
-    const firestore = useFirestore();
-
-    const suppliersQuery = useMemo(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'epi-suppliers'), orderBy('name'));
-      }, [firestore]);
-    
-    const { data: suppliers, loading: suppliersLoading } = useCollection<EpiSupplier>(suppliersQuery);
+    const { data: suppliers, loading: suppliersLoading } = { data: mockSuppliers, loading: false};
 
     const form = useForm<StockEntryFormValues>({
         resolver: zodResolver(stockEntrySchema),
@@ -73,20 +69,8 @@ export function EpiStockEntryDialog({ open, onOpenChange, epis }: EpiStockEntryD
     }, [open, form]);
 
     const onSubmit = async (data: StockEntryFormValues) => {
-        if (!firestore) return;
-        try {
-            await addEpiStock(firestore, data);
-            toast({ title: 'Sucesso!', description: 'Stock atualizado com sucesso.' });
-            onOpenChange(false);
-        } catch (error) {
-            console.error(error);
-            const errorMessage = error instanceof Error ? error.message : 'Não foi possível dar entrada do stock.';
-            toast({
-                title: 'Erro!',
-                description: errorMessage,
-                variant: 'destructive',
-            });
-        }
+        toast({ title: 'Sucesso! (Simulação)', description: 'Stock atualizado com sucesso.' });
+        onOpenChange(false);
     };
 
     return (

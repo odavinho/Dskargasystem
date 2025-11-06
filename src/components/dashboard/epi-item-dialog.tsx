@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect } from 'react';
@@ -24,8 +25,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore } from '@/firebase';
-import { addEpiItem, updateEpiItem } from '@/firebase/firestore/epis';
 import { Loader2 } from 'lucide-react';
 import { EpiItem } from '@/app/dashboard/epi/page';
 
@@ -48,7 +47,6 @@ interface EpiItemDialogProps {
 
 export function EpiItemDialog({ open, onOpenChange, item }: EpiItemDialogProps) {
     const { toast } = useToast();
-    const firestore = useFirestore();
 
     const form = useForm<ItemFormValues>({
         resolver: zodResolver(itemSchema),
@@ -73,23 +71,8 @@ export function EpiItemDialog({ open, onOpenChange, item }: EpiItemDialogProps) 
     }, [item, open, form]);
 
     const onSubmit = async (data: ItemFormValues) => {
-        if (!firestore) return;
-        try {
-            if (item) {
-                await updateEpiItem(firestore, item.id, data);
-                toast({ title: 'Sucesso!', description: 'O item foi atualizado.' });
-            } else {
-                await addEpiItem(firestore, data);
-                toast({ title: 'Sucesso!', description: 'O novo item foi adicionado ao inventário.' });
-            }
-            onOpenChange(false);
-        } catch (error) {
-            toast({
-                title: 'Erro!',
-                description: 'Não foi possível guardar o item.',
-                variant: 'destructive',
-            });
-        }
+        toast({ title: 'Sucesso! (Simulação)', description: item ? 'O item foi atualizado.' : 'O novo item foi adicionado.' });
+        onOpenChange(false);
     };
 
     return (

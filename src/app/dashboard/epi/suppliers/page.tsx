@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -19,8 +20,6 @@ import {
     TableHeader,
     TableRow,
   } from "@/components/ui/table";
-import { useCollection, useFirestore } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
 import { EpiSupplierDialog } from '@/components/dashboard/epi-supplier-dialog';
 
 export interface EpiSupplier {
@@ -32,18 +31,16 @@ export interface EpiSupplier {
     email?: string;
 }
 
+const mockSuppliers: EpiSupplier[] = [
+    { id: 'sup-1', name: 'Fornecedor de EPIs Lda', category: 'Segurança', contactPerson: 'Sr. Manuel', phone: '912345678' },
+    { id: 'sup-2', name: 'Uniformes & Cia', category: 'Vestuário', contactPerson: 'Dona Ana', phone: '923456789' },
+];
+
 export default function EpiSuppliersPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedSupplier, setSelectedSupplier] = useState<EpiSupplier | null>(null);
   
-  const firestore = useFirestore();
-
-  const suppliersQuery = useMemo(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'epi-suppliers'), orderBy('name'));
-  }, [firestore]);
-
-  const { data: suppliers, loading } = useCollection<EpiSupplier>(suppliersQuery);
+  const { data: suppliers, loading } = { data: mockSuppliers, loading: false};
 
   const handleAddNew = () => {
     setSelectedSupplier(null);

@@ -21,8 +21,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { EpiDeliveryDialog } from '@/components/dashboard/epi-delivery-dialog';
-import { useCollection, useFirestore } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { useWorkers } from '@/hooks/use-workers';
 import { type Worker } from '@/app/dashboard/workers/page';
@@ -47,24 +45,15 @@ interface EpiDelivery {
   responsible: string; 
 }
 
+const mockDeliveries: EpiDelivery[] = [];
+
 export default function EpiDeliveriesPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
-  const firestore = useFirestore();
-
-  const episQuery = useMemo(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'epis'), orderBy('name'));
-  }, [firestore]);
-
-  const deliveriesQuery = useMemo(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'epi-deliveries'), orderBy('date', 'desc'));
-  }, [firestore]);
-  
   const { workers, loading: workersLoading } = useWorkers();
 
-  const { data: epis, loading: episLoading } = useCollection<EpiItem>(episQuery);
-  const { data: deliveries, loading: deliveriesLoading } = useCollection<EpiDelivery>(deliveriesQuery);
+  // MOCK DATA
+  const { data: epis, loading: episLoading } = { data: [{id: 'epi-1', name: 'Capacete', quantity: 50, category: 'Proteção Cabeça', lowStockThreshold: 10}], loading: false};
+  const { data: deliveries, loading: deliveriesLoading } = { data: mockDeliveries, loading: false};
 
   const isLoading = deliveriesLoading || episLoading || workersLoading;
 

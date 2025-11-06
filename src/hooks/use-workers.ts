@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { type Worker } from '@/app/dashboard/workers/page';
@@ -12,40 +12,40 @@ export interface WorkerWithService extends Worker {
   assignedToService?: boolean;
 }
 
+// THIS IS A MOCK HOOK. IT RETURNS STATIC DATA.
 export function useWorkers() {
-    const firestore = useFirestore();
     const { services, loading: servicesLoading } = useServices();
+    const [workers, setWorkers] = useState<WorkerWithService[]>([]);
+    const [loading, setLoading] = useState(true);
 
-    const workersQuery = useMemo(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'workers'), orderBy('name'));
-    }, [firestore]);
+    useEffect(() => {
+        // Simulate fetching
+        setLoading(true);
+        
+        // Start with static data
+        let baseWorkers = staticWorkers;
+        
+        // Enhance with service data if available
+        if (!servicesLoading && services) {
+            const activeAllocations = new Set<string>();
+            services.forEach(service => {
+                if (service.status === 'Ativo') {
+                    service.assignedWorkers?.forEach(worker => {
+                        activeAllocations.add(worker.id);
+                    });
+                }
+            });
 
-    const { data: firestoreWorkers, loading: workersLoading } = useCollection<Worker>(workersQuery);
+            baseWorkers = baseWorkers.map(worker => ({
+                ...worker,
+                assignedToService: activeAllocations.has(worker.id),
+            }));
+        }
+        
+        setWorkers(baseWorkers as WorkerWithService[]);
+        setLoading(false);
+
+    }, [services, servicesLoading]);
     
-    const workersWithServiceStatus = useMemo(() => {
-        // Use firestoreWorkers if available and has items, otherwise fallback to staticWorkers
-        const baseWorkers = (firestoreWorkers && firestoreWorkers.length > 0) ? firestoreWorkers : staticWorkers;
-        
-        if (!services) return baseWorkers.map(w => ({ ...w, assignedToService: false }));
-        
-        const activeAllocations = new Set<string>();
-        services.forEach(service => {
-            if (service.status === 'Ativo') {
-                service.assignedWorkers?.forEach(worker => {
-                    activeAllocations.add(worker.id);
-                });
-            }
-        });
-
-        return baseWorkers.map(worker => ({
-            ...worker,
-            assignedToService: activeAllocations.has(worker.id),
-        }));
-
-    }, [firestoreWorkers, services]);
-
-    const loading = workersLoading || servicesLoading;
-
-    return { workers: workersWithServiceStatus, loading };
+    return { workers, loading };
 }

@@ -33,9 +33,7 @@ import {
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore } from '@/firebase';
-import { registerEpiDelivery } from '@/firebase/firestore/epis';
-import { Worker } from '@/lib/data';
+import { type Worker } from '@/app/dashboard/workers/page';
 import { Loader2, Truck, FileText } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -62,7 +60,6 @@ type DeliveryFormValues = z.infer<typeof deliverySchema>;
 
 export function EpiDeliveryDialog({ open, onOpenChange, workers, epis }: EpiDeliveryDialogProps) {
   const { toast } = useToast();
-  const firestore = useFirestore();
   const [deliveryDetails, setDeliveryDetails] = useState<DeliveryFormValues & { workerName: string, epiName: string } | null>(null);
 
   const form = useForm<DeliveryFormValues>({
@@ -79,8 +76,6 @@ export function EpiDeliveryDialog({ open, onOpenChange, workers, epis }: EpiDeli
   const maxQuantity = selectedEpi?.quantity ?? 0;
 
   const onSubmit = async (data: DeliveryFormValues) => {
-    if (!firestore) return;
-
     const selectedWorker = workers.find((w) => w.id === data.workerId);
     
     if (!selectedWorker || !selectedEpi) {
@@ -93,27 +88,16 @@ export function EpiDeliveryDialog({ open, onOpenChange, workers, epis }: EpiDeli
         return;
     }
 
-    try {
-      await registerEpiDelivery(firestore, data);
-      toast({
-        title: 'Entrega Registada!',
-        description: `${data.quantity}x ${selectedEpi.name} entregue(s) a ${selectedWorker.name}.`,
-      });
-      setDeliveryDetails({
-          ...data,
-          workerName: selectedWorker.name,
-          epiName: selectedEpi.name
-      });
-      form.reset();
-    } catch (error) {
-      console.error('Error registering delivery: ', error);
-      const errorMessage = error instanceof Error ? error.message : 'Não foi possível registar a entrega.';
-      toast({
-        title: 'Erro ao Registar',
-        description: errorMessage,
-        variant: 'destructive',
-      });
-    }
+    toast({
+      title: 'Entrega Registada! (Simulação)',
+      description: `${data.quantity}x ${selectedEpi.name} entregue(s) a ${selectedWorker.name}.`,
+    });
+    setDeliveryDetails({
+        ...data,
+        workerName: selectedWorker.name,
+        epiName: selectedEpi.name
+    });
+    form.reset();
   };
   
   const handleClose = () => {
@@ -128,9 +112,6 @@ export function EpiDeliveryDialog({ open, onOpenChange, workers, epis }: EpiDeli
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogTrigger asChild>
-        <Button variant="outline"><Truck className="mr-2 h-4 w-4"/> Registo de Entrega</Button>
-      </DialogTrigger>
       <DialogContent className="sm:max-w-md print:shadow-none print:border-none">
         {deliveryDetails ? (
             <div className='pt-8'>

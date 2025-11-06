@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -28,9 +29,6 @@ import {
   } from "@/components/ui/select";
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { useCollection } from '@/firebase';
-import { useFirestore } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { EpiItemDialog } from '@/components/dashboard/epi-item-dialog';
 import { EpiStockEntryDialog } from '@/components/dashboard/epi-stock-entry-dialog';
@@ -45,19 +43,18 @@ export interface EpiItem {
   location?: string;
 }
 
+const mockEpis: EpiItem[] = [
+    { id: 'epi-1', name: 'Capacete de Segurança', category: 'Proteção de Cabeça', quantity: 45, lowStockThreshold: 10, location: 'Armazém A' },
+    { id: 'epi-2', name: 'Óculos de Proteção', category: 'Proteção Ocular', quantity: 8, lowStockThreshold: 15, location: 'Armazém B' },
+    { id: 'epi-3', name: 'Máscara PFF2', category: 'Proteção Respiratória', quantity: 0, lowStockThreshold: 50, location: 'Armazém A' },
+];
+
 export default function EpiInventoryPage() {
   const [itemDialogOpen, setItemDialogOpen] = useState(false);
   const [stockDialogOpen, setStockDialogOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<EpiItem | null>(null);
   
-  const firestore = useFirestore();
-
-  const episQuery = useMemo(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'epis'), orderBy('name'));
-  }, [firestore]);
-
-  const { data: epis, loading: episLoading } = useCollection<EpiItem>(episQuery);
+  const { data: epis, loading: episLoading } = { data: mockEpis, loading: false};
   
   const getStockStatus = (item: EpiItem) => {
     if (item.quantity === 0) {

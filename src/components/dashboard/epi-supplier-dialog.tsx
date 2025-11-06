@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect } from 'react';
@@ -24,8 +25,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore } from '@/firebase';
-import { addEpiSupplier, updateEpiSupplier } from '@/firebase/firestore/epis';
 import { Loader2 } from 'lucide-react';
 import { EpiSupplier } from '@/app/dashboard/epi/suppliers/page';
 
@@ -47,7 +46,6 @@ interface EpiSupplierDialogProps {
 
 export function EpiSupplierDialog({ open, onOpenChange, supplier }: EpiSupplierDialogProps) {
     const { toast } = useToast();
-    const firestore = useFirestore();
 
     const form = useForm<SupplierFormValues>({
         resolver: zodResolver(supplierSchema),
@@ -68,23 +66,8 @@ export function EpiSupplierDialog({ open, onOpenChange, supplier }: EpiSupplierD
     }, [supplier, open, form]);
 
     const onSubmit = async (data: SupplierFormValues) => {
-        if (!firestore) return;
-        try {
-            if (supplier) {
-                await updateEpiSupplier(firestore, supplier.id, data);
-                 toast({ title: 'Sucesso!', description: 'Fornecedor atualizado.' });
-            } else {
-                await addEpiSupplier(firestore, data);
-                toast({ title: 'Sucesso!', description: 'Novo fornecedor adicionado.' });
-            }
-            onOpenChange(false);
-        } catch (error) {
-            toast({
-                title: 'Erro!',
-                description: 'Não foi possível guardar os dados do fornecedor.',
-                variant: 'destructive',
-            });
-        }
+        toast({ title: 'Sucesso! (Simulação)', description: supplier ? 'Fornecedor atualizado.' : 'Novo fornecedor adicionado.' });
+        onOpenChange(false);
     };
 
     return (
