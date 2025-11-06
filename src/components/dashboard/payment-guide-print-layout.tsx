@@ -1,11 +1,11 @@
 
+
 'use client';
 
 import { Logo } from "@/components/icons";
 import { type Service } from "@/hooks/use-services";
 import { type PaymentFormValues, type PaymentCalculatedValues } from "@/app/dashboard/services/payment-guide/page";
 import { format } from 'date-fns';
-import { pt } from 'date-fns/locale';
 import {
   Table,
   TableBody,
@@ -20,6 +20,10 @@ interface PaymentGuidePrintLayoutProps {
     service: Service | null;
     workers: PaymentFormValues['workers'];
     calculatedValues: PaymentCalculatedValues[];
+    rates: {
+      retentionRate: number;
+      inssEmployeeRate: number;
+    }
 }
 
 const numberFormat = (value: number) => {
@@ -30,16 +34,18 @@ const numberFormat = (value: number) => {
     }).format(value);
 };
 
-export function PaymentGuidePrintLayout({ service, workers, calculatedValues }: PaymentGuidePrintLayoutProps) {
+export function PaymentGuidePrintLayout({ service, workers, calculatedValues, rates }: PaymentGuidePrintLayoutProps) {
   if (!service) {
-    return null; // Or a placeholder
+    return null;
   }
 
   const totals = calculatedValues.reduce((acc, curr) => ({
         grossTotal: acc.grossTotal + curr.grossTotal,
+        inss: acc.inss + curr.inss,
+        irt: acc.irt + curr.irt,
         retention: acc.retention + curr.retention,
         netTotal: acc.netTotal + curr.netTotal,
-    }), { grossTotal: 0, retention: 0, netTotal: 0 });
+    }), { grossTotal: 0, inss: 0, irt: 0, retention: 0, netTotal: 0 });
 
   return (
     <div className="w-[210mm] h-[297mm] mx-auto bg-white text-black p-8 flex flex-col">
@@ -69,22 +75,26 @@ export function PaymentGuidePrintLayout({ service, workers, calculatedValues }: 
         <main className="flex-grow">
             <Table>
                 <TableHeader>
-                    <TableRow className="bg-gray-100">
+                    <TableRow className="bg-gray-100 text-[10px]">
                         <TableHead className="text-black">Nome</TableHead>
                         <TableHead className="text-black text-right">Dias</TableHead>
                         <TableHead className="text-black text-right">Valor Dia</TableHead>
                         <TableHead className="text-black text-right">Total Bruto</TableHead>
+                        <TableHead className="text-black text-right">INSS</TableHead>
+                        <TableHead className="text-black text-right">IRT</TableHead>
                         <TableHead className="text-black text-right">Retenção</TableHead>
                         <TableHead className="text-black text-right font-bold">Total Líquido</TableHead>
                     </TableRow>
                 </TableHeader>
-                <TableBody className="text-xs">
+                <TableBody className="text-[10px]">
                     {workers.map((worker, index) => (
                         <TableRow key={worker.id}>
                             <TableCell className="font-medium">{worker.name}</TableCell>
                             <TableCell className="text-right">{worker.daysWorked}</TableCell>
                             <TableCell className="text-right">{numberFormat(worker.dailyValue)}</TableCell>
                             <TableCell className="text-right">{numberFormat(calculatedValues[index].grossTotal)}</TableCell>
+                            <TableCell className="text-right text-red-600">{numberFormat(calculatedValues[index].inss)}</TableCell>
+                            <TableCell className="text-right text-red-600">{numberFormat(calculatedValues[index].irt)}</TableCell>
                             <TableCell className="text-right text-red-600">{numberFormat(calculatedValues[index].retention)}</TableCell>
                             <TableCell className="text-right font-bold">{numberFormat(calculatedValues[index].netTotal)}</TableCell>
                         </TableRow>
@@ -99,7 +109,9 @@ export function PaymentGuidePrintLayout({ service, workers, calculatedValues }: 
                     <h4 className="font-bold text-center border-b border-gray-400 pb-1 mb-2">Sumário</h4>
                     <div className="space-y-1">
                         <div className="flex justify-between"><p>Total Bruto:</p><p>{numberFormat(totals.grossTotal)}</p></div>
-                        <div className="flex justify-between"><p>Total Retenção:</p><p className="text-red-600">{numberFormat(totals.retention)}</p></div>
+                        <div className="flex justify-between"><p>Total INSS ({rates.inssEmployeeRate}%):</p><p className="text-red-600">{numberFormat(totals.inss)}</p></div>
+                        <div className="flex justify-between"><p>Total IRT:</p><p className="text-red-600">{numberFormat(totals.irt)}</p></div>
+                        <div className="flex justify-between"><p>Total Retenção ({rates.retentionRate}%):</p><p className="text-red-600">{numberFormat(totals.retention)}</p></div>
                         <Separator className="my-2 bg-gray-400" />
                         <div className="flex justify-between font-bold text-sm"><p>Total Líquido:</p><p>{numberFormat(totals.netTotal)}</p></div>
                     </div>

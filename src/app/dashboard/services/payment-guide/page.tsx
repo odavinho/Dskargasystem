@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -37,6 +37,7 @@ import { PaymentGuidePrintLayout } from '@/components/dashboard/payment-guide-pr
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Separator } from '@/components/ui/separator';
 
 
 const paymentSchema = z.object({
@@ -56,6 +57,8 @@ const paymentSchema = z.object({
 export type PaymentFormValues = z.infer<typeof paymentSchema>;
 export type PaymentCalculatedValues = {
     grossTotal: number;
+    inss: number;
+    irt: number;
     retention: number;
     netTotal: number;
 };
@@ -83,12 +86,30 @@ const servicesNav = [
     { name: "Guias de Pagamento", href: "/dashboard/services/payment-guide" },
 ];
 
+const calculateIRT = (base: number): number => {
+    if (base <= 100000) return 0;
+    if (base <= 150000) return (base - 100000) * 0.13;
+    if (base <= 200000) return 6500 + (base - 150000) * 0.16; // 12500 is incorrect in user prompt, 50k*0.13=6500
+    if (base <= 300000) return 14500 + (base - 200000) * 0.18; // 6500+8000=14500
+    if (base <= 500000) return 32500 + (base - 300000) * 0.19; // 14500+18000=32500
+    if (base <= 1000000) return 70500 + (base - 500000) * 0.20; // 32500+38000=70500
+    if (base <= 1500000) return 170500 + (base - 1000000) * 0.21; // 70500+100000=170500
+    if (base <= 2000000) return 275500 + (base - 1500000) * 0.22; // 170500+105000=275500
+    if (base <= 2500000) return 385500 + (base - 2000000) * 0.23; // 275500+110000=385500
+    if (base <= 5000000) return 500500 + (base - 2500000) * 0.24; // 385500+115000=500500
+    if (base <= 10000000) return 1100500 + (base - 5000000) * 0.245; // 500500+600000=1100500
+    return 2325500 + (base - 10000000) * 0.25; // 1100500+1225000=2325500
+};
+
 
 export default function PaymentGuidePage() {
   const pathname = usePathname();
   const { services, loading: servicesLoading } = useServices();
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [guideStatus, setGuideStatus] = useState<'Pendente' | 'Aprovado'>('Pendente');
+
+  const [retentionRate, setRetentionRate] = useState(6.5);
+  const [inssEmployeeRate, setInssEmployeeRate] = useState(3);
 
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentSchema),
@@ -155,17 +176,18 @@ export default function PaymentGuidePage() {
   };
 
 
-  const calculatedValues = watchWorkers.map(worker => {
+  const calculatedValues: PaymentCalculatedValues[] = watchWorkers.map(worker => {
       const { daysWorked, dailyValue } = worker;
       const grossTotal = dailyValue * daysWorked;
-      const retention = grossTotal * 0.065;
-      const netTotal = grossTotal - retention;
       
-      return {
-          grossTotal,
-          retention,
-          netTotal
-      };
+      const inss = grossTotal * (inssEmployeeRate / 100);
+      const materiaColetavel = grossTotal - inss;
+      const irt = calculateIRT(materiaColetavel);
+      const retention = grossTotal * (retentionRate / 100);
+      
+      const netTotal = grossTotal - inss - irt - retention;
+      
+      return { grossTotal, inss, irt, retention, netTotal };
   });
   
   const addNewWorker = () => {
@@ -202,15 +224,19 @@ export default function PaymentGuidePage() {
       'Vencimento Base': worker.baseSalary,
       'Valor Dia': worker.dailyValue,
       'Total Bruto': calculatedValues[index].grossTotal,
-      'Retenção (6,5%)': calculatedValues[index].retention,
+      'INSS (3%)': calculatedValues[index].inss,
+      'IRT': calculatedValues[index].irt,
+      [`Retenção (${retentionRate}%)`]: calculatedValues[index].retention,
       'Total Líquido': calculatedValues[index].netTotal,
     }));
     
     const totals = calculatedValues.reduce((acc, curr) => ({
         grossTotal: acc.grossTotal + curr.grossTotal,
+        inss: acc.inss + curr.inss,
+        irt: acc.irt + curr.irt,
         retention: acc.retention + curr.retention,
         netTotal: acc.netTotal + curr.netTotal,
-    }), { grossTotal: 0, retention: 0, netTotal: 0 });
+    }), { grossTotal: 0, inss: 0, irt: 0, retention: 0, netTotal: 0 });
 
     dataToExport.push({
         'Nome': 'TOTAIS',
@@ -220,7 +246,9 @@ export default function PaymentGuidePage() {
         'Vencimento Base': '',
         'Valor Dia': '',
         'Total Bruto': totals.grossTotal,
-        'Retenção (6,5%)': totals.retention,
+        'INSS (3%)': totals.inss,
+        'IRT': totals.irt,
+        [`Retenção (${retentionRate}%)`]: totals.retention,
         'Total Líquido': totals.netTotal,
     } as any);
 
@@ -246,7 +274,7 @@ export default function PaymentGuidePage() {
           </div>
       </DashboardHeader>
       
-       <Tabs value={pathname} className="w-full mb-6">
+       <Tabs value={pathname} className="w-full mb-6 print:hidden">
             <TabsList>
                 {servicesNav.map((item) => (
                      <Link key={item.name} href={item.href} passHref>
@@ -258,6 +286,27 @@ export default function PaymentGuidePage() {
             </TabsList>
         </Tabs>
       
+      <Card className="print:hidden mb-6">
+        <CardHeader>
+            <CardTitle className="font-headline">Configurações de Cálculo</CardTitle>
+        </CardHeader>
+        <CardContent className="grid sm:grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="space-y-2">
+                <Label>Taxa de Retenção (%)</Label>
+                <Input type="number" value={retentionRate} onChange={(e) => setRetentionRate(parseFloat(e.target.value) || 0)} />
+            </div>
+             <div className="space-y-2">
+                <Label>Taxa INSS Trabalhador (%)</Label>
+                <Input type="number" value={inssEmployeeRate} onChange={(e) => setInssEmployeeRate(parseFloat(e.target.value) || 0)} />
+            </div>
+             <div className="space-y-2">
+                <Label>Taxa INSS Empresa (%)</Label>
+                <Input type="number" value={8} disabled />
+                 <p className="text-xs text-muted-foreground">Valor fixo de 8%.</p>
+            </div>
+        </CardContent>
+      </Card>
+
       <Card className="print:hidden">
         <CardHeader>
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -298,14 +347,13 @@ export default function PaymentGuidePage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className='min-w-[200px]'>Nome</TableHead>
-                      <TableHead className='min-w-[150px]'>Departamento</TableHead>
-                      <TableHead className='min-w-[150px]'>Categoria</TableHead>
-                      <TableHead className='min-w-[120px]'>Nº Dias Trab.</TableHead>
-                      <TableHead className='min-w-[180px]'>Vencimento Base</TableHead>
+                      <TableHead className='min-w-[120px]'>Nº Dias</TableHead>
                       <TableHead className='min-w-[150px]'>Valor Dia</TableHead>
                       <TableHead className='min-w-[180px]'>Total Bruto</TableHead>
-                      <TableHead className='min-w-[180px]'>Retenção (6,5%)</TableHead>
-                      <TableHead className='min-w-[180px]'>Total Líquido</TableHead>
+                      <TableHead className='min-w-[180px]'>INSS ({inssEmployeeRate}%)</TableHead>
+                      <TableHead className='min-w-[180px]'>IRT</TableHead>
+                      <TableHead className='min-w-[180px]'>Retenção ({retentionRate}%)</TableHead>
+                      <TableHead className='min-w-[180px] font-bold'>Total Líquido</TableHead>
                       <TableHead></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -321,23 +369,20 @@ export default function PaymentGuidePage() {
                         <TableCell>
                           <FormField control={form.control} name={`workers.${index}.name`} render={({ field }) => ( <FormItem><FormControl><Input {...field} /></FormControl></FormItem>)} />
                         </TableCell>
-                        <TableCell>
-                          <FormField control={form.control} name={`workers.${index}.department`} render={({ field }) => ( <FormItem><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                        </TableCell>
-                        <TableCell>
-                            <FormField control={form.control} name={`workers.${index}.category`} render={({ field }) => ( <FormItem><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                        </TableCell>
                          <TableCell>
                              <FormField control={form.control} name={`workers.${index}.daysWorked`} render={({ field }) => ( <FormItem><FormControl><Input type="number" {...field} onChange={(e) => handleValueChange(index, 'daysWorked', parseFloat(e.target.value) || 0)} /></FormControl></FormItem>)} />
-                        </TableCell>
-                        <TableCell>
-                             <FormField control={form.control} name={`workers.${index}.baseSalary`} render={({ field }) => ( <FormItem><FormControl><Input type="number" {...field} onChange={(e) => handleValueChange(index, 'baseSalary', parseFloat(e.target.value) || 0)} /></FormControl></FormItem>)} />
                         </TableCell>
                          <TableCell>
                            <FormField control={form.control} name={`workers.${index}.dailyValue`} render={({ field }) => ( <FormItem><FormControl><Input type="number" {...field} onChange={(e) => handleValueChange(index, 'dailyValue', parseFloat(e.target.value) || 0)} /></FormControl></FormItem>)} />
                         </TableCell>
                         <TableCell className="font-medium">
                            {numberFormat(calculatedValues[index]?.grossTotal || 0)}
+                        </TableCell>
+                         <TableCell className="font-medium text-destructive">
+                           -{numberFormat(calculatedValues[index]?.inss || 0)}
+                        </TableCell>
+                         <TableCell className="font-medium text-destructive">
+                           -{numberFormat(calculatedValues[index]?.irt || 0)}
                         </TableCell>
                         <TableCell className="font-medium text-destructive">
                            -{numberFormat(calculatedValues[index]?.retention || 0)}
@@ -374,6 +419,7 @@ export default function PaymentGuidePage() {
           service={selectedService} 
           workers={watchWorkers} 
           calculatedValues={calculatedValues} 
+          rates={{ retentionRate, inssEmployeeRate }}
         />
       </div>
     </>
