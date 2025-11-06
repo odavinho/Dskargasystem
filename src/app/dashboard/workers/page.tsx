@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo, useEffect } from "react";
@@ -28,10 +29,8 @@ import { MoreHorizontal, Search, UserPlus, List, LayoutGrid, Loader2, Download }
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useCollection, useFirestore } from "@/firebase";
-import { collection, query, orderBy } from "firebase/firestore";
 import { WorkerDialog, type WorkerFormValues } from "@/components/dashboard/worker-dialog";
-import { workers as staticWorkers } from "@/lib/data";
+import { useWorkers, type WorkerWithService } from "@/hooks/use-workers";
 import { WorkersReportPrintLayout } from "@/components/dashboard/workers-report-print-layout";
 
 
@@ -42,27 +41,15 @@ export interface Worker extends WorkerFormValues {
 export default function WorkersPage() {
   const [view, setView] = useState<'list' | 'grid'>('grid');
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [selectedWorker, setSelectedWorker] = useState<Worker | null>(null);
+  const [selectedWorker, setSelectedWorker] = useState<WorkerWithService | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
 
-  const firestore = useFirestore();
-  const workersQuery = useMemo(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'workers'), orderBy('name'));
-  }, [firestore]);
-
-  const { data: firestoreWorkers, loading } = useCollection<Worker>(workersQuery);
-  
-  const allWorkers = useMemo(() => {
-    const combinedWorkers = [...staticWorkers, ...(firestoreWorkers || [])];
-    const uniqueWorkers = Array.from(new Map(combinedWorkers.map(item => [item.id, item])).values());
-    return uniqueWorkers;
-  }, [firestoreWorkers]);
+  const { workers: allWorkers, loading } = useWorkers();
 
   const fixedWorkers = useMemo(() => allWorkers.filter(w => w.type === 'Fixo'), [allWorkers]);
   const eventualWorkers = useMemo(() => allWorkers.filter(w => w.type === 'Eventual'), [allWorkers]);
 
-  const handleEdit = (worker: Worker) => {
+  const handleEdit = (worker: WorkerWithService) => {
     setSelectedWorker(worker);
     setDialogOpen(true);
   };
@@ -107,7 +94,7 @@ export default function WorkersPage() {
     return <WorkersReportPrintLayout workers={allWorkers} />;
   }
 
-  const renderGrid = (title: string, data: Worker[]) => (
+  const renderGrid = (title: string, data: WorkerWithService[]) => (
     <div className="space-y-4">
         <h2 className="font-headline text-xl font-semibold">{title}</h2>
         {data.length === 0 ? (
@@ -145,7 +132,7 @@ export default function WorkersPage() {
     </div>
   );
 
-  const renderTable = (title: string, data: Worker[]) => (
+  const renderTable = (title: string, data: WorkerWithService[]) => (
      <div className="space-y-4">
         <h2 className="font-headline text-xl font-semibold">{title}</h2>
          {data.length === 0 ? (

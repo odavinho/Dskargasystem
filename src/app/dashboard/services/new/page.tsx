@@ -27,7 +27,6 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { CalendarIcon, PlusCircle, Trash2, Users, Printer, Eraser, Search, Loader2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { workers as staticWorkers } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
 import { addRequisition } from '@/firebase/firestore/requisitions';
@@ -37,6 +36,7 @@ import { useClients } from '@/hooks/use-clients';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useWorkers } from '@/hooks/use-workers';
 import { type Worker } from '@/app/dashboard/workers/page';
 
 
@@ -71,6 +71,7 @@ export default function NewServicePage() {
   const [isPrinting, setIsPrinting] = useState(false);
 
   const { clients, loading: clientsLoading } = useClients();
+  const { workers, loading: workersLoading } = useWorkers();
   
   const form = useForm<RequisitionFormValues>({
     resolver: zodResolver(requisitionSchema),
@@ -154,10 +155,10 @@ export default function NewServicePage() {
   }
   
   const filteredWorkers = useMemo(() => {
-    return staticWorkers.filter(worker =>
+    return workers.filter(worker =>
       worker.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
-  }, [searchTerm]);
+  }, [searchTerm, workers]);
 
   if (isPrinting) {
      return (
@@ -278,7 +279,7 @@ export default function NewServicePage() {
                             <Users className="h-5 w-5"/>
                             Alocar Pessoal (Opcional)
                         </CardTitle>
-                        <CardDescription>Selecione trabalhadores do banco de talentos para este serviço.</CardDescription>
+                        <CardDescription>Selecione trabalhadores do seu quadro de pessoal para este serviço.</CardDescription>
                     </CardHeader>
                     <CardContent className='space-y-4'>
                         <div className="relative">
@@ -291,19 +292,29 @@ export default function NewServicePage() {
                             />
                         </div>
                         <div className="max-h-60 overflow-y-auto pr-2 space-y-2">
-                            {filteredWorkers.map(worker => (
+                            {workersLoading ? (
+                                <div className="flex justify-center items-center py-4">
+                                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                                </div>
+                            ) : filteredWorkers.map(worker => {
+                                const isAlreadyAssignedCurrent = fields.some(w => w.id === worker.id);
+                                const isAssignedToOtherService = worker.assignedToService;
+                                const isDisabled = isAlreadyAssignedCurrent || isAssignedToOtherService;
+
+                                return (
                                 <div key={worker.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
                                     <div>
                                         <p className="font-medium">{worker.name}</p>
                                         <p className="text-xs text-muted-foreground">{worker.role || 'N/A'}</p>
+                                        {isAssignedToOtherService && <p className='text-xs font-bold text-orange-500'>Alocado</p>}
                                     </div>
-                                    <Button type="button" size="sm" variant="outline" onClick={() => addWorker(worker)} disabled={fields.some(w => w.id === worker.id)}>
+                                    <Button type="button" size="sm" variant="outline" onClick={() => addWorker(worker)} disabled={isDisabled}>
                                         <PlusCircle className="mr-2 h-4 w-4" />
                                         Alocar
                                     </Button>
                                 </div>
-                            ))}
-                            {filteredWorkers.length === 0 && (
+                            )})}
+                            {filteredWorkers.length === 0 && !workersLoading && (
                                  <p className="text-sm text-muted-foreground text-center py-4">Nenhum trabalhador encontrado.</p>
                             )}
                         </div>
