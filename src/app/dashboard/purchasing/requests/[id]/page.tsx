@@ -73,7 +73,7 @@ export default function PurchaseRequestDetailPage() {
         if (!request) return;
         const dataToExport = [
             { Chave: 'Nº Solicitação', Valor: request.requestNumber },
-            { Chave: 'Data', Valor: format(request.createdAt.toDate(), 'dd/MM/yyyy') },
+            { Chave: 'Data', Valor: request.createdAt ? format(request.createdAt.toDate(), 'dd/MM/yyyy') : 'N/A' },
             { Chave: 'Departamento', Valor: request.department },
             { Chave: 'Requisitante', Valor: request.requester },
             { Chave: 'Estado', Valor: request.status },
