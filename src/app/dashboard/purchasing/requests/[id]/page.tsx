@@ -123,7 +123,7 @@ export default function PurchaseRequestDetailPage() {
                     <Button variant="outline" onClick={() => router.back()}><ArrowLeft className="mr-2"/>Retroceder</Button>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="outline"><Download className="mr-2"/>Baixar</Button>
+                            <Button><Download className="mr-2"/>Baixar</Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent>
                             <DropdownMenuItem onSelect={handlePrint}>Exportar para PDF</DropdownMenuItem>

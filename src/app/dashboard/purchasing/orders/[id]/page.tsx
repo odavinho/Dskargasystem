@@ -47,7 +47,10 @@ export default function PurchaseOrderDetailPage() {
 
     const { data: order, loading: orderLoading } = useDoc<PurchaseOrder>(orderRef);
     
-    const suppliersQuery = firestore ? query(collection(firestore, 'suppliers'), orderBy('name')) : null;
+    const suppliersQuery = useMemo(() => {
+      if (!firestore) return null;
+      return query(collection(firestore, 'suppliers'), orderBy('name'))
+    },[firestore]);
     const { data: suppliers, loading: suppliersLoading } = useCollection<Supplier>(suppliersQuery);
 
      const handleUpdateStatus = async (status: PurchaseOrder['status']) => {
@@ -113,7 +116,7 @@ export default function PurchaseOrderDetailPage() {
                                 <div>
                                     <CardTitle className="font-headline text-2xl">Detalhes da Ordem de Compra</CardTitle>
                                     <CardDescription>
-                                        Gerada em {format(order.createdAt.toDate(), "dd 'de' MMMM, yyyy", { locale: pt })}
+                                        {order.createdAt ? `Gerada em ${format(order.createdAt.toDate(), "dd 'de' MMMM, yyyy", { locale: pt })}` : 'A processar...'}
                                     </CardDescription>
                                 </div>
                                 <Badge variant={getStatusVariant(order.status)} className="text-base px-4 py-1">{order.status}</Badge>
