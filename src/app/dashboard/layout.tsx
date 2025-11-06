@@ -88,12 +88,9 @@ const navItems = [
     subItems: [
         { href: '/dashboard/finance', icon: LayoutDashboard, label: 'Dashboard' },
         { href: '/dashboard/billing', icon: FileText, label: 'Faturação' },
-        { href: '/dashboard/bank-reconciliation', icon: GitBranch, label: 'Conciliação Bancária' },
         { href: '/dashboard/accounts-payable-receivable', icon: Scale, label: 'Contas a Pagar/Receber' },
         { href: '/dashboard/cash-flow', icon: Landmark, label: 'Fluxo de Caixa' },
         { href: '/dashboard/kpi-analysis', icon: GanttChart, label: 'Análise de KPIs' },
-        { href: '/dashboard/ai-analysis', icon: BrainCircuit, label: 'Análise com IA' },
-        { href: '/dashboard/financial-statements', icon: Receipt, label: 'Demonstrações' },
     ]
   },
   { 
@@ -102,8 +99,8 @@ const navItems = [
     label: 'Gestão Contabilística',
     subItems: [
         { href: '/dashboard/accounting', icon: LayoutDashboard, label: 'Dashboard' },
-        { href: '/dashboard/accounting/chart-of-accounts', icon: FolderKanban, label: 'Plano de Contas' },
         { href: '/dashboard/accounting/journal', icon: Scale, label: 'Lançamentos' },
+        { href: '/dashboard/accounting/chart-of-accounts', icon: FolderKanban, label: 'Plano de Contas' },
         { href: '/dashboard/financial-statements', icon: Receipt, label: 'Demonstrações' },
     ]
   },

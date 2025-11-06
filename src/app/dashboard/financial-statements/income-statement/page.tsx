@@ -1,6 +1,7 @@
 
 'use client';
 
+import { useMemo } from "react";
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -10,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Download, ArrowLeft } from "lucide-react";
+import { Download, ArrowLeft, Loader2 } from "lucide-react";
 import {
     Table,
     TableBody,
@@ -23,7 +24,26 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import * as XLSX from 'xlsx';
 import { format } from "date-fns";
+import { pt } from 'date-fns/locale';
 import { useRouter } from "next/navigation";
+import { useCollection, useFirestore } from "@/firebase";
+import { collection, query, Timestamp } from "firebase/firestore";
+import { pgcAccounts as staticAccounts, PGCAccount } from '@/lib/pgc-data';
+
+interface JournalEntryLine {
+    accountId: string;
+    accountName: string;
+    debit: number;
+    credit: number;
+}
+
+interface JournalEntry {
+    id: string;
+    date: Timestamp;
+    description: string;
+    documentRef?: string;
+    lines: JournalEntryLine[];
+}
 
 
 const numberFormat = (value: number) => {
@@ -34,28 +54,62 @@ const numberFormat = (value: number) => {
 };
 
 
-const incomeStatementData = {
-    revenue: [
-        { account: 'Vendas', value: 8500000 },
-        { account: 'Prestações de Serviços', value: 1500000 },
-    ],
-    expenses: [
-        { account: 'Custo das Mercadorias Vendidas', value: -4200000 },
-        { account: 'Custos com Pessoal', value: -1800000 },
-        { account: 'Fornecimentos e Serviços Externos', value: -1000000 },
-        { account: 'Outros Custos Operacionais', value: -500000 },
-    ]
-};
-
-const totalRevenue = incomeStatementData.revenue.reduce((sum, item) => sum + item.value, 0);
-const totalExpenses = incomeStatementData.expenses.reduce((sum, item) => sum + item.value, 0);
-const netIncome = totalRevenue + totalExpenses;
-
-
 export default function IncomeStatementPage() {
     const router = useRouter();
+    const firestore = useFirestore();
+
+    const { data: journalEntries, loading: entriesLoading } = useCollection<JournalEntry>(
+        firestore ? query(collection(firestore, 'journal-entries')) : null
+    );
+
+    const { data: customAccounts, loading: accountsLoading } = useCollection<PGCAccount>(
+        firestore ? query(collection(firestore, 'chart-of-accounts')) : null
+    );
+
+    const allAccounts = useMemo(() => {
+        return [...staticAccounts, ...(customAccounts || [])];
+    }, [customAccounts]);
+
+
+    const incomeStatementData = useMemo(() => {
+        if (!journalEntries) return null;
+
+        const balances: { [key: string]: number } = {};
+        journalEntries.forEach(entry => {
+            entry.lines.forEach(line => {
+                if (!balances[line.accountId]) {
+                    balances[line.accountId] = 0;
+                }
+                balances[line.accountId] += (line.debit || 0) - (line.credit || 0);
+            });
+        });
+        
+        const revenue: { account: string; value: number }[] = [];
+        const expenses: { account: string; value: number }[] = [];
+
+        allAccounts.forEach(account => {
+            const balance = balances[account.code] || 0;
+            if (balance === 0) return;
+
+            if (account.class.includes('Proveitos')) {
+                revenue.push({ account: account.name, value: -balance });
+            } else if (account.class.includes('Custos')) {
+                expenses.push({ account: account.name, value: balance });
+            }
+        });
+        
+        return { revenue, expenses };
+    }, [journalEntries, allAccounts]);
+    
+    const isLoading = entriesLoading || accountsLoading;
+
+    const totalRevenue = incomeStatementData?.revenue.reduce((sum, item) => sum + item.value, 0) || 0;
+    const totalExpenses = incomeStatementData?.expenses.reduce((sum, item) => sum + item.value, 0) || 0;
+    const netIncome = totalRevenue - totalExpenses;
+
 
     const downloadXLSX = () => {
+        if (!incomeStatementData) return;
         const worksheet = XLSX.utils.json_to_sheet([
             { Grupo: 'Proveitos', 'Sub-Grupo': '', Valor: '' },
             ...incomeStatementData.revenue.map(i => ({ Grupo: '', 'Sub-Grupo': i.account, Valor: i.value })),
@@ -100,9 +154,19 @@ export default function IncomeStatementPage() {
         <Card className="mt-4 print-this">
             <CardHeader>
                 <CardTitle className="font-headline">Demonstração de Resultados</CardTitle>
-                <CardDescription>Desempenho financeiro para o período de Julho de 2024</CardDescription>
+                <CardDescription>Desempenho financeiro para o período atual</CardDescription>
             </CardHeader>
             <CardContent>
+                {isLoading ? (
+                    <div className="flex justify-center items-center h-96">
+                        <Loader2 className="h-12 w-12 animate-spin text-muted-foreground" />
+                    </div>
+                ) : !incomeStatementData || journalEntries?.length === 0 ? (
+                     <div className="text-center text-muted-foreground py-16">
+                        <p>Não existem dados suficientes para gerar o relatório.</p>
+                        <p className="text-sm">Por favor, adicione lançamentos no Livro Diário.</p>
+                    </div>
+                ) : (
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -119,9 +183,9 @@ export default function IncomeStatementPage() {
                         
                         <TableRow className="font-semibold bg-muted/30"><TableCell>Custos</TableCell><TableCell></TableCell></TableRow>
                          {incomeStatementData.expenses.map(item => (
-                            <TableRow key={item.account}><TableCell className="pl-8">{item.account}</TableCell><TableCell className="text-right text-destructive">{numberFormat(item.value)}</TableCell></TableRow>
+                            <TableRow key={item.account}><TableCell className="pl-8">{item.account}</TableCell><TableCell className="text-right text-destructive">({numberFormat(item.value)})</TableCell></TableRow>
                         ))}
-                        <TableRow className="font-semibold"><TableCell>Total de Custos</TableCell><TableCell className="text-right text-destructive">{numberFormat(totalExpenses)}</TableCell></TableRow>
+                        <TableRow className="font-semibold"><TableCell>Total de Custos</TableCell><TableCell className="text-right text-destructive">({numberFormat(totalExpenses)})</TableCell></TableRow>
                     </TableBody>
                     <TableFooter>
                         <TableRow className="bg-muted/50 hover:bg-muted/50">
@@ -130,6 +194,7 @@ export default function IncomeStatementPage() {
                         </TableRow>
                     </TableFooter>
                 </Table>
+                )}
             </CardContent>
          </Card>
     </>
