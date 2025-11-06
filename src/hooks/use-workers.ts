@@ -23,7 +23,7 @@ export function useWorkers() {
     const { data: firestoreWorkers, loading: workersLoading } = useCollection<Worker>(workersQuery);
     
     const workersWithServiceStatus = useMemo(() => {
-        if (!firestoreWorkers || !services) return [];
+        if (!firestoreWorkers || !services) return firestoreWorkers || [];
         
         const activeAllocations = new Set<string>();
         services.forEach(service => {

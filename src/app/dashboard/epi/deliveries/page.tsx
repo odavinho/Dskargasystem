@@ -24,7 +24,9 @@ import { EpiDeliveryDialog } from '@/components/dashboard/epi-delivery-dialog';
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { format } from 'date-fns';
-import { workers as staticWorkers, Worker } from '@/lib/data';
+import { useWorkers } from '@/hooks/use-workers';
+import { type Worker } from '@/app/dashboard/workers/page';
+
 
 interface EpiItem {
   id: string;
@@ -58,13 +60,11 @@ export default function EpiDeliveriesPage() {
     if (!firestore) return null;
     return query(collection(firestore, 'epi-deliveries'), orderBy('date', 'desc'));
   }, [firestore]);
+  
+  const { workers, loading: workersLoading } = useWorkers();
 
   const { data: epis, loading: episLoading } = useCollection<EpiItem>(episQuery);
   const { data: deliveries, loading: deliveriesLoading } = useCollection<EpiDelivery>(deliveriesQuery);
-  
-  // Using static workers for now as they are not in the DB
-  const { data: workers, loading: workersLoading } = {data: staticWorkers, loading: false};
-
 
   const isLoading = deliveriesLoading || episLoading || workersLoading;
 
@@ -73,7 +73,8 @@ export default function EpiDeliveriesPage() {
       <DashboardHeader title="Registo de Entregas">
          <p className="text-sm text-muted-foreground hidden lg:block">Histórico de entregas de material aos colaboradores.</p>
          <div className='flex-1' />
-         <EpiDeliveryDialog open={dialogOpen} onOpenChange={setDialogOpen} workers={workers || []} epis={epis || []} />
+         <Button variant="outline" onClick={() => setDialogOpen(true)}><Truck className="mr-2 h-4 w-4"/> Registo de Entrega</Button>
+         <EpiDeliveryDialog open={dialogOpen} onOpenChange={setDialogOpen} workers={(workers as Worker[]) || []} epis={epis || []} />
       </DashboardHeader>
 
       <Card>
@@ -100,7 +101,7 @@ export default function EpiDeliveriesPage() {
               <TableBody>
                   {deliveries?.map((delivery) => (
                       <TableRow key={delivery.id}>
-                          <TableCell>{format(new Date(delivery.date.seconds * 1000), 'dd/MM/yyyy')}</TableCell>
+                          <TableCell>{delivery.date ? format(new Date(delivery.date.seconds * 1000), 'dd/MM/yyyy') : 'A processar...'}</TableCell>
                           <TableCell className="font-medium">{delivery.workerName}</TableCell>
                           <TableCell>{delivery.quantity}x {delivery.epiName}</TableCell>
                           <TableCell>{delivery.responsible || 'Admin'}</TableCell>
@@ -111,6 +112,13 @@ export default function EpiDeliveriesPage() {
                           </TableCell>
                       </TableRow>
                   ))}
+                   {deliveries?.length === 0 && (
+                        <TableRow>
+                            <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                                Nenhuma entrega registada.
+                            </TableCell>
+                        </TableRow>
+                    )}
               </TableBody>
           </Table>
           )}
