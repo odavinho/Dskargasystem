@@ -19,13 +19,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Upload, FileText, ChevronLeft, ChevronRight, Save, Loader2, Clock, History } from "lucide-react";
+import { FileText, ChevronLeft, ChevronRight, Save, Loader2, Clock, History } from "lucide-react";
 import { Input } from '@/components/ui/input';
 import { useWorkers, type WorkerWithService } from '@/hooks/use-workers';
 import { useToast } from '@/hooks/use-toast';
 import { AttendanceSheetPrintLayout } from '@/components/dashboard/attendance-sheet-print-layout';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
+import { useServices } from '@/hooks/use-services';
 
 interface AttendanceRecord {
     entry: string;
@@ -38,15 +39,19 @@ interface SavedSheet {
     id: string;
     date: Date;
     responsible: string;
+    clientName?: string;
+    attendanceData: Record<string, AttendanceRecord>;
 }
 
 export default function AttendancePage() {
     const { toast } = useToast();
     const { workers, loading } = useWorkers();
+    const { services, loading: servicesLoading } = useServices();
     const [attendance, setAttendance] = useState<Record<string, AttendanceRecord>>({});
     const [isPrinting, setIsPrinting] = useState(false);
     const [savedSheets, setSavedSheets] = useState<SavedSheet[]>([]);
     const [currentDate, setCurrentDate] = useState(new Date());
+    const [sheetToPrint, setSheetToPrint] = useState<SavedSheet | null>(null);
 
 
     const fixedWorkers = useMemo(() => workers.filter(w => w.type === 'Fixo'), [workers]);
@@ -71,6 +76,7 @@ export default function AttendancePage() {
         const timer = setTimeout(() => {
           window.print();
           setIsPrinting(false);
+          setSheetToPrint(null);
         }, 100);
         return () => clearTimeout(timer);
       }
@@ -87,10 +93,22 @@ export default function AttendancePage() {
     };
     
     const handleSave = () => {
+        // Find a client name from the assigned workers for context
+        const assignedWorker = workers.find(w => w.assignedToService);
+        let clientName = 'N/A';
+        if(assignedWorker && services) {
+            const service = services.find(s => s.assignedWorkers?.some(aw => aw.id === assignedWorker.id));
+            if(service) {
+                clientName = service.client;
+            }
+        }
+
         const newSheet: SavedSheet = {
             id: `sheet-${Date.now()}`,
             date: currentDate,
-            responsible: 'Admin' // Placeholder for logged-in user
+            responsible: 'Admin', // Placeholder for logged-in user
+            clientName: clientName,
+            attendanceData: { ...attendance },
         };
         setSavedSheets(prev => [newSheet, ...prev]);
         toast({
@@ -99,7 +117,18 @@ export default function AttendancePage() {
         });
     };
 
-    const handlePrint = () => {
+    const handlePrintCurrent = () => {
+        setSheetToPrint({ 
+            id: 'current', 
+            date: currentDate, 
+            responsible: 'Admin', 
+            attendanceData: attendance,
+        });
+        setIsPrinting(true);
+    };
+
+    const handleViewSaved = (sheet: SavedSheet) => {
+        setSheetToPrint(sheet);
         setIsPrinting(true);
     };
 
@@ -172,15 +201,15 @@ export default function AttendancePage() {
         </Card>
     );
     
-    if (isPrinting) {
-      return <AttendanceSheetPrintLayout workers={workers} attendance={attendance} date={currentDate} />;
+    if (isPrinting && sheetToPrint) {
+      return <AttendanceSheetPrintLayout workers={workers} attendance={sheetToPrint.attendanceData} date={sheetToPrint.date} />;
     }
 
   return (
     <>
       <DashboardHeader title="Gestão de Assiduidade">
          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={handlePrint}>
+            <Button variant="outline" onClick={handlePrintCurrent}>
               <FileText className="mr-2 h-4 w-4" />
               Gerar Folha de Ponto Diária
             </Button>
@@ -231,7 +260,7 @@ export default function AttendancePage() {
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Data</TableHead>
-                                    <TableHead>Responsável</TableHead>
+                                    <TableHead>Cliente</TableHead>
                                     <TableHead className="text-right">Ação</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -246,9 +275,9 @@ export default function AttendancePage() {
                                     savedSheets.map(sheet => (
                                         <TableRow key={sheet.id}>
                                             <TableCell className="font-medium">{format(sheet.date, 'dd/MM/yyyy')}</TableCell>
-                                            <TableCell><Badge variant="secondary">{sheet.responsible}</Badge></TableCell>
+                                            <TableCell><Badge variant="secondary">{sheet.clientName}</Badge></TableCell>
                                             <TableCell className="text-right">
-                                                <Button variant="ghost" size="sm">Ver</Button>
+                                                <Button variant="ghost" size="sm" onClick={() => handleViewSaved(sheet)}>Ver</Button>
                                             </TableCell>
                                         </TableRow>
                                     ))
