@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 
 const CvAnalysisSchema = z.object({
-  cvFile: z.any(),
+  cvFile: z.instanceof(File),
 });
 
 type State = {
