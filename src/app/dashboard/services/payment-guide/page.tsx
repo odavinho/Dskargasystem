@@ -279,9 +279,9 @@ export default function PaymentGuidePage() {
                                 <Loader2 className="h-5 w-5 animate-spin" />
                             </div>
                         ) : (
-                            services?.filter(s => s.status === 'Aprovado' && s.assignedWorkers && s.assignedWorkers.length > 0).map(service => (
+                            services?.filter(s => s.status === 'Aprovado' || s.status === 'Ativo').map(service => (
                                 <SelectItem key={service.id} value={service.id}>
-                                    {service.requestingArea} - {service.guideNumber}
+                                    {service.client} - {service.guideNumber}
                                 </SelectItem>
                             ))
                         )}
