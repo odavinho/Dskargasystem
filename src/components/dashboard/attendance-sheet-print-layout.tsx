@@ -17,15 +17,17 @@ import {
 interface AttendanceRecord {
     entry: string;
     exit: string;
-    observations: string;
+    overtime: string;
+    absence: string;
 }
 
 interface PrintLayoutProps {
     workers: Worker[];
     attendance: Record<string, AttendanceRecord>;
+    date: Date;
 }
 
-export function AttendanceSheetPrintLayout({ workers, attendance }: PrintLayoutProps) {
+export function AttendanceSheetPrintLayout({ workers, attendance, date }: PrintLayoutProps) {
   const today = new Date();
 
   const renderTableForType = (title: string, workerList: Worker[]) => {
@@ -39,19 +41,21 @@ export function AttendanceSheetPrintLayout({ workers, attendance }: PrintLayoutP
                         <TableHead className="text-black w-[200px]">Nome do Trabalhador</TableHead>
                         <TableHead className="text-black text-center">Entrada</TableHead>
                         <TableHead className="text-black text-center">Saída</TableHead>
-                        <TableHead className="text-black">Observações</TableHead>
+                        <TableHead className="text-black text-center">H. Extras</TableHead>
+                        <TableHead className="text-black text-center">Faltas</TableHead>
                         <TableHead className="text-black w-[150px]">Assinatura</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody className="text-xs">
                     {workerList.map(worker => {
-                        const record = attendance[worker.id] || { entry: '', exit: '', observations: '' };
+                        const record = attendance[worker.id] || { entry: '', exit: '', overtime: '', absence: '' };
                         return (
                             <TableRow key={worker.id}>
                                 <TableCell>{worker.name}</TableCell>
                                 <TableCell className="text-center">{record.entry}</TableCell>
                                 <TableCell className="text-center">{record.exit}</TableCell>
-                                <TableCell>{record.observations}</TableCell>
+                                <TableCell className="text-center">{record.overtime}</TableCell>
+                                <TableCell className="text-center">{record.absence}</TableCell>
                                 <TableCell className="border-l"></TableCell>
                             </TableRow>
                         )
@@ -74,7 +78,7 @@ export function AttendanceSheetPrintLayout({ workers, attendance }: PrintLayoutP
             </div>
             <div className="w-1/2 text-right">
                 <h1 className='text-xl font-bold font-headline'>FOLHA DE PONTO DIÁRIA</h1>
-                <p className='text-sm mt-1'>Data: {format(today, "dd 'de' MMMM 'de' yyyy", { locale: pt })}</p>
+                <p className='text-sm mt-1'>Data: {format(date, "dd 'de' MMMM 'de' yyyy", { locale: pt })}</p>
             </div>
         </header>
 

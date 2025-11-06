@@ -36,7 +36,6 @@ import { cn } from '@/lib/utils';
 
 const navItems = [
   { href: '/dashboard', icon: Home, label: 'Painel' },
-  { href: '/dashboard/clients', icon: Contact, label: 'Clientes' },
   { 
     id: 'services',
     icon: Briefcase, 
@@ -109,6 +108,7 @@ const navItems = [
     ]
   },
   { href: '/dashboard/candidates', icon: Users, label: 'Banco de Candidatos' },
+  { href: '/dashboard/clients', icon: Contact, label: 'Clientes' },
   { href: '/dashboard/reports', icon: BarChart, label: 'Relatórios' },
   { href: '/dashboard/settings', icon: Settings, label: 'Configurações' },
 ];
