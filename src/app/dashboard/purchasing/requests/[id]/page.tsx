@@ -103,7 +103,7 @@ export default function PurchaseRequestDetailPage() {
                         <div>
                             <CardTitle className="font-headline text-2xl">Detalhes da Solicitação de Compra</CardTitle>
                             <CardDescription>
-                                Criado por {request.requester} em {request.createdAt ? format(request.createdAt.toDate(), "dd 'de' MMMM, yyyy", { locale: pt }) : '...'}
+                                Criado por {request.requester} em {request.createdAt ? format(request.createdAt.toDate(), "dd 'de' MMMM, yyyy", { locale: pt }) : 'A processar...'}
                             </CardDescription>
                         </div>
                         <Badge variant={getStatusVariant(request.status)} className="text-base px-4 py-1">{request.status}</Badge>
@@ -112,7 +112,7 @@ export default function PurchaseRequestDetailPage() {
                 <CardContent>
                     <div className="grid md:grid-cols-3 gap-4 mb-6">
                         <div><p className="text-sm text-muted-foreground">Departamento</p><p className="font-semibold">{request.department}</p></div>
-                        <div><p className="text-sm text-muted-foreground">Data da Necessidade</p><p className="font-semibold">{request.date ? format(request.date, 'PPP', {locale: pt}) : 'N/A'}</p></div>
+                        <div><p className="text-sm text-muted-foreground">Data da Necessidade</p><p className="font-semibold">{request.date ? format((request.date as unknown as Timestamp).toDate(), 'PPP', {locale: pt}) : 'N/A'}</p></div>
                     </div>
                     <div className="mb-6">
                         <p className="text-sm text-muted-foreground">Justificação</p>
