@@ -90,8 +90,8 @@ export default function PurchaseRequestsPage() {
               <TableRow>
                 <TableHead>Nº Solicitação</TableHead>
                 <TableHead>Departamento</TableHead>
-                <TableHead>Requisitante</TableHead>
-                <TableHead>Data</TableHead>
+                <TableHead>Item Principal Solicitado</TableHead>
+                <TableHead>Data da Necessidade</TableHead>
                 <TableHead>Nº Itens</TableHead>
                 <TableHead className="text-center">Estado</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
@@ -112,9 +112,12 @@ export default function PurchaseRequestsPage() {
                 <TableRow key={request.id}>
                   <TableCell className="font-mono">{request.requestNumber}</TableCell>
                   <TableCell>{request.department}</TableCell>
-                  <TableCell className="font-medium">{request.requester}</TableCell>
+                  <TableCell className="font-medium">
+                    {request.items[0]?.description}
+                    {request.items.length > 1 && ` (+${request.items.length - 1})`}
+                  </TableCell>
                   <TableCell>
-                    {request.createdAt ? format(request.createdAt.toDate(), 'dd/MM/yyyy', { locale: pt }) : 'A processar...'}
+                    {request.date ? format((request.date as unknown as Timestamp).toDate(), 'dd/MM/yyyy', { locale: pt }) : 'A processar...'}
                   </TableCell>
                   <TableCell>{request.items.length}</TableCell>
                   <TableCell className="text-center">

@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { useFirestore, useDoc } from '@/firebase';
 import { doc, Timestamp } from 'firebase/firestore';
@@ -17,6 +17,7 @@ import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { PurchaseRequestPrintLayout } from '@/components/dashboard/purchasing/purchase-request-print-layout';
 
 
 const getStatusVariant = (status: string) => {
@@ -34,6 +35,7 @@ export default function PurchaseRequestDetailPage() {
     const { toast } = useToast();
     const id = params.id as string;
     const firestore = useFirestore();
+    const [isPrinting, setIsPrinting] = useState(false);
 
     const requestRef = useMemo(() => {
         if (!firestore || !id) return null;
@@ -41,6 +43,16 @@ export default function PurchaseRequestDetailPage() {
     }, [firestore, id]);
 
     const { data: request, loading } = useDoc<PurchaseRequest>(requestRef);
+
+    useEffect(() => {
+        if (isPrinting) {
+          const timer = setTimeout(() => {
+            window.print();
+            setIsPrinting(false);
+          }, 100);
+          return () => clearTimeout(timer);
+        }
+    }, [isPrinting]);
 
      const handleUpdateStatus = async (status: 'Aprovado' | 'Rejeitado') => {
         if (!firestore) return;
@@ -64,9 +76,7 @@ export default function PurchaseRequestDetailPage() {
     }
 
     const handlePrint = () => {
-        toast({ title: "Em breve", description: "A funcionalidade de impressão para PDF estará disponível em breve."});
-        // In a real scenario, you'd trigger a print layout component
-        // window.print(); 
+        setIsPrinting(true);
     }
 
     const downloadXLSX = () => {
@@ -100,6 +110,10 @@ export default function PurchaseRequestDetailPage() {
 
     if (!request) {
         return notFound();
+    }
+
+    if (isPrinting) {
+        return <PurchaseRequestPrintLayout request={request} />;
     }
 
     return (
