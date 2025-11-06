@@ -55,7 +55,7 @@ export async function addRequisition(
 
   const requisitionsCollection = collection(firestore, 'service-requisitions');
   
-  let guideNumber = `Contrato-${new Date().getTime()}`; // Default for fixed contracts
+  let guideNumber = `Contrato-${new Date().getTime()}`;
   let status = 'Ativo';
 
   if (requisitionData.type === 'Eventual (Requisição)') {

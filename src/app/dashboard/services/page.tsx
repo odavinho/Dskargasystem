@@ -45,13 +45,14 @@ export default function ServicesPage() {
   const { services, loading } = useServices();
 
   const fixedContracts = useMemo(() => services?.filter(s => s.type === 'Contrato Fixo') || [], [services]);
-  const eventualServices = useMemo(() => services?.filter(s => s.type === 'Eventual (Requisição)' && s.status === 'Ativo') || [], [services]);
+  const eventualServices = useMemo(() => services?.filter(s => s.type === 'Eventual (Requisição)') || [], [services]);
 
   const getStatusVariant = (status: Service['status']) => {
     switch (status) {
         case 'Ativo': return 'default';
         case 'Concluído': return 'secondary';
         case 'Suspenso': return 'destructive';
+        case 'Pendente': return 'outline';
         default: return 'outline';
     }
   }
@@ -238,5 +239,3 @@ export default function ServicesPage() {
     </>
   );
 }
-
-    
