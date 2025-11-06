@@ -6,6 +6,7 @@ import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { type Worker } from '@/app/dashboard/workers/page';
 import { useServices, type Service } from './use-services';
+import { workers as staticWorkers } from '@/lib/data';
 
 export interface WorkerWithService extends Worker {
   assignedToService?: boolean;
@@ -23,7 +24,10 @@ export function useWorkers() {
     const { data: firestoreWorkers, loading: workersLoading } = useCollection<Worker>(workersQuery);
     
     const workersWithServiceStatus = useMemo(() => {
-        if (!firestoreWorkers || !services) return firestoreWorkers || [];
+        // Use firestoreWorkers if available and has items, otherwise fallback to staticWorkers
+        const baseWorkers = (firestoreWorkers && firestoreWorkers.length > 0) ? firestoreWorkers : staticWorkers;
+        
+        if (!services) return baseWorkers.map(w => ({ ...w, assignedToService: false }));
         
         const activeAllocations = new Set<string>();
         services.forEach(service => {
@@ -34,7 +38,7 @@ export function useWorkers() {
             }
         });
 
-        return firestoreWorkers.map(worker => ({
+        return baseWorkers.map(worker => ({
             ...worker,
             assignedToService: activeAllocations.has(worker.id),
         }));
