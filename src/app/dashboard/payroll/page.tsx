@@ -32,6 +32,7 @@ import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import * as XLSX from 'xlsx';
 import { useToast } from '@/hooks/use-toast';
+import { useWorkers } from '@/hooks/use-workers';
 
 interface PayrollRun {
     id: string;
@@ -50,6 +51,7 @@ const initialPayrollRuns: PayrollRun[] = [
 export default function PayrollPage() {
     const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>(initialPayrollRuns);
     const { toast } = useToast();
+    const { workers } = useWorkers();
 
     const handleProcessPayroll = () => {
         const nextMonth = new Date(payrollRuns[0]?.processedAt || new Date());
@@ -79,12 +81,49 @@ export default function PayrollPage() {
     };
 
     const handleDownload = (run: PayrollRun) => {
-        const data = [
-            { "Período": run.period, "Valor Total": run.totalAmount, "Estado": run.status, "Data de Processamento": format(run.processedAt, 'dd/MM/yyyy') }
-        ];
-        const worksheet = XLSX.utils.json_to_sheet(data);
+        if (!workers || workers.length === 0) {
+            toast({ title: 'Erro', description: 'Nenhum trabalhador encontrado para gerar o mapa.', variant: 'destructive' });
+            return;
+        }
+
+        const dataToExport = workers.map(worker => {
+            const baseSalary = worker.baseSalary || 0;
+            const inss = baseSalary * 0.03;
+            const irt = (baseSalary - inss) * 0.10; // Simple calc, needs complex rules for real app
+            const netSalary = baseSalary - inss - irt;
+
+            return {
+                'Nome do Trabalhador': worker.name,
+                'Função': worker.role,
+                'Salário Base': baseSalary,
+                'INSS (3%)': inss,
+                'IRT': irt,
+                'Outros Descontos': 0,
+                'Salário Líquido': netSalary,
+            };
+        });
+        
+        const totals = dataToExport.reduce((acc, curr) => {
+            acc['Salário Base'] += curr['Salário Base'];
+            acc['INSS (3%)'] += curr['INSS (3%)'];
+            acc['IRT'] += curr['IRT'];
+            acc['Salário Líquido'] += curr['Salário Líquido'];
+            return acc;
+        }, { 'Salário Base': 0, 'INSS (3%)': 0, 'IRT': 0, 'Salário Líquido': 0 });
+
+        const totalRow = {
+            'Nome do Trabalhador': 'TOTAIS',
+            'Função': '',
+            'Salário Base': totals['Salário Base'],
+            'INSS (3%)': totals['INSS (3%)'],
+            'IRT': totals['IRT'],
+            'Outros Descontos': 0,
+            'Salário Líquido': totals['Salário Líquido'],
+        };
+        
+        const worksheet = XLSX.utils.json_to_sheet([...dataToExport, totalRow]);
         const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Folha de Pagamento");
+        XLSX.utils.book_append_sheet(workbook, worksheet, `Pagamentos ${run.period}`);
         XLSX.writeFile(workbook, `Mapa_Pagamento_${run.period.replace(' ', '_')}.xlsx`);
     }
 
@@ -142,7 +181,7 @@ export default function PayrollPage() {
                                 </Badge>
                             </TableCell>
                             <TableCell className="text-right space-x-2">
-                                <Button variant="outline" size="sm" disabled>
+                                <Button variant="outline" size="sm">
                                     <Eye className="mr-2 h-3 w-3" /> Ver Detalhes
                                 </Button>
                                 {run.status === 'Pendente de Aprovação' && (

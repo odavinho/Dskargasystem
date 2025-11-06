@@ -10,7 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Siren, Loader2 } from "lucide-react";
+import { Siren, Loader2, Eye } from "lucide-react";
 import {
     Table,
     TableBody,
@@ -26,6 +26,8 @@ import { collection, query, orderBy } from "firebase/firestore";
 import { format } from 'date-fns';
 import { type Client } from "@/app/dashboard/clients/page";
 import { useClients } from "@/hooks/use-clients";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 interface Accident {
     id: string;
@@ -129,20 +131,26 @@ export default function AccidentsPage() {
                     <TableHead>Data</TableHead>
                     <TableHead>Tipo</TableHead>
                     <TableHead>Gravidade</TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
                 {accidents && accidents.map(accident => (
-                    <TableRow key={accident.id}>
+                    <TableRow key={accident.id} className="cursor-pointer" onClick={() => window.location.href=`/dashboard/accidents/${accident.id}`}>
                         <TableCell className="font-medium">{accident.workerName || 'N/A'}</TableCell>
                         <TableCell>{format(new Date(accident.datetime.seconds * 1000), 'dd/MM/yyyy HH:mm')}</TableCell>
                         <TableCell>{getAccidentType(accident.type)}</TableCell>
                         <TableCell>{getSeverityBadge(accident.severity)}</TableCell>
+                        <TableCell className="text-right">
+                            <Button variant="ghost" size="sm" asChild>
+                                <Link href={`/dashboard/accidents/${accident.id}`}><Eye className="mr-2 h-4 w-4"/> Ver</Link>
+                            </Button>
+                        </TableCell>
                     </TableRow>
                 ))}
                  {accidents?.length === 0 && (
                     <TableRow>
-                        <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
                             Nenhum acidente registado.
                         </TableCell>
                     </TableRow>
