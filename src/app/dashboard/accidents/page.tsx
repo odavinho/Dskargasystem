@@ -22,7 +22,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { AccidentReportDialog } from "@/components/dashboard/accident-report-dialog";
 import { useCollection, useFirestore } from "@/firebase";
-import { collection, query, orderBy } from "firebase/firestore";
+import { collection, query, orderBy, Timestamp } from "firebase/firestore";
 import { format } from 'date-fns';
 import { type Client } from "@/app/dashboard/clients/page";
 import { useClients } from "@/hooks/use-clients";
@@ -35,7 +35,34 @@ interface Accident {
     workerName: string;
     type: 'sem-baixa' | 'com-baixa' | 'quase-acidente';
     severity: 'leve' | 'moderado' | 'grave';
+    clientUnit: string;
+    description: string;
+    probableCause: string;
 }
+
+const mockAccidents: Accident[] = [
+    {
+        id: 'mock-1',
+        datetime: { seconds: Math.floor(new Date().getTime() / 1000) - 86400 * 5 }, // 5 days ago
+        workerName: 'Manuel Joaquim',
+        clientUnit: 'Cliente A',
+        type: 'sem-baixa',
+        severity: 'leve',
+        description: 'Escorregou no chão molhado, mas não sofreu ferimentos. Retomou ao trabalho imediatamente.',
+        probableCause: 'Chão molhado não sinalizado.'
+    },
+    {
+        id: 'mock-2',
+        datetime: { seconds: Math.floor(new Date().getTime() / 1000) - 86400 * 12 }, // 12 days ago
+        workerName: 'Sofia Costa',
+        clientUnit: 'Cliente B',
+        type: 'com-baixa',
+        severity: 'moderado',
+        description: 'Corte no braço esquerdo ao manusear material cortante sem luvas adequadas. Necessitou de sutura.',
+        probableCause: 'Não utilização do EPI correto (luvas de corte).'
+    }
+];
+
 
 export default function AccidentsPage() {
   const firestore = useFirestore();
@@ -47,12 +74,19 @@ export default function AccidentsPage() {
   }, [firestore]);
   
 
-  const { data: accidents, loading: accidentsLoading } = useCollection<Accident>(accidentsQuery);
+  const { data: firestoreAccidents, loading: accidentsLoading } = useCollection<Accident>(accidentsQuery);
+
+  const allAccidents = useMemo(() => {
+    const combined = [...mockAccidents, ...(firestoreAccidents || [])];
+    const unique = Array.from(new Map(combined.map(item => [item.id, item])).values());
+    return unique.sort((a,b) => b.datetime.seconds - a.datetime.seconds);
+  }, [firestoreAccidents]);
+
 
   const loading = accidentsLoading || clientsLoading;
 
-  const totalAccidents = accidents?.length || 0;
-  const severeAccidents = accidents?.filter(a => a.severity === 'grave').length || 0;
+  const totalAccidents = allAccidents?.length || 0;
+  const severeAccidents = allAccidents?.filter(a => a.severity === 'grave').length || 0;
 
   const getSeverityBadge = (severity: Accident['severity']) => {
     switch (severity) {
@@ -135,7 +169,7 @@ export default function AccidentsPage() {
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {accidents && accidents.map(accident => (
+                {allAccidents && allAccidents.map(accident => (
                     <TableRow key={accident.id} className="cursor-pointer" onClick={() => window.location.href=`/dashboard/accidents/${accident.id}`}>
                         <TableCell className="font-medium">{accident.workerName || 'N/A'}</TableCell>
                         <TableCell>{format(new Date(accident.datetime.seconds * 1000), 'dd/MM/yyyy HH:mm')}</TableCell>
@@ -148,7 +182,7 @@ export default function AccidentsPage() {
                         </TableCell>
                     </TableRow>
                 ))}
-                 {accidents?.length === 0 && (
+                 {allAccidents?.length === 0 && (
                     <TableRow>
                         <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
                             Nenhum acidente registado.

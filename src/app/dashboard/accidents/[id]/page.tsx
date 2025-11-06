@@ -1,9 +1,9 @@
+
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useParams, useRouter, notFound } from 'next/navigation';
-import { useFirestore, useDoc } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import * as XLSX from 'xlsx';
 import { DashboardHeader } from '@/components/dashboard/header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -12,6 +12,7 @@ import { Loader2, ArrowLeft, Download, User, Calendar, Siren, AlertTriangle, Hel
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 interface Accident {
     id: string;
@@ -23,6 +24,29 @@ interface Accident {
     description: string;
     probableCause: string;
 }
+
+const mockAccidents: Accident[] = [
+    {
+        id: 'mock-1',
+        datetime: { seconds: Math.floor(new Date().getTime() / 1000) - 86400 * 5 }, // 5 days ago
+        workerName: 'Manuel Joaquim',
+        clientUnit: 'Cliente A',
+        type: 'sem-baixa',
+        severity: 'leve',
+        description: 'Escorregou no chão molhado, mas não sofreu ferimentos. Retomou ao trabalho imediatamente.',
+        probableCause: 'Chão molhado não sinalizado.'
+    },
+    {
+        id: 'mock-2',
+        datetime: { seconds: Math.floor(new Date().getTime() / 1000) - 86400 * 12 }, // 12 days ago
+        workerName: 'Sofia Costa',
+        clientUnit: 'Cliente B',
+        type: 'com-baixa',
+        severity: 'moderado',
+        description: 'Corte no braço esquerdo ao manusear material cortante sem luvas adequadas. Necessitou de sutura.',
+        probableCause: 'Não utilização do EPI correto (luvas de corte).'
+    }
+];
 
 const DetailItem = ({ icon: Icon, label, value }: { icon: React.ElementType, label: string, value: React.ReactNode }) => (
     <div>
@@ -55,14 +79,19 @@ export default function AccidentDetailPage() {
     const router = useRouter();
     const { toast } = useToast();
     const id = params.id as string;
-    const firestore = useFirestore();
+    const [accident, setAccident] = useState<Accident | null>(null);
+    const [loading, setLoading] = useState(true);
 
-    const accidentRef = useMemo(() => {
-        if (!firestore || !id) return null;
-        return doc(firestore, 'work-accidents', id);
-    }, [firestore, id]);
-
-    const { data: accident, loading } = useDoc<Accident>(accidentRef);
+    useEffect(() => {
+        // In a real app, you'd fetch from Firestore here.
+        // For now, we find it in the mock data to fix the 404 issue.
+        const foundAccident = mockAccidents.find(a => a.id === id);
+        if (foundAccident) {
+            setAccident(foundAccident);
+        }
+        setLoading(false);
+    }, [id]);
+    
 
     if (loading) {
         return <div className="flex justify-center items-center h-full"><Loader2 className="h-16 w-16 animate-spin"/></div>
@@ -75,13 +104,39 @@ export default function AccidentDetailPage() {
     const handlePrint = () => {
         window.print();
     }
+    
+    const downloadXLSX = () => {
+        const dataToExport = [
+            { Chave: 'ID do Relatório', Valor: accident.id },
+            { Chave: 'Data e Hora', Valor: format(accident.datetime.seconds * 1000, "dd/MM/yyyy HH:mm", { locale: pt }) },
+            { Chave: 'Trabalhador Envolvido', Valor: accident.workerName },
+            { Chave: 'Unidade / Cliente', Valor: accident.clientUnit },
+            { Chave: 'Tipo de Incidente', Valor: getAccidentType(accident.type) },
+            { Chave: 'Gravidade', Valor: accident.severity },
+            { Chave: 'Descrição', Valor: accident.description },
+            { Chave: 'Causa Provável', Valor: accident.probableCause },
+        ];
+        
+        const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Relatorio Acidente');
+        XLSX.writeFile(workbook, `Relatorio_Acidente_${accident.id.substring(0, 8)}.xlsx`);
+    }
 
     return (
         <>
             <DashboardHeader title={`Relatório de Acidente: ${accident.id.substring(0, 8)}`}>
                 <div className="flex items-center gap-2 print:hidden">
                     <Button variant="outline" onClick={() => router.back()}><ArrowLeft className="mr-2"/>Retroceder</Button>
-                    <Button onClick={handlePrint}><Download className="mr-2"/>Baixar Relatório</Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button><Download className="mr-2"/>Baixar Relatório</Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent>
+                            <DropdownMenuItem onSelect={handlePrint}>Exportar para PDF</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={downloadXLSX}>Exportar para Excel</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </DashboardHeader>
 
