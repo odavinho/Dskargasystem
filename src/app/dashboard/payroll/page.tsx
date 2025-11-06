@@ -33,6 +33,7 @@ import { pt } from 'date-fns/locale';
 import * as XLSX from 'xlsx';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkers } from '@/hooks/use-workers';
+import Link from 'next/link';
 
 interface PayrollRun {
     id: string;
@@ -54,7 +55,8 @@ export default function PayrollPage() {
     const { workers } = useWorkers();
 
     const handleProcessPayroll = () => {
-        const nextMonth = new Date(payrollRuns[0]?.processedAt || new Date());
+        const lastRunDate = payrollRuns.length > 0 ? payrollRuns[0].processedAt : new Date(2024, 6, 1);
+        const nextMonth = new Date(lastRunDate);
         nextMonth.setMonth(nextMonth.getMonth() + 1);
 
         const newRun: PayrollRun = {
@@ -109,19 +111,9 @@ export default function PayrollPage() {
             acc['IRT'] += curr['IRT'];
             acc['Salário Líquido'] += curr['Salário Líquido'];
             return acc;
-        }, { 'Salário Base': 0, 'INSS (3%)': 0, 'IRT': 0, 'Salário Líquido': 0 });
-
-        const totalRow = {
-            'Nome do Trabalhador': 'TOTAIS',
-            'Função': '',
-            'Salário Base': totals['Salário Base'],
-            'INSS (3%)': totals['INSS (3%)'],
-            'IRT': totals['IRT'],
-            'Outros Descontos': 0,
-            'Salário Líquido': totals['Salário Líquido'],
-        };
+        }, { 'Nome do Trabalhador': 'TOTAIS', 'Função': '', 'Salário Base': 0, 'INSS (3%)': 0, 'IRT': 0, 'Outros Descontos': 0, 'Salário Líquido': 0 });
         
-        const worksheet = XLSX.utils.json_to_sheet([...dataToExport, totalRow]);
+        const worksheet = XLSX.utils.json_to_sheet([...dataToExport, totals as any]);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, `Pagamentos ${run.period}`);
         XLSX.writeFile(workbook, `Mapa_Pagamento_${run.period.replace(' ', '_')}.xlsx`);
@@ -181,8 +173,10 @@ export default function PayrollPage() {
                                 </Badge>
                             </TableCell>
                             <TableCell className="text-right space-x-2">
-                                <Button variant="outline" size="sm">
-                                    <Eye className="mr-2 h-3 w-3" /> Ver Detalhes
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link href={`/dashboard/payroll/${run.id}`}>
+                                        <Eye className="mr-2 h-3 w-3" /> Ver Detalhes
+                                    </Link>
                                 </Button>
                                 {run.status === 'Pendente de Aprovação' && (
                                     <Button size="sm" onClick={() => handleUpdateStatus(run.id, 'Aprovado')}>
