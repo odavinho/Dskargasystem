@@ -25,6 +25,7 @@ import { useCollection, useFirestore } from "@/firebase";
 import { collection, query, orderBy } from "firebase/firestore";
 import { format } from 'date-fns';
 import { type Client } from "@/app/dashboard/clients/page";
+import { useClients } from "@/hooks/use-clients";
 
 interface Accident {
     id: string;
@@ -36,19 +37,15 @@ interface Accident {
 
 export default function AccidentsPage() {
   const firestore = useFirestore();
+  const { clients, loading: clientsLoading } = useClients();
 
   const accidentsQuery = useMemo(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'work-accidents'), orderBy('datetime', 'desc'));
   }, [firestore]);
   
-  const clientsQuery = useMemo(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'clients'), orderBy('name'));
-  }, [firestore]);
 
   const { data: accidents, loading: accidentsLoading } = useCollection<Accident>(accidentsQuery);
-  const { data: clients, loading: clientsLoading } = useCollection<Client>(clientsQuery);
 
   const loading = accidentsLoading || clientsLoading;
 

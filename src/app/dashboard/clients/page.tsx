@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -21,9 +21,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal, PlusCircle, Loader2 } from "lucide-react";
-import { useCollection, useFirestore } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
 import { ClientDialog } from '@/components/dashboard/client-dialog';
+import { useClients } from '@/hooks/use-clients';
 
 export interface Client {
   id: string;
@@ -39,15 +38,7 @@ export interface Client {
 export default function ClientsPage() {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-    
-    const firestore = useFirestore();
-
-    const clientsQuery = useMemo(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'clients'), orderBy('name'));
-    }, [firestore]);
-
-    const { data: clients, loading } = useCollection<Client>(clientsQuery);
+    const { clients, loading } = useClients();
     
     const handleEdit = (client: Client) => {
         setSelectedClient(client);

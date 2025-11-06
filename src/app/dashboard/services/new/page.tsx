@@ -29,11 +29,11 @@ import { CalendarIcon, PlusCircle, Trash2, Users, Printer, Eraser, Search, Loade
 import { Separator } from '@/components/ui/separator';
 import { workers as staticWorkers, type Worker } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
-import { useCollection, useFirestore } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { addRequisition } from '@/firebase/firestore/requisitions';
 import { ServiceRequisitionPrintLayout } from '@/components/dashboard/service-requisition-print-layout';
-import { collection, query, orderBy } from 'firebase/firestore';
 import { type Client } from '@/app/dashboard/clients/page';
+import { useClients } from '@/hooks/use-clients';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -69,12 +69,7 @@ export default function NewServicePage() {
   const firestore = useFirestore();
   const [isPrinting, setIsPrinting] = useState(false);
 
-  const clientsQuery = useMemo(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'clients'), orderBy('name'));
-  }, [firestore]);
-
-  const { data: clients, loading: clientsLoading } = useCollection<Client>(clientsQuery);
+  const { clients, loading: clientsLoading } = useClients();
   
   const form = useForm<RequisitionFormValues>({
     resolver: zodResolver(requisitionSchema),

@@ -23,11 +23,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Loader2, Download, CheckCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useCollection, useFirestore } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { addSupervisionReport } from '@/firebase/firestore/supervision';
 import { SupervisionReportPrintLayout } from '@/components/dashboard/supervision-report-print-layout';
-import { collection, query, orderBy } from 'firebase/firestore';
 import { type Client } from '@/app/dashboard/clients/page';
+import { useClients } from '@/hooks/use-clients';
 
 const reportSchema = z.object({
     supervisor: z.string().default('Admin'),
@@ -79,9 +79,7 @@ export default function NewSupervisionReportPage() {
     const [isPrinting, setIsPrinting] = useState(false);
     const [submissionStatus, setSubmissionStatus] = useState<'idle' | 'submitting' | 'success'>('idle');
 
-    const { data: clients, loading: clientsLoading } = useCollection<Client>(
-        firestore ? query(collection(firestore, 'clients'), orderBy('name')) : null
-    );
+    const { clients, loading: clientsLoading } = useClients();
 
     const form = useForm<SupervisionReportFormValues>({
         resolver: zodResolver(reportSchema),

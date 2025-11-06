@@ -22,7 +22,6 @@ export interface Service {
   createdAt: Timestamp;
   type: 'Contrato Fixo' | 'Eventual (Requisição)';
   client: string;
-  progress: number;
 }
 
 export function useServices() {
@@ -37,5 +36,3 @@ export function useServices() {
 
   return { services, loading, error };
 }
-
-    

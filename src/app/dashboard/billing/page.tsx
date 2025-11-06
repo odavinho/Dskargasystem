@@ -39,9 +39,8 @@ import { Logo } from "@/components/icons";
 import Image from "next/image";
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
-import { useCollection, useFirestore } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
 import { type Client } from '@/app/dashboard/clients/page';
+import { useClients } from '@/hooks/use-clients';
 
 interface InvoiceItem {
     id: number;
@@ -52,10 +51,7 @@ interface InvoiceItem {
 }
 
 export default function BillingPage() {
-    const firestore = useFirestore();
-    const { data: clients, loading: clientsLoading } = useCollection<Client>(
-        firestore ? query(collection(firestore, 'clients'), orderBy('name')) : null
-    );
+    const { clients, loading: clientsLoading } = useClients();
 
     const [docType, setDocType] = useState('Fatura');
     const [invoiceNumber, setInvoiceNumber] = useState(`FT ${new Date().getFullYear()}/${Math.floor(Math.random() * 1000)}`);
@@ -84,8 +80,8 @@ export default function BillingPage() {
     }, [docType]);
 
     useEffect(() => {
-        if (selectedClientId) {
-            const client = clients?.find(c => c.id === selectedClientId);
+        if (selectedClientId && clients) {
+            const client = clients.find(c => c.id === selectedClientId);
             if (client) {
                 setClientDetails(client);
             }
