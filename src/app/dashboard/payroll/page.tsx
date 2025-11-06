@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { FileText, PlayCircle, Download } from "lucide-react";
+import { FileText, PlayCircle, Download, Check, Eye } from "lucide-react";
 import {
     Select,
     SelectContent,
@@ -30,6 +30,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
+import * as XLSX from 'xlsx';
+import { useToast } from '@/hooks/use-toast';
 
 interface PayrollRun {
     id: string;
@@ -47,6 +49,7 @@ const initialPayrollRuns: PayrollRun[] = [
 
 export default function PayrollPage() {
     const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>(initialPayrollRuns);
+    const { toast } = useToast();
 
     const handleProcessPayroll = () => {
         const nextMonth = new Date(payrollRuns[0]?.processedAt || new Date());
@@ -61,7 +64,29 @@ export default function PayrollPage() {
         };
 
         setPayrollRuns(prev => [newRun, ...prev]);
+        toast({
+            title: "Processamento Iniciado",
+            description: `A folha de pagamento para ${newRun.period} foi gerada e aguarda aprovação.`
+        });
     };
+
+    const handleUpdateStatus = (id: string, newStatus: PayrollRun['status']) => {
+        setPayrollRuns(prev => prev.map(run => run.id === id ? { ...run, status: newStatus } : run));
+        toast({
+            title: "Estado Atualizado",
+            description: `A folha de pagamento foi marcada como "${newStatus}".`
+        });
+    };
+
+    const handleDownload = (run: PayrollRun) => {
+        const data = [
+            { "Período": run.period, "Valor Total": run.totalAmount, "Estado": run.status, "Data de Processamento": format(run.processedAt, 'dd/MM/yyyy') }
+        ];
+        const worksheet = XLSX.utils.json_to_sheet(data);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Folha de Pagamento");
+        XLSX.writeFile(workbook, `Mapa_Pagamento_${run.period.replace(' ', '_')}.xlsx`);
+    }
 
   return (
     <>
@@ -116,11 +141,24 @@ export default function PayrollPage() {
                                     {run.status}
                                 </Badge>
                             </TableCell>
-                            <TableCell className="text-right">
-                                {run.status === 'Pendente de Aprovação' ? (
-                                    <Button size="sm">Aprovar Folha</Button>
-                                ) : (
-                                    <Button variant="outline" size="sm"><Download className="mr-2 h-3 w-3" /> Baixar Mapa</Button>
+                            <TableCell className="text-right space-x-2">
+                                <Button variant="outline" size="sm" disabled>
+                                    <Eye className="mr-2 h-3 w-3" /> Ver Detalhes
+                                </Button>
+                                {run.status === 'Pendente de Aprovação' && (
+                                    <Button size="sm" onClick={() => handleUpdateStatus(run.id, 'Aprovado')}>
+                                        <Check className="mr-2 h-3 w-3" /> Aprovar
+                                    </Button>
+                                )}
+                                {run.status === 'Aprovado' && (
+                                    <Button size="sm" onClick={() => handleUpdateStatus(run.id, 'Pago')}>
+                                       <Check className="mr-2 h-3 w-3" /> Marcar como Pago
+                                    </Button>
+                                )}
+                                {run.status === 'Pago' && (
+                                    <Button variant="outline" size="sm" onClick={() => handleDownload(run)}>
+                                        <Download className="mr-2 h-3 w-3" /> Baixar Mapa
+                                    </Button>
                                 )}
                             </TableCell>
                         </TableRow>
