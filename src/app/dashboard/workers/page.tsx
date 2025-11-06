@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import * as XLSX from 'xlsx';
 import { DashboardHeader } from "@/components/dashboard/header";
@@ -23,25 +23,20 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import { MoreHorizontal, Search, UserPlus, List, LayoutGrid, Loader2, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useCollection, useFirestore } from "@/firebase";
 import { collection, query, orderBy } from "firebase/firestore";
-import { WorkerDialog } from "@/components/dashboard/worker-dialog";
+import { WorkerDialog, type WorkerFormValues } from "@/components/dashboard/worker-dialog";
 import { workers as staticWorkers } from "@/lib/data";
 import { WorkersReportPrintLayout } from "@/components/dashboard/workers-report-print-layout";
 
 
-export interface Worker {
+export interface Worker extends WorkerFormValues {
   id: string;
-  name: string;
-  department: string;
-  role: string;
-  contractStatus: 'Ativo' | 'Suspenso' | 'Concluído';
-  baseSalary: number;
-  category?: string;
 }
 
 export default function WorkersPage() {
@@ -64,6 +59,9 @@ export default function WorkersPage() {
     return uniqueWorkers;
   }, [firestoreWorkers]);
 
+  const fixedWorkers = useMemo(() => allWorkers.filter(w => w.type === 'Fixo'), [allWorkers]);
+  const eventualWorkers = useMemo(() => allWorkers.filter(w => w.type === 'Eventual'), [allWorkers]);
+
   const handleEdit = (worker: Worker) => {
     setSelectedWorker(worker);
     setDialogOpen(true);
@@ -83,6 +81,7 @@ export default function WorkersPage() {
       'Função': worker.role,
       'Categoria': worker.category || 'N/A',
       'Estado Contrato': worker.contractStatus,
+      'Tipo': worker.type,
       'Salário Base': worker.baseSalary,
     })));
     const workbook = XLSX.utils.book_new();
@@ -92,14 +91,134 @@ export default function WorkersPage() {
 
   const handlePrint = () => {
     setIsPrinting(true);
-    setTimeout(() => {
+  };
+  
+   useEffect(() => {
+    if (isPrinting) {
+      const timer = setTimeout(() => {
         window.print();
         setIsPrinting(false);
-    }, 100);
-  };
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [isPrinting]);
   
   if (isPrinting) {
     return <WorkersReportPrintLayout workers={allWorkers} />;
+  }
+
+  const renderGrid = (title: string, data: Worker[]) => (
+    <div className="space-y-4">
+        <h2 className="font-headline text-xl font-semibold">{title}</h2>
+        {data.length === 0 ? (
+             <p className="text-muted-foreground text-sm">Nenhum trabalhador deste tipo encontrado.</p>
+        ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                {data.map((worker) => (
+                  <Card key={worker.id} className="flex flex-col">
+                    <CardHeader className="flex flex-col items-center text-center">
+                      <Avatar className="w-16 h-16 mb-4">
+                        <AvatarImage src={`https://picsum.photos/seed/${worker.id}/100/100`} />
+                        <AvatarFallback>{worker.name.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <CardTitle className="text-lg font-headline">{worker.name}</CardTitle>
+                      <CardDescription>{worker.role}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex-grow space-y-2 text-center">
+                        <p className="text-sm text-muted-foreground">{worker.department}</p>
+                        <Badge variant={
+                            worker.contractStatus === 'Ativo' ? 'default' :
+                            worker.contractStatus === 'Suspenso' ? 'destructive' : 'secondary'
+                        }>
+                            {worker.contractStatus}
+                        </Badge>
+                    </CardContent>
+                    <CardFooter>
+                        <Button asChild variant="outline" className="w-full">
+                           <Link href={`/dashboard/workers/${worker.id}`}>Ver Perfil</Link>
+                        </Button>
+                    </CardFooter>
+                  </Card>
+                ))}
+            </div>
+        )}
+    </div>
+  );
+
+  const renderTable = (title: string, data: Worker[]) => (
+     <div className="space-y-4">
+        <h2 className="font-headline text-xl font-semibold">{title}</h2>
+         {data.length === 0 ? (
+             <p className="text-muted-foreground text-sm">Nenhum trabalhador deste tipo encontrado.</p>
+        ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nome</TableHead>
+                  <TableHead>Departamento</TableHead>
+                  <TableHead>Função</TableHead>
+                  <TableHead>Estado do Contrato</TableHead>
+                  <TableHead>Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.map((worker) => (
+                  <TableRow key={worker.id}>
+                    <TableCell className="font-medium">{worker.name}</TableCell>
+                    <TableCell>{worker.department}</TableCell>
+                    <TableCell>{worker.role}</TableCell>
+                    <TableCell>
+                      <Badge variant={
+                        worker.contractStatus === 'Ativo' ? 'default' :
+                        worker.contractStatus === 'Suspenso' ? 'destructive' : 'secondary'
+                      }>
+                        {worker.contractStatus}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <span className="sr-only">Abrir menu</span>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem asChild>
+                          <Link href={`/dashboard/workers/${worker.id}`}>Ver Detalhes</Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleEdit(worker)}>Editar</DropdownMenuItem>
+                        <DropdownMenuItem>Gerar Folha de Salário</DropdownMenuItem>
+                        <DropdownMenuItem className="text-destructive">Rescindir Contrato</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+        )}
+    </div>
+  );
+
+  const renderContent = () => {
+    if (loading) {
+        return <div className="flex items-center justify-center h-64"><Loader2 className="h-12 w-12 animate-spin text-muted-foreground"/></div>;
+    }
+
+    if (!allWorkers || allWorkers.length === 0) {
+        return <div className="text-center text-muted-foreground py-16">Nenhum trabalhador encontrado.</div>
+    }
+
+    const renderer = view === 'list' ? renderTable : renderGrid;
+
+    return (
+        <div className="space-y-8">
+            {renderer("Trabalhadores Fixos", fixedWorkers)}
+            <Separator />
+            {renderer("Trabalhadores Eventuais", eventualWorkers)}
+        </div>
+    )
   }
 
 
@@ -147,87 +266,7 @@ export default function WorkersPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {loading ? (
-            <div className="flex justify-center items-center h-64">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-            </div>
-          ) : view === 'list' ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead>Departamento</TableHead>
-                  <TableHead>Função</TableHead>
-                  <TableHead>Estado do Contrato</TableHead>
-                  <TableHead>Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {allWorkers?.map((worker) => (
-                  <TableRow key={worker.id}>
-                    <TableCell className="font-medium">{worker.name}</TableCell>
-                    <TableCell>{worker.department}</TableCell>
-                    <TableCell>{worker.role}</TableCell>
-                    <TableCell>
-                      <Badge variant={
-                        worker.contractStatus === 'Ativo' ? 'default' :
-                        worker.contractStatus === 'Suspenso' ? 'destructive' : 'secondary'
-                      }>
-                        {worker.contractStatus}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                          <span className="sr-only">Abrir menu</span>
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild>
-                          <Link href={`/dashboard/workers/${worker.id}`}>Ver Detalhes</Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleEdit(worker)}>Editar</DropdownMenuItem>
-                        <DropdownMenuItem>Gerar Folha de Salário</DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive">Rescindir Contrato</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {allWorkers?.map((worker) => (
-                  <Card key={worker.id} className="flex flex-col">
-                    <CardHeader className="flex flex-col items-center text-center">
-                      <Avatar className="w-16 h-16 mb-4">
-                        <AvatarImage src={`https://picsum.photos/seed/${worker.id}/100/100`} />
-                        <AvatarFallback>{worker.name.charAt(0)}</AvatarFallback>
-                      </Avatar>
-                      <CardTitle className="text-lg font-headline">{worker.name}</CardTitle>
-                      <CardDescription>{worker.role}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex-grow space-y-2 text-center">
-                        <p className="text-sm text-muted-foreground">{worker.department}</p>
-                        <Badge variant={
-                            worker.contractStatus === 'Ativo' ? 'default' :
-                            worker.contractStatus === 'Suspenso' ? 'destructive' : 'secondary'
-                        }>
-                            {worker.contractStatus}
-                        </Badge>
-                    </CardContent>
-                    <CardFooter>
-                        <Button asChild variant="outline" className="w-full">
-                           <Link href={`/dashboard/workers/${worker.id}`}>Ver Perfil</Link>
-                        </Button>
-                    </CardFooter>
-                  </Card>
-                ))}
-            </div>
-          )}
+          {renderContent()}
         </CardContent>
       </Card>
       

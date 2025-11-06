@@ -33,16 +33,17 @@ export type Worker = {
   contractStatus: 'Ativo' | 'Suspenso' | 'Concluído';
   baseSalary: number;
   category?: string;
+  type: 'Fixo' | 'Eventual';
 };
 
 export const workers: Worker[] = [
-  { id: 'WRK-001', name: 'Fábio Gomes', department: 'Logística', role: 'Estivador', contractStatus: 'Ativo', baseSalary: 150000, category: 'Mão de Obra I' },
-  { id: 'WRK-002', name: 'Helena Pinto', department: 'Administração', role: 'Assistente', contractStatus: 'Ativo', baseSalary: 180000, category: 'Admin I' },
-  { id: 'WRK-003', name: 'Igor Santos', department: 'Logística', role: 'Operador de Empilhadeira', contractStatus: 'Suspenso', baseSalary: 160000, category: 'Operador Máquinas' },
-  { id: 'WRK-004', name: 'Joana Almeida', department: 'Armazém', role: 'Separador', contractStatus: 'Ativo', baseSalary: 140000, category: 'Mão de Obra II' },
-  { id: 'WRK-005', name: 'Luís Pereira', department: 'Logística', role: 'Estivador', contractStatus: 'Concluído', baseSalary: 150000, category: 'Mão de Obra I' },
-  { id: 'CAND-001', name: 'Ana Silva', department: 'Tecnologia', role: 'Desenvolvedora Frontend', contractStatus: 'Ativo', baseSalary: 250000, category: 'Técnico Superior' },
-  { id: 'CAND-002', name: 'Bruno Costa', department: 'Design', role: 'Designer UX/UI', contractStatus: 'Ativo', baseSalary: 200000, category: 'Técnico Médio' },
+  { id: 'WRK-001', name: 'Fábio Gomes', department: 'Logística', role: 'Estivador', contractStatus: 'Ativo', baseSalary: 150000, category: 'Mão de Obra I', type: 'Eventual' },
+  { id: 'WRK-002', name: 'Helena Pinto', department: 'Administração', role: 'Assistente', contractStatus: 'Ativo', baseSalary: 180000, category: 'Admin I', type: 'Fixo' },
+  { id: 'WRK-003', name: 'Igor Santos', department: 'Logística', role: 'Operador de Empilhadeira', contractStatus: 'Suspenso', baseSalary: 160000, category: 'Operador Máquinas', type: 'Eventual' },
+  { id: 'WRK-004', name: 'Joana Almeida', department: 'Armazém', role: 'Separador', contractStatus: 'Ativo', baseSalary: 140000, category: 'Mão de Obra II', type: 'Fixo' },
+  { id: 'WRK-005', name: 'Luís Pereira', department: 'Logística', role: 'Estivador', contractStatus: 'Concluído', baseSalary: 150000, category: 'Mão de Obra I', type: 'Eventual' },
+  { id: 'CAND-001', name: 'Ana Silva', department: 'Tecnologia', role: 'Desenvolvedora Frontend', contractStatus: 'Ativo', baseSalary: 250000, category: 'Técnico Superior', type: 'Fixo' },
+  { id: 'CAND-002', name: 'Bruno Costa', department: 'Design', role: 'Designer UX/UI', contractStatus: 'Ativo', baseSalary: 200000, category: 'Técnico Médio', type: 'Fixo' },
 ];
 
 export type TerminationRequest = {

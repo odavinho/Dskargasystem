@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { CalendarIcon, PlusCircle, Trash2, Users, Printer, Eraser, Search, Loader2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { workers as staticWorkers, type Worker } from '@/lib/data';
+import { workers as staticWorkers } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
 import { addRequisition } from '@/firebase/firestore/requisitions';
@@ -37,6 +37,7 @@ import { useClients } from '@/hooks/use-clients';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { type Worker } from '@/app/dashboard/workers/page';
 
 
 const requisitionSchema = z.object({

@@ -339,6 +339,7 @@ export default function WorkerDetailPage() {
                         department: formData.get('department') as string,
                         baseSalary: Number(formData.get('salary')),
                         contractStatus: formData.get('status') as Worker['contractStatus'],
+                        type: formData.get('type') as Worker['type'],
                     };
                     handleUpdateWorker(updatedData);
                 }}>
@@ -369,6 +370,18 @@ export default function WorkerDetailPage() {
                                     <SelectItem value="Ativo">Ativo</SelectItem>
                                     <SelectItem value="Suspenso">Suspenso</SelectItem>
                                     <SelectItem value="Concluído">Concluído</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                         <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="type" className="text-right">Tipo</Label>
+                            <Select name="type" defaultValue={worker.type}>
+                                <SelectTrigger className="col-span-3">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="Fixo">Fixo</SelectItem>
+                                    <SelectItem value="Eventual">Eventual</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -473,9 +486,9 @@ export default function WorkerDetailPage() {
                   <Card>
                       <CardHeader><CardTitle className="font-headline text-lg">Informações Profissionais</CardTitle></CardHeader>
                       <CardContent className="grid md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
-                          <div><p className="text-muted-foreground">Local de Alocação/Cliente</p><p className="font-medium">Cliente A</p></div>
-                          <div><p className="text-muted-foreground">Departamento</p><p className="font-medium">{worker.department}</p></div>
-                          <div><p className="text-muted-foreground">Estado</p><p className="font-medium">{worker.contractStatus}</p></div>
+                           <div><p className="text-muted-foreground">Tipo de Trabalhador</p><p className="font-medium">{worker.type}</p></div>
+                           <div><p className="text-muted-foreground">Departamento</p><p className="font-medium">{worker.department}</p></div>
+                           <div><p className="text-muted-foreground">Estado do Contrato</p><p className="font-medium">{worker.contractStatus}</p></div>
                           <div><p className="text-muted-foreground">Data de Admissão</p><p className="font-medium">N/A</p></div>
                           <div><p className="text-muted-foreground">Tipo de Contrato</p><p className="font-medium">N/A</p></div>
                            <div><p className="text-muted-foreground">ID do Trabalhador</p><p className="font-medium">{worker.id}</p></div>
