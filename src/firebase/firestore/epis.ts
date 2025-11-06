@@ -8,7 +8,10 @@ import {
   runTransaction,
   serverTimestamp,
   getDoc,
+  updateDoc,
 } from 'firebase/firestore';
+
+// --- EPI Delivery ---
 
 interface EpiDeliveryData {
   workerId: string;
@@ -27,7 +30,8 @@ export async function registerEpiDelivery(
   const { workerId, epiId, quantity } = deliveryData;
 
   const epiRef = doc(firestore, 'epis', epiId);
-  const workerRef = doc(firestore, 'workers', workerId);
+  // Assuming workers are in a 'workers' collection, adjust if different
+  const workerRef = doc(firestore, 'workers', workerId); 
   const deliveriesCollection = collection(firestore, 'epi-deliveries');
 
   try {
@@ -69,4 +73,88 @@ export async function registerEpiDelivery(
     }
     throw new Error('Ocorreu um erro durante a transação.');
   }
+}
+
+// --- EPI Items ---
+
+interface EpiItemData {
+    name: string;
+    category: string;
+    quantity: number;
+    lowStockThreshold: number;
+    expiryDate?: string;
+    location?: string;
+}
+
+export async function addEpiItem(firestore: Firestore, itemData: EpiItemData) {
+    const collectionRef = collection(firestore, 'epis');
+    await addDoc(collectionRef, {
+        ...itemData,
+        createdAt: serverTimestamp(),
+    });
+}
+
+export async function updateEpiItem(firestore: Firestore, id: string, itemData: Partial<EpiItemData>) {
+    const docRef = doc(firestore, 'epis', id);
+    await updateDoc(docRef, {
+        ...itemData,
+        updatedAt: serverTimestamp(),
+    });
+}
+
+// --- EPI Stock Entry ---
+
+interface EpiStockEntryData {
+    epiId: string;
+    quantity: number;
+    supplier?: string;
+    date: Date;
+}
+
+export async function addEpiStock(firestore: Firestore, entryData: EpiStockEntryData) {
+    const { epiId, quantity } = entryData;
+    const epiRef = doc(firestore, 'epis', epiId);
+
+    await runTransaction(firestore, async (transaction) => {
+        const epiDoc = await transaction.get(epiRef);
+        if (!epiDoc.exists()) {
+            throw new Error("Equipamento não encontrado no inventário.");
+        }
+        const newQuantity = epiDoc.data().quantity + quantity;
+        transaction.update(epiRef, { quantity: newQuantity });
+
+        // Optionally, log the stock entry
+        const stockLogCollection = collection(firestore, 'epi-stock-entries');
+        transaction.set(doc(stockLogCollection), {
+            ...entryData,
+            createdAt: serverTimestamp()
+        });
+    });
+}
+
+
+// --- EPI Suppliers ---
+
+interface EpiSupplierData {
+    name: string;
+    category: string;
+    contactPerson?: string;
+    phone?: string;
+    email?: string;
+}
+
+export async function addEpiSupplier(firestore: Firestore, supplierData: EpiSupplierData) {
+    const collectionRef = collection(firestore, 'epi-suppliers');
+    await addDoc(collectionRef, {
+        ...supplierData,
+        createdAt: serverTimestamp(),
+    });
+}
+
+export async function updateEpiSupplier(firestore: Firestore, id: string, supplierData: Partial<EpiSupplierData>) {
+    const docRef = doc(firestore, 'epi-suppliers', id);
+    await updateDoc(docRef, {
+        ...supplierData,
+        updatedAt: serverTimestamp(),
+    });
 }

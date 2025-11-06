@@ -1,6 +1,6 @@
-
 'use client';
 
+import { useState, useMemo } from 'react';
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, Loader2 } from "lucide-react";
 import {
     Table,
     TableBody,
@@ -19,21 +19,48 @@ import {
     TableHeader,
     TableRow,
   } from "@/components/ui/table";
+import { useCollection, useFirestore } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
+import { EpiSupplierDialog } from '@/components/dashboard/epi-supplier-dialog';
 
-// Mock data, will be replaced with Firestore data
-const suppliers = [
-    { id: '1', name: 'AngoEPI Lda.', category: 'Proteção Individual', contactPerson: 'Sr. Manuel', phone: '923 123 456' },
-    { id: '2', name: 'Segurança Máxima', category: 'Sinalização', contactPerson: 'Dona Ana', phone: '912 987 654' },
-    { id: '3', name: 'ConstruSeguro', category: 'Equip. Construção', contactPerson: 'Sr. Carlos', phone: '933 555 888' },
-];
+export interface EpiSupplier {
+    id: string;
+    name: string;
+    category: string;
+    contactPerson?: string;
+    phone?: string;
+    email?: string;
+}
 
 export default function EpiSuppliersPage() {
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [selectedSupplier, setSelectedSupplier] = useState<EpiSupplier | null>(null);
+  
+  const firestore = useFirestore();
+
+  const suppliersQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'epi-suppliers'), orderBy('name'));
+  }, [firestore]);
+
+  const { data: suppliers, loading } = useCollection<EpiSupplier>(suppliersQuery);
+
+  const handleAddNew = () => {
+    setSelectedSupplier(null);
+    setDialogOpen(true);
+  }
+
+  const handleEdit = (supplier: EpiSupplier) => {
+    setSelectedSupplier(supplier);
+    setDialogOpen(true);
+  }
+
   return (
     <>
       <DashboardHeader title="Fornecedores">
          <p className="text-sm text-muted-foreground hidden lg:block">Base de dados de fornecedores de EPIs e outros materiais.</p>
          <div className="flex-1"/>
-        <Button>
+        <Button onClick={handleAddNew}>
           <PlusCircle className="mr-2 h-4 w-4" /> Adicionar Fornecedor
         </Button>
       </DashboardHeader>
@@ -50,21 +77,43 @@ export default function EpiSuppliersPage() {
                     <TableHead>Categoria</TableHead>
                     <TableHead>Pessoa de Contato</TableHead>
                     <TableHead>Telefone</TableHead>
+                    <TableHead>Ações</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {suppliers.map(supplier => (
+                {loading ? (
+                    <TableRow>
+                        <TableCell colSpan={5} className="h-24 text-center">
+                            <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+                        </TableCell>
+                    </TableRow>
+                ) : suppliers?.length === 0 ? (
+                     <TableRow>
+                        <TableCell colSpan={5} className="h-24 text-center">
+                           Nenhum fornecedor registado.
+                        </TableCell>
+                    </TableRow>
+                ) : suppliers?.map(supplier => (
                     <TableRow key={supplier.id}>
                         <TableCell className="font-medium">{supplier.name}</TableCell>
                         <TableCell>{supplier.category}</TableCell>
-                        <TableCell>{supplier.contactPerson}</TableCell>
-                        <TableCell>{supplier.phone}</TableCell>
+                        <TableCell>{supplier.contactPerson || 'N/A'}</TableCell>
+                        <TableCell>{supplier.phone || 'N/A'}</TableCell>
+                        <TableCell>
+                            <Button variant="outline" size="sm" onClick={() => handleEdit(supplier)}>Editar</Button>
+                        </TableCell>
                     </TableRow>
                 ))}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
+      
+      <EpiSupplierDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        supplier={selectedSupplier}
+      />
     </>
   );
 }

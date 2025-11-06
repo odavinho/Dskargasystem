@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -11,7 +10,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Shield, Truck, FileText, Loader2, ArrowUpDown, Search, PackagePlus } from 'lucide-react';
+import { PlusCircle, Shield, Truck, FileText, Loader2, ArrowUpDown, Search, PackagePlus, Edit } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -29,13 +28,14 @@ import {
   } from "@/components/ui/select";
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { EpiDeliveryDialog } from '@/components/dashboard/epi-delivery-dialog';
 import { useCollection } from '@/firebase';
 import { useFirestore } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { format } from 'date-fns';
+import { EpiItemDialog } from '@/components/dashboard/epi-item-dialog';
+import { EpiStockEntryDialog } from '@/components/dashboard/epi-stock-entry-dialog';
 
-interface EpiItem {
+export interface EpiItem {
   id: string;
   name: string;
   category: string;
@@ -46,7 +46,10 @@ interface EpiItem {
 }
 
 export default function EpiInventoryPage() {
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [itemDialogOpen, setItemDialogOpen] = useState(false);
+  const [stockDialogOpen, setStockDialogOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<EpiItem | null>(null);
+  
   const firestore = useFirestore();
 
   const episQuery = useMemo(() => {
@@ -65,14 +68,24 @@ export default function EpiInventoryPage() {
     }
     return <Badge>Em Stock</Badge>;
   };
+  
+  const handleAddNewItem = () => {
+    setSelectedItem(null);
+    setItemDialogOpen(true);
+  }
+
+  const handleEditItem = (item: EpiItem) => {
+    setSelectedItem(item);
+    setItemDialogOpen(true);
+  }
 
   return (
     <>
       <DashboardHeader title="Inventário de EPIs e Materiais">
         <p className="text-sm text-muted-foreground hidden lg:block">Lista de todos os itens em stock.</p>
         <div className='flex-1' />
-        <Button variant="outline"><PackagePlus className="mr-2 h-4 w-4" /> Entrada em Stock</Button>
-        <Button><PlusCircle className="mr-2 h-4 w-4" /> Adicionar Novo Item</Button>
+        <Button variant="outline" onClick={() => setStockDialogOpen(true)}><PackagePlus className="mr-2 h-4 w-4" /> Entrada em Stock</Button>
+        <Button onClick={handleAddNewItem}><PlusCircle className="mr-2 h-4 w-4" /> Adicionar Novo Item</Button>
       </DashboardHeader>
 
       <Card>
@@ -115,6 +128,7 @@ export default function EpiInventoryPage() {
                   <TableHead>Validade</TableHead>
                   <TableHead>Localização</TableHead>
                   <TableHead className='text-center'>Estado</TableHead>
+                  <TableHead className='text-right'>Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -127,6 +141,11 @@ export default function EpiInventoryPage() {
                     <TableCell>{item.expiryDate ? format(new Date(item.expiryDate), 'dd/MM/yyyy') : 'N/A'}</TableCell>
                     <TableCell>{item.location || 'N/A'}</TableCell>
                     <TableCell className="text-center">{getStockStatus(item)}</TableCell>
+                    <TableCell className="text-right">
+                        <Button variant="ghost" size="icon" onClick={() => handleEditItem(item)}>
+                            <Edit className="h-4 w-4" />
+                        </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -134,6 +153,17 @@ export default function EpiInventoryPage() {
             )}
         </CardContent>
       </Card>
+      
+      <EpiItemDialog 
+        open={itemDialogOpen}
+        onOpenChange={setItemDialogOpen}
+        item={selectedItem}
+      />
+      <EpiStockEntryDialog
+        open={stockDialogOpen}
+        onOpenChange={setStockDialogOpen}
+        epis={epis || []}
+       />
     </>
   );
 }
