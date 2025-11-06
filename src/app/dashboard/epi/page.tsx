@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Shield, Truck, FileText, Loader2, ArrowUpDown, Search, PackagePlus, Edit } from 'lucide-react';
+import { PlusCircle, Loader2, ArrowUpDown, Search, PackagePlus, Edit } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -32,29 +32,15 @@ import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { EpiItemDialog } from '@/components/dashboard/epi-item-dialog';
 import { EpiStockEntryDialog } from '@/components/dashboard/epi-stock-entry-dialog';
+import { useEpiItems, type EpiItem } from '@/hooks/use-epis';
 
-export interface EpiItem {
-  id: string;
-  name: string;
-  category: string;
-  quantity: number;
-  lowStockThreshold: number;
-  expiryDate?: string;
-  location?: string;
-}
-
-const mockEpis: EpiItem[] = [
-    { id: 'epi-1', name: 'Capacete de Segurança', category: 'Proteção de Cabeça', quantity: 45, lowStockThreshold: 10, location: 'Armazém A' },
-    { id: 'epi-2', name: 'Óculos de Proteção', category: 'Proteção Ocular', quantity: 8, lowStockThreshold: 15, location: 'Armazém B' },
-    { id: 'epi-3', name: 'Máscara PFF2', category: 'Proteção Respiratória', quantity: 0, lowStockThreshold: 50, location: 'Armazém A' },
-];
 
 export default function EpiInventoryPage() {
   const [itemDialogOpen, setItemDialogOpen] = useState(false);
   const [stockDialogOpen, setStockDialogOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<EpiItem | null>(null);
   
-  const { data: epis, loading: episLoading } = { data: mockEpis, loading: false};
+  const { epis, loading: episLoading, updateEpi, addEpi } = useEpiItems();
   
   const getStockStatus = (item: EpiItem) => {
     if (item.quantity === 0) {
@@ -155,11 +141,13 @@ export default function EpiInventoryPage() {
         open={itemDialogOpen}
         onOpenChange={setItemDialogOpen}
         item={selectedItem}
+        onSave={selectedItem ? updateEpi : addEpi}
       />
       <EpiStockEntryDialog
         open={stockDialogOpen}
         onOpenChange={setStockDialogOpen}
         epis={epis || []}
+        onSave={updateEpi}
        />
     </>
   );

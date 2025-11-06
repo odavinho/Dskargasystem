@@ -26,7 +26,8 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import { EpiItem } from '@/app/dashboard/epi/page';
+import { type EpiItem } from '@/hooks/use-epis';
+
 
 const itemSchema = z.object({
   name: z.string().min(1, 'O nome é obrigatório.'),
@@ -37,16 +38,18 @@ const itemSchema = z.object({
   expiryDate: z.string().optional(),
 });
 
-type ItemFormValues = z.infer<typeof itemSchema>;
+export type ItemFormValues = z.infer<typeof itemSchema>;
 
 interface EpiItemDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     item: EpiItem | null;
+    onSave: (id: string, data: ItemFormValues) => void;
 }
 
-export function EpiItemDialog({ open, onOpenChange, item }: EpiItemDialogProps) {
+export function EpiItemDialog({ open, onOpenChange, item, onSave }: EpiItemDialogProps) {
     const { toast } = useToast();
+    const isEditing = !!item;
 
     const form = useForm<ItemFormValues>({
         resolver: zodResolver(itemSchema),
@@ -71,7 +74,9 @@ export function EpiItemDialog({ open, onOpenChange, item }: EpiItemDialogProps) 
     }, [item, open, form]);
 
     const onSubmit = async (data: ItemFormValues) => {
-        toast({ title: 'Sucesso! (Simulação)', description: item ? 'O item foi atualizado.' : 'O novo item foi adicionado.' });
+        const id = item ? item.id : `epi-${Date.now()}`;
+        onSave(id, data);
+        toast({ title: 'Sucesso!', description: item ? 'O item foi atualizado.' : 'O novo item foi adicionado.' });
         onOpenChange(false);
     };
 
@@ -83,10 +88,10 @@ export function EpiItemDialog({ open, onOpenChange, item }: EpiItemDialogProps) 
                 </DialogHeader>
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                        <FormField name="name" control={form.control} render={({ field }) => ( <FormItem> <FormLabel>Nome do Produto</FormLabel> <FormControl><Input {...field} /></FormControl> <FormMessage /> </FormItem> )} />
-                        <FormField name="category" control={form.control} render={({ field }) => ( <FormItem> <FormLabel>Categoria</FormLabel> <FormControl><Input {...field} /></FormControl> <FormMessage /> </FormItem> )} />
+                        <FormField name="name" control={form.control} render={({ field }) => ( <FormItem> <FormLabel>Nome do Produto</FormLabel> <FormControl><Input {...field} disabled={isEditing} /></FormControl> <FormMessage /> </FormItem> )} />
+                        <FormField name="category" control={form.control} render={({ field }) => ( <FormItem> <FormLabel>Categoria</FormLabel> <FormControl><Input {...field} disabled={isEditing} /></FormControl> <FormMessage /> </FormItem> )} />
                         <div className="grid grid-cols-2 gap-4">
-                            <FormField name="quantity" control={form.control} render={({ field }) => ( <FormItem> <FormLabel>Quantidade Inicial</FormLabel> <FormControl><Input type="number" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
+                            <FormField name="quantity" control={form.control} render={({ field }) => ( <FormItem> <FormLabel>Quantidade Inicial</FormLabel> <FormControl><Input type="number" {...field} disabled={isEditing} /></FormControl> <FormMessage /> </FormItem> )}/>
                             <FormField name="lowStockThreshold" control={form.control} render={({ field }) => ( <FormItem> <FormLabel>Stock Mínimo</FormLabel> <FormControl><Input type="number" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
                         </div>
                          <div className="grid grid-cols-2 gap-4">

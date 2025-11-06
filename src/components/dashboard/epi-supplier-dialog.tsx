@@ -26,7 +26,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import { EpiSupplier } from '@/app/dashboard/epi/suppliers/page';
+import { type EpiSupplier } from '@/hooks/use-epi-suppliers';
 
 const supplierSchema = z.object({
     name: z.string().min(1, 'O nome é obrigatório.'),
@@ -36,15 +36,16 @@ const supplierSchema = z.object({
     email: z.string().email('Email inválido.').optional().or(z.literal('')),
 });
 
-type SupplierFormValues = z.infer<typeof supplierSchema>;
+export type SupplierFormValues = z.infer<typeof supplierSchema>;
 
 interface EpiSupplierDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     supplier: EpiSupplier | null;
+    onSave: (id: string, data: SupplierFormValues) => void;
 }
 
-export function EpiSupplierDialog({ open, onOpenChange, supplier }: EpiSupplierDialogProps) {
+export function EpiSupplierDialog({ open, onOpenChange, supplier, onSave }: EpiSupplierDialogProps) {
     const { toast } = useToast();
 
     const form = useForm<SupplierFormValues>({
@@ -66,7 +67,9 @@ export function EpiSupplierDialog({ open, onOpenChange, supplier }: EpiSupplierD
     }, [supplier, open, form]);
 
     const onSubmit = async (data: SupplierFormValues) => {
-        toast({ title: 'Sucesso! (Simulação)', description: supplier ? 'Fornecedor atualizado.' : 'Novo fornecedor adicionado.' });
+        const id = supplier ? supplier.id : `sup-${Date.now()}`;
+        onSave(id, data);
+        toast({ title: 'Sucesso!', description: supplier ? 'Fornecedor atualizado.' : 'Novo fornecedor adicionado.' });
         onOpenChange(false);
     };
 

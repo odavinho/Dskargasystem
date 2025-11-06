@@ -21,26 +21,13 @@ import {
     TableRow,
   } from "@/components/ui/table";
 import { EpiSupplierDialog } from '@/components/dashboard/epi-supplier-dialog';
-
-export interface EpiSupplier {
-    id: string;
-    name: string;
-    category: string;
-    contactPerson?: string;
-    phone?: string;
-    email?: string;
-}
-
-const mockSuppliers: EpiSupplier[] = [
-    { id: 'sup-1', name: 'Fornecedor de EPIs Lda', category: 'Segurança', contactPerson: 'Sr. Manuel', phone: '912345678' },
-    { id: 'sup-2', name: 'Uniformes & Cia', category: 'Vestuário', contactPerson: 'Dona Ana', phone: '923456789' },
-];
+import { useEpiSuppliers, type EpiSupplier } from '@/hooks/use-epi-suppliers';
 
 export default function EpiSuppliersPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedSupplier, setSelectedSupplier] = useState<EpiSupplier | null>(null);
   
-  const { data: suppliers, loading } = { data: mockSuppliers, loading: false};
+  const { suppliers, loading, addSupplier, updateSupplier } = useEpiSuppliers();
 
   const handleAddNew = () => {
     setSelectedSupplier(null);
@@ -110,6 +97,7 @@ export default function EpiSuppliersPage() {
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         supplier={selectedSupplier}
+        onSave={selectedSupplier ? updateSupplier : addSupplier}
       />
     </>
   );

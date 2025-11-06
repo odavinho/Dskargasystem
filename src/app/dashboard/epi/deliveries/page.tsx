@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { DashboardHeader } from '@/components/dashboard/header';
 import {
   Card,
@@ -24,38 +24,32 @@ import { EpiDeliveryDialog } from '@/components/dashboard/epi-delivery-dialog';
 import { format } from 'date-fns';
 import { useWorkers } from '@/hooks/use-workers';
 import { type Worker } from '@/app/dashboard/workers/page';
+import { EpiItem, useEpiItems } from '@/hooks/use-epis';
 
 
-interface EpiItem {
+export interface EpiDelivery {
   id: string;
-  name: string;
-  category: string;
-  quantity: number;
-  lowStockThreshold: number;
-}
-
-interface EpiDelivery {
-  id: string;
+  workerId: string;
   workerName: string;
+  epiId: string;
   epiName: string;
   quantity: number;
-  date: {
-    seconds: number;
-  };
+  date: Date;
   responsible: string; 
 }
 
-const mockDeliveries: EpiDelivery[] = [];
 
 export default function EpiDeliveriesPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const { workers, loading: workersLoading } = useWorkers();
+  const { epis, loading: episLoading } = useEpiItems();
+  const [deliveries, setDeliveries] = useState<EpiDelivery[]>([]);
 
-  // MOCK DATA
-  const { data: epis, loading: episLoading } = { data: [{id: 'epi-1', name: 'Capacete', quantity: 50, category: 'Proteção Cabeça', lowStockThreshold: 10}], loading: false};
-  const { data: deliveries, loading: deliveriesLoading } = { data: mockDeliveries, loading: false};
-
-  const isLoading = deliveriesLoading || episLoading || workersLoading;
+  const isLoading = workersLoading || episLoading;
+  
+  const addDeliveryToHistory = (delivery: EpiDelivery) => {
+    setDeliveries(prev => [delivery, ...prev]);
+  };
 
   return (
     <>
@@ -65,7 +59,13 @@ export default function EpiDeliveriesPage() {
          <Button variant="outline" onClick={() => setDialogOpen(true)}><Truck className="mr-2 h-4 w-4"/> Registo de Entrega</Button>
       </DashboardHeader>
       
-      <EpiDeliveryDialog open={dialogOpen} onOpenChange={setDialogOpen} workers={(workers as Worker[]) || []} epis={epis || []} />
+      <EpiDeliveryDialog 
+        open={dialogOpen} 
+        onOpenChange={setDialogOpen} 
+        workers={(workers as Worker[]) || []} 
+        epis={epis || []}
+        onDeliverySuccess={addDeliveryToHistory}
+      />
 
       <Card>
         <CardHeader>
@@ -91,7 +91,7 @@ export default function EpiDeliveriesPage() {
               <TableBody>
                   {deliveries?.map((delivery) => (
                       <TableRow key={delivery.id}>
-                          <TableCell>{delivery.date ? format(new Date(delivery.date.seconds * 1000), 'dd/MM/yyyy') : 'A processar...'}</TableCell>
+                          <TableCell>{format(delivery.date, 'dd/MM/yyyy')}</TableCell>
                           <TableCell className="font-medium">{delivery.workerName}</TableCell>
                           <TableCell>{delivery.quantity}x {delivery.epiName}</TableCell>
                           <TableCell>{delivery.responsible || 'Admin'}</TableCell>

@@ -27,14 +27,13 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import { EpiItem } from '@/app/dashboard/epi/page';
-import { EpiSupplier } from '@/app/dashboard/epi/suppliers/page';
+import { type EpiItem } from '@/hooks/use-epis';
+import { useEpiSuppliers, type EpiSupplier } from '@/hooks/use-epi-suppliers';
 
 const stockEntrySchema = z.object({
   epiId: z.string().min(1, 'Selecione um item.'),
   quantity: z.coerce.number().min(1, 'A quantidade deve ser positiva.'),
   supplier: z.string().optional(),
-  date: z.date(),
 });
 
 type StockEntryFormValues = z.infer<typeof stockEntrySchema>;
@@ -43,33 +42,37 @@ interface EpiStockEntryDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     epis: EpiItem[];
+    onSave: (id: string, data: Partial<EpiItem>) => void;
 }
 
-const mockSuppliers: EpiSupplier[] = [
-    { id: 'sup-1', name: 'Fornecedor de EPIs Lda', category: 'Segurança' },
-    { id: 'sup-2', name: 'Uniformes & Cia', category: 'Vestuário' },
-];
-
-export function EpiStockEntryDialog({ open, onOpenChange, epis }: EpiStockEntryDialogProps) {
+export function EpiStockEntryDialog({ open, onOpenChange, epis, onSave }: EpiStockEntryDialogProps) {
     const { toast } = useToast();
-    const { data: suppliers, loading: suppliersLoading } = { data: mockSuppliers, loading: false};
+    const { suppliers, loading: suppliersLoading } = useEpiSuppliers();
 
     const form = useForm<StockEntryFormValues>({
         resolver: zodResolver(stockEntrySchema),
         defaultValues: {
-            date: new Date(),
             quantity: 1,
         }
     });
 
     useEffect(() => {
         if (!open) {
-            form.reset({ date: new Date(), quantity: 1, epiId: undefined, supplier: undefined });
+            form.reset({ quantity: 1, epiId: undefined, supplier: undefined });
         }
     }, [open, form]);
 
     const onSubmit = async (data: StockEntryFormValues) => {
-        toast({ title: 'Sucesso! (Simulação)', description: 'Stock atualizado com sucesso.' });
+        const item = epis.find(e => e.id === data.epiId);
+        if (!item) {
+            toast({title: "Erro", description: "Item não encontrado.", variant: "destructive"});
+            return;
+        }
+
+        const newQuantity = item.quantity + data.quantity;
+        onSave(item.id, { ...item, quantity: newQuantity });
+        
+        toast({ title: 'Sucesso!', description: 'Stock atualizado com sucesso.' });
         onOpenChange(false);
     };
 
