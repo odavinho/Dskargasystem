@@ -114,7 +114,7 @@ export function ClientDialog({ open, onOpenChange, client }: ClientDialogProps) 
                 </DialogHeader>
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                        <FormField name="name" control={form.control} render={({ field }) => ( <FormItem> <FormLabel>Nome do Cliente</FormLabel> <FormControl><Input placeholder="Ex: CUCA" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
+                        <FormField name="name" control={form.control} render={({ field }) => ( <FormItem> <FormLabel>Nome do Cliente</FormLabel> <FormControl><Input placeholder="Ex: Nome da Empresa" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
                         <FormField name="nif" control={form.control} render={({ field }) => ( <FormItem> <FormLabel>NIF</FormLabel> <FormControl><Input placeholder="Nº de Identificação Fiscal" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
                         <FormField name="address" control={form.control} render={({ field }) => ( <FormItem> <FormLabel>Morada</FormLabel> <FormControl><Input placeholder="Ex: Cazenga, Luanda" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
                         <FormField name="province" control={form.control} render={({ field }) => ( <FormItem> <FormLabel>Província</FormLabel> <FormControl><Input placeholder="Ex: Luanda" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
