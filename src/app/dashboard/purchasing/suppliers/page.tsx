@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -34,7 +34,11 @@ export default function PurchaseSuppliersPage() {
   const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
 
   const firestore = useFirestore();
-  const suppliersQuery = firestore ? query(collection(firestore, 'suppliers'), orderBy('name')) : null;
+  const suppliersQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'suppliers'), orderBy('name'))
+  }, [firestore]);
+  
   const { data: suppliers, loading } = useCollection<Supplier>(suppliersQuery);
 
   const handleAddNew = () => {
