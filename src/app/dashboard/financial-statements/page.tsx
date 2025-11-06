@@ -64,7 +64,7 @@ export default function FinancialStatementsPage() {
                  </Button>
               </CardFooter>
           </Card>
-           <Card className="opacity-50">
+           <Card>
               <CardHeader>
                   <div className='flex items-start justify-between'>
                       <div>
@@ -75,10 +75,12 @@ export default function FinancialStatementsPage() {
                   </div>
               </CardHeader>
               <CardFooter>
-                 <Button className="w-full" disabled>Em breve</Button>
+                 <Button asChild className="w-full">
+                    <Link href="/dashboard/financial-statements/cash-flow-statement">Visualizar Relatório</Link>
+                 </Button>
               </CardFooter>
           </Card>
-           <Card className="opacity-50">
+           <Card>
               <CardHeader>
                   <div className='flex items-start justify-between'>
                       <div>
@@ -89,7 +91,9 @@ export default function FinancialStatementsPage() {
                   </div>
               </CardHeader>
               <CardFooter>
-                 <Button className="w-full" disabled>Em breve</Button>
+                 <Button asChild className="w-full">
+                    <Link href="/dashboard/financial-statements/account-ledger">Visualizar Relatório</Link>
+                 </Button>
               </CardFooter>
           </Card>
       </div>
