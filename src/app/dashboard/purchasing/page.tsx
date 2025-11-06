@@ -19,13 +19,6 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Calendar as CalendarIcon, PlusCircle, Trash2, Loader2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -139,20 +132,11 @@ export default function PurchasingPage() {
                     name="department"
                     render={({ field }) => (
                         <FormItem className="space-y-2">
-                        <FormLabel>Departamento</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                             <FormControl>
-                                <SelectTrigger id="department">
-                                    <SelectValue placeholder="Selecione..." />
-                                </SelectTrigger>
+                            <FormLabel>Departamento</FormLabel>
+                            <FormControl>
+                               <Input placeholder="Ex: Logística" {...field} />
                             </FormControl>
-                            <SelectContent>
-                                <SelectItem value="Logística">Logística</SelectItem>
-                                <SelectItem value="Administração">Administração</SelectItem>
-                                <SelectItem value="RH">Recursos Humanos</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
+                            <FormMessage />
                         </FormItem>
                     )}
                  />

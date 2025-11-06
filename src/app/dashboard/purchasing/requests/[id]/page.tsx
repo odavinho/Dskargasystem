@@ -1,10 +1,11 @@
 
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { useFirestore, useDoc } from '@/firebase';
 import { doc, Timestamp } from 'firebase/firestore';
+import * as XLSX from 'xlsx';
 import { type PurchaseRequest, updatePurchaseRequestStatus, addPurchaseOrder } from '@/firebase/firestore/purchasing';
 import { DashboardHeader } from '@/components/dashboard/header';
 import { Button } from '@/components/ui/button';
@@ -62,6 +63,36 @@ export default function PurchaseRequestDetailPage() {
         }
     }
 
+    const handlePrint = () => {
+        toast({ title: "Em breve", description: "A funcionalidade de impressão para PDF estará disponível em breve."});
+        // In a real scenario, you'd trigger a print layout component
+        // window.print(); 
+    }
+
+    const downloadXLSX = () => {
+        if (!request) return;
+        const dataToExport = [
+            { Chave: 'Nº Solicitação', Valor: request.requestNumber },
+            { Chave: 'Data', Valor: format(request.createdAt.toDate(), 'dd/MM/yyyy') },
+            { Chave: 'Departamento', Valor: request.department },
+            { Chave: 'Requisitante', Valor: request.requester },
+            { Chave: 'Estado', Valor: request.status },
+            { Chave: 'Justificação', Valor: request.justification },
+            {},
+            { Chave: 'Item', Valor: 'Quantidade', Unidade: 'Unid.' } ,
+             ...request.items.map(item => ({
+                Chave: item.description,
+                Valor: item.quantity,
+                Unidade: item.unit
+            }))
+        ];
+        
+        const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Solicitacao Compra');
+        XLSX.writeFile(workbook, `Solicitacao_Compra_${request.requestNumber}.xlsx`);
+    }
+
 
     if (loading) {
         return <div className="flex justify-center items-center h-full"><Loader2 className="h-16 w-16 animate-spin"/></div>
@@ -81,8 +112,8 @@ export default function PurchaseRequestDetailPage() {
                             <Button variant="outline"><Download className="mr-2"/>Baixar</Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent>
-                            <DropdownMenuItem disabled>Exportar para PDF</DropdownMenuItem>
-                            <DropdownMenuItem disabled>Exportar para Excel</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={handlePrint}>Exportar para PDF</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={downloadXLSX}>Exportar para Excel</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
                     {request.status === 'Pendente' && (
@@ -103,7 +134,7 @@ export default function PurchaseRequestDetailPage() {
                         <div>
                             <CardTitle className="font-headline text-2xl">Detalhes da Solicitação de Compra</CardTitle>
                             <CardDescription>
-                                Criado por {request.requester} em {request.createdAt ? format(request.createdAt.toDate(), "dd 'de' MMMM, yyyy", { locale: pt }) : 'A processar...'}
+                                {request.createdAt ? `Criado por ${request.requester} em ${format(request.createdAt.toDate(), "dd 'de' MMMM, yyyy", { locale: pt })}` : 'A processar...'}
                             </CardDescription>
                         </div>
                         <Badge variant={getStatusVariant(request.status)} className="text-base px-4 py-1">{request.status}</Badge>
