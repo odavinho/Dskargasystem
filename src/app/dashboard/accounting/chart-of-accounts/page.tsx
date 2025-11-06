@@ -57,7 +57,9 @@ export interface PGCAccount {
 export default function ChartOfAccountsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedAccount, setSelectedAccount] = useState<PGCAccount | null>(null);
+  const [accountToDelete, setAccountToDelete] = useState<PGCAccount | null>(null);
   
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -113,10 +115,15 @@ export default function ChartOfAccountsPage() {
     setDialogOpen(true);
   };
 
-  const handleDelete = async (accountId: string) => {
-    if (!firestore) return;
+  const openDeleteDialog = (account: PGCAccount) => {
+    setAccountToDelete(account);
+    setDeleteDialogOpen(true);
+  };
+  
+  const confirmDelete = async () => {
+    if (!firestore || !accountToDelete) return;
     try {
-        await deleteAccount(firestore, accountId);
+        await deleteAccount(firestore, accountToDelete.id);
         toast({
             title: "Conta Eliminada",
             description: "A conta foi removida com sucesso.",
@@ -127,6 +134,9 @@ export default function ChartOfAccountsPage() {
             description: "Não foi possível eliminar a conta.",
             variant: "destructive",
         });
+    } finally {
+        setDeleteDialogOpen(false);
+        setAccountToDelete(null);
     }
   }
 
@@ -187,27 +197,9 @@ export default function ChartOfAccountsPage() {
                                             <DropdownMenuItem onClick={() => handleEdit(account)}>
                                                 <Edit className="mr-2 h-4 w-4" /> Editar
                                             </DropdownMenuItem>
-                                            <AlertDialog>
-                                                <AlertDialogTrigger asChild>
-                                                    <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
-                                                        <Trash2 className="mr-2 h-4 w-4" /> Eliminar
-                                                    </DropdownMenuItem>
-                                                </AlertDialogTrigger>
-                                                <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                        <AlertDialogTitle>Tem a certeza?</AlertDialogTitle>
-                                                        <AlertDialogDescription>
-                                                            Esta ação não pode ser desfeita. Isto irá eliminar permanentemente a conta <span className="font-bold">{account.name}</span>.
-                                                        </AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                        <AlertDialogAction onClick={() => handleDelete(account.id)} className="bg-destructive hover:bg-destructive/90">
-                                                            Eliminar
-                                                        </AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
+                                            <DropdownMenuItem onClick={() => openDeleteDialog(account)} className="text-destructive">
+                                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                                            </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 ) : null}
@@ -225,6 +217,23 @@ export default function ChartOfAccountsPage() {
         onOpenChange={setDialogOpen}
         account={selectedAccount}
       />
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Tem a certeza?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Esta ação não pode ser desfeita. Isto irá eliminar permanentemente a conta <span className="font-bold">{accountToDelete?.name}</span>.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">
+                        Eliminar
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     </>
   );
 }
