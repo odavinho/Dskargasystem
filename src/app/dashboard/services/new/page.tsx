@@ -69,9 +69,12 @@ export default function NewServicePage() {
   const firestore = useFirestore();
   const [isPrinting, setIsPrinting] = useState(false);
 
-  const { data: clients, loading: clientsLoading } = useCollection<Client>(
-    firestore ? query(collection(firestore, 'clients'), orderBy('name')) : null
-  );
+  const clientsQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'clients'), orderBy('name'));
+  }, [firestore]);
+
+  const { data: clients, loading: clientsLoading } = useCollection<Client>(clientsQuery);
   
   const form = useForm<RequisitionFormValues>({
     resolver: zodResolver(requisitionSchema),
@@ -215,16 +218,16 @@ export default function NewServicePage() {
                                 render={({ field }) => (
                                     <FormItem>
                                     <FormLabel>Cliente</FormLabel>
-                                        <Select onValueChange={field.onChange} value={field.value} disabled={clientsLoading}>
-                                            <FormControl>
+                                    <Select onValueChange={field.onChange} value={field.value} disabled={clientsLoading}>
+                                        <FormControl>
                                             <SelectTrigger>
                                                 <SelectValue placeholder={clientsLoading ? "A carregar..." : "Selecione o cliente..."} />
                                             </SelectTrigger>
-                                            </FormControl>
-                                            <SelectContent>
-                                                {clients?.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
+                                        </FormControl>
+                                        <SelectContent>
+                                            {clients?.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
                                     <FormMessage />
                                     </FormItem>
                                 )}
