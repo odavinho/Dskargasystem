@@ -74,8 +74,9 @@ export default function EpiDeliveriesPage() {
          <p className="text-sm text-muted-foreground hidden lg:block">Histórico de entregas de material aos colaboradores.</p>
          <div className='flex-1' />
          <Button variant="outline" onClick={() => setDialogOpen(true)}><Truck className="mr-2 h-4 w-4"/> Registo de Entrega</Button>
-         <EpiDeliveryDialog open={dialogOpen} onOpenChange={setDialogOpen} workers={(workers as Worker[]) || []} epis={epis || []} />
       </DashboardHeader>
+      
+      <EpiDeliveryDialog open={dialogOpen} onOpenChange={setDialogOpen} workers={(workers as Worker[]) || []} epis={epis || []} />
 
       <Card>
         <CardHeader>
