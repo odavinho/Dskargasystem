@@ -34,6 +34,9 @@ import { addRequisition } from '@/firebase/firestore/requisitions';
 import { ServiceRequisitionPrintLayout } from '@/components/dashboard/service-requisition-print-layout';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { type Client } from '@/app/dashboard/clients/page';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 
 const requisitionSchema = z.object({
@@ -53,7 +56,14 @@ const requisitionSchema = z.object({
 
 export type RequisitionFormValues = z.infer<typeof requisitionSchema>;
 
+const servicesNav = [
+    { name: "Gestão de Serviços", href: "/dashboard/services" },
+    { name: "Novo Serviço", href: "/dashboard/services/new" },
+    { name: "Guias de Pagamento", href: "/dashboard/services/payment-guide" },
+];
+
 export default function NewServicePage() {
+  const pathname = usePathname();
   const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -172,6 +182,19 @@ export default function NewServicePage() {
             </Button>
           </div>
       </DashboardHeader>
+      
+       <Tabs value={pathname} className="w-full mb-6">
+            <TabsList>
+                {servicesNav.map((item) => (
+                     <Link key={item.name} href={item.href} passHref>
+                        <TabsTrigger value={item.href}>
+                            {item.name}
+                        </TabsTrigger>
+                    </Link>
+                ))}
+            </TabsList>
+        </Tabs>
+      
       <Form {...form}>
         <form className="space-y-8">
           <div className="grid gap-8 lg:grid-cols-3 print:hidden">
@@ -186,22 +209,22 @@ export default function NewServicePage() {
                     <CardContent className="space-y-6">
                         <div className="grid md:grid-cols-2 gap-4">
                             <FormField name="type" control={form.control} render={({ field }) => (<FormItem><FormLabel>Tipo de Serviço</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Selecione o tipo..." /></SelectTrigger></FormControl><SelectContent><SelectItem value="Contrato Fixo">Contrato Fixo</SelectItem><SelectItem value="Eventual (Requisição)">Eventual (Requisição)</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-                            <FormField
+                           <FormField
                                 control={form.control}
                                 name="client"
                                 render={({ field }) => (
                                     <FormItem>
                                     <FormLabel>Cliente</FormLabel>
-                                    <FormControl>
                                         <Select onValueChange={field.onChange} value={field.value} disabled={clientsLoading}>
+                                            <FormControl>
                                             <SelectTrigger>
                                                 <SelectValue placeholder={clientsLoading ? "A carregar..." : "Selecione o cliente..."} />
                                             </SelectTrigger>
+                                            </FormControl>
                                             <SelectContent>
                                                 {clients?.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
                                             </SelectContent>
                                         </Select>
-                                    </FormControl>
                                     <FormMessage />
                                     </FormItem>
                                 )}

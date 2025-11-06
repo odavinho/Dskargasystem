@@ -34,6 +34,9 @@ import { workers as allWorkers, type Worker } from '@/lib/data';
 import { useServices, type Service } from '@/hooks/use-services';
 import { Loader2 } from 'lucide-react';
 import { PaymentGuidePrintLayout } from '@/components/dashboard/payment-guide-print-layout';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 
 const paymentSchema = z.object({
@@ -74,8 +77,15 @@ function parseDaysFromString(timeString: string): number {
     return 22; // Default if no day value is found
 }
 
+const servicesNav = [
+    { name: "Gestão de Serviços", href: "/dashboard/services" },
+    { name: "Novo Serviço", href: "/dashboard/services/new" },
+    { name: "Guias de Pagamento", href: "/dashboard/services/payment-guide" },
+];
+
 
 export default function PaymentGuidePage() {
+  const pathname = usePathname();
   const { services, loading: servicesLoading } = useServices();
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [guideStatus, setGuideStatus] = useState<'Pendente' | 'Aprovado'>('Pendente');
@@ -235,6 +245,19 @@ export default function PaymentGuidePage() {
             </Button>
           </div>
       </DashboardHeader>
+      
+       <Tabs value={pathname} className="w-full mb-6">
+            <TabsList>
+                {servicesNav.map((item) => (
+                     <Link key={item.name} href={item.href} passHref>
+                        <TabsTrigger value={item.href}>
+                            {item.name}
+                        </TabsTrigger>
+                    </Link>
+                ))}
+            </TabsList>
+        </Tabs>
+      
       <Card className="print:hidden">
         <CardHeader>
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">

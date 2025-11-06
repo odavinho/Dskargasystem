@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo } from "react";
@@ -29,8 +30,17 @@ import Link from "next/link";
 import { useServices, type Service } from "@/hooks/use-services";
 import { format } from "date-fns";
 import { pt } from "date-fns/locale";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { usePathname } from "next/navigation";
+
+const servicesNav = [
+    { name: "Gestão de Serviços", href: "/dashboard/services" },
+    { name: "Novo Serviço", href: "/dashboard/services/new" },
+    { name: "Guias de Pagamento", href: "/dashboard/services/payment-guide" },
+];
 
 export default function ServicesPage() {
+  const pathname = usePathname();
   const [view, setView] = useState<'list' | 'grid'>('grid');
   const { services, loading } = useServices();
 
@@ -201,6 +211,18 @@ export default function ServicesPage() {
             </Button>
         </div>
       </DashboardHeader>
+      
+       <Tabs value={pathname} className="w-full mb-6">
+            <TabsList>
+                {servicesNav.map((item) => (
+                     <Link key={item.name} href={item.href} passHref>
+                        <TabsTrigger value={item.href}>
+                            {item.name}
+                        </TabsTrigger>
+                    </Link>
+                ))}
+            </TabsList>
+        </Tabs>
 
       <Card>
         <CardHeader>
