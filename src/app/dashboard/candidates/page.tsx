@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { DashboardHeader } from "@/components/dashboard/header";
 import { CandidateAnalysis } from "@/components/dashboard/candidate-analysis";
 import {
@@ -25,6 +25,21 @@ import { CandidateDetailDialog } from "@/components/dashboard/candidate-detail-d
 export default function CandidatesPage() {
   const { candidates, loading } = useCandidates();
   const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
+
+  const [nameFilter, setNameFilter] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [skillsFilter, setSkillsFilter] = useState('');
+  const [areaFilter, setAreaFilter] = useState('all');
+
+  const filteredCandidates = useMemo(() => {
+    return candidates.filter(candidate => {
+      const nameMatch = candidate.name.toLowerCase().includes(nameFilter.toLowerCase());
+      const roleMatch = candidate.role ? candidate.role.toLowerCase().includes(roleFilter.toLowerCase()) : roleFilter === '';
+      const skillsMatch = candidate.skills ? candidate.skills.toLowerCase().includes(skillsFilter.toLowerCase()) : skillsFilter === '';
+      const areaMatch = areaFilter === 'all' || candidate.areaOfSpecialization === areaFilter;
+      return nameMatch && roleMatch && skillsMatch && areaMatch;
+    })
+  }, [candidates, nameFilter, roleFilter, skillsFilter, areaFilter]);
 
   return (
     <>
@@ -50,35 +65,32 @@ export default function CandidatesPage() {
             <div className="flex flex-col md:flex-row gap-4 mb-6">
                 <div className="relative flex-1">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input placeholder="Buscar por nome..." className="pl-8" />
+                    <Input placeholder="Buscar por nome..." className="pl-8" value={nameFilter} onChange={(e) => setNameFilter(e.target.value)} />
                 </div>
                  <div className="relative flex-1">
                     <Briefcase className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input placeholder="Buscar por cargo..." className="pl-8" />
+                    <Input placeholder="Buscar por cargo..." className="pl-8" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} />
                 </div>
                  <div className="relative flex-1">
                     <Code className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input placeholder="Habilidades: React, Node.js..." className="pl-8" />
+                    <Input placeholder="Habilidades: React, Node.js..." className="pl-8" value={skillsFilter} onChange={(e) => setSkillsFilter(e.target.value)} />
                 </div>
-                <Select>
+                <Select value={areaFilter} onValueChange={setAreaFilter}>
                     <SelectTrigger className="w-full md:w-[180px]">
                         <SelectValue placeholder="Todas as Áreas" />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="tecnologia">Tecnologia</SelectItem>
-                        <SelectItem value="design">Design</SelectItem>
-                        <SelectItem value="gerenciamento">Gerenciamento</SelectItem>
-                        <SelectItem value="dados">Dados</SelectItem>
+                        <SelectItem value="all">Todas as Áreas</SelectItem>
+                        <SelectItem value="Tecnologia">Tecnologia</SelectItem>
+                        <SelectItem value="Design">Design</SelectItem>
+                        <SelectItem value="Gerenciamento">Gerenciamento</SelectItem>
+                        <SelectItem value="Dados">Dados</SelectItem>
                     </SelectContent>
                 </Select>
-                 <Button variant="outline">
-                    <Filter className="mr-2 h-4 w-4" />
-                    Filtros
-                </Button>
             </div>
 
             <div className="text-sm text-muted-foreground mb-4">
-                {loading ? 'A carregar...' : `Exibindo ${candidates.length} de ${candidates.length} candidatos.`}
+                {loading ? 'A carregar...' : `Exibindo ${filteredCandidates.length} de ${candidates.length} candidatos.`}
             </div>
 
           {loading ? (
@@ -87,7 +99,7 @@ export default function CandidatesPage() {
              </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {candidates.map((candidate) => (
+              {filteredCandidates.map((candidate) => (
                 <Card key={candidate.id} className="flex flex-col p-4">
                   <div className="flex items-start gap-4">
                     <Avatar className="w-12 h-12 border">
