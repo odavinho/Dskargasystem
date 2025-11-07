@@ -57,7 +57,6 @@ const navItems = [
   },
   { href: '/dashboard/workers', icon: User, label: 'Trabalhadores' },
   { href: '/dashboard/approvals', icon: Gavel, label: 'Aprovações' },
-  { href: '/dashboard/candidates', icon: Users, label: 'Banco de Talentos' },
   { 
     id: 'purchasing',
     icon: ShoppingCart, 
@@ -96,6 +95,7 @@ const navItems = [
     ]
   },
   { href: '/dashboard/clients', icon: Contact, label: 'Clientes' },
+  { href: '/dashboard/candidates', icon: Users, label: 'Banco de Talentos' },
   { href: '/dashboard/reports', icon: BarChart, label: 'Relatórios' },
   { href: '/dashboard/settings', icon: Settings, label: 'Configurações' },
 ];
