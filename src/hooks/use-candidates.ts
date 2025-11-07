@@ -38,5 +38,5 @@ export function useCandidates() {
     setLoading(false);
   }, []);
 
-  return { candidates, loading, setCandidates };
+  return { candidates, loading };
 }

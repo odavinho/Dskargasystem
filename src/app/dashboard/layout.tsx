@@ -94,7 +94,6 @@ const navItems = [
         { href: '/dashboard/financial-statements', icon: Receipt, label: 'Demonstrações' },
     ]
   },
-  { href: '/dashboard/candidates', icon: Users, label: 'Banco de Candidatos' },
   { href: '/dashboard/clients', icon: Contact, label: 'Clientes' },
   { href: '/dashboard/reports', icon: BarChart, label: 'Relatórios' },
   { href: '/dashboard/settings', icon: Settings, label: 'Configurações' },
