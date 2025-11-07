@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { DashboardHeader } from "@/components/dashboard/header";
 import {
   Card,
@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { BarChart, Calendar as CalendarIcon, Download, FileText, PieChart, TrendingUp, Users, Shield } from "lucide-react";
+import { BarChart, Calendar as CalendarIcon, Download, FileText, PieChart, TrendingUp, Users, Shield, Loader2 } from "lucide-react";
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
 import { pt } from "date-fns/locale";
@@ -29,38 +29,23 @@ import {
   } from "@/components/ui/dropdown-menu";
 import { ReportsPrintLayout } from '@/components/dashboard/reports-print-layout';
 
+import { useWorkers } from '@/hooks/use-workers';
+import { useServices } from '@/hooks/use-services';
+import { useEpiItems } from '@/hooks/use-epis';
+import { useCollection, useFirestore } from '@/firebase';
+import { collection, query } from 'firebase/firestore';
+import { type PurchaseOrder } from '@/firebase/firestore/purchasing';
+import { type Transaction } from '@/components/dashboard/cash-flow/transaction-dialog';
+
 // Mock data for reports - in a real app, this would come from state or API calls
-const reportData = {
-    finance: [
-        { Categoria: 'Total Faturado', Valor: 5250130 },
-        { Categoria: 'Total Despesas', Valor: 3120450 },
-        { Categoria: 'Lucro Bruto', Valor: 2129680 },
-    ],
-    rh: [
-        { Categoria: 'Trabalhadores Ativos', Valor: 852 },
-        { Categoria: 'Taxa de Assiduidade Média (%)', Valor: 98.5 },
-        { Categoria: 'Total Salários Processados', Valor: 15480000 },
-    ],
-    services: [
-        { Categoria: 'Requisições Totais', Valor: 48 },
-        { Categoria: 'Aprovadas', Valor: 35 },
-        { Categoria: 'Pendentes', Valor: 10 },
-        { Categoria: 'Rejeitadas', Valor: 3 },
-    ],
-    purchasing: [
-        { Categoria: 'Ordens de Compra Emitidas', Valor: 124 },
-        { Categoria: 'Valor Total Gasto', Valor: 8975200 },
-        { Categoria: 'Principal Fornecedor', Valor: 'Fornecedor de EPIs Lda' },
-    ],
-    inventory: [
-        { Categoria: 'Itens em Stock Baixo', Valor: 5 },
-        { Categoria: 'Itens Fora de Stock', Valor: 2 },
-        { Categoria: 'Valor Total do Inventário', Valor: 1230800 },
-    ],
-};
+const initialTransactions: Transaction[] = [
+    { id: '1', date: new Date('2024-07-28'), description: 'Pagamento Fatura #0012 - Cliente A', type: 'receita', category: 'Vendas', amount: 850000 },
+    { id: '2', date: new Date('2024-07-25'), description: 'Pagamento de Salários - Julho', type: 'despesa', category: 'Salários', amount: 1200000 },
+    { id: '3', date: new Date('2024-07-22'), description: 'Compra de EPIs', type: 'despesa', category: 'Compras', amount: 350000 },
+];
+
 
 type ReportData = { Categoria: string, Valor: string | number }[];
-type ReportKey = keyof typeof reportData;
 type MultiReportData = { title: string, data: ReportData };
 
 function downloadXLSX(data: ReportData, filename: string) {
@@ -70,7 +55,7 @@ function downloadXLSX(data: ReportData, filename: string) {
     XLSX.writeFile(workbook, `${filename}.xlsx`);
 }
 
-function downloadGeneralXLSX(allData: typeof reportData) {
+function downloadGeneralXLSX(allData: Record<string, ReportData>) {
     const workbook = XLSX.utils.book_new();
     
     Object.entries(allData).forEach(([key, data]) => {
@@ -84,12 +69,76 @@ function downloadGeneralXLSX(allData: typeof reportData) {
 }
 
 export default function ReportsPage() {
+    const firestore = useFirestore();
     const [date, setDate] = useState<DateRange | undefined>({
         from: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
         to: addDays(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0), 0),
     });
 
     const [printData, setPrintData] = useState<{title: string; data: ReportData | MultiReportData[]} | null>(null);
+
+    // Fetching data from hooks
+    const { workers, loading: workersLoading } = useWorkers();
+    const { services, loading: servicesLoading } = useServices();
+    const { epis, loading: episLoading } = useEpiItems();
+    
+    const poQuery = useMemo(() => firestore ? query(collection(firestore, 'purchase-orders')) : null, [firestore]);
+    const { data: purchaseOrders, loading: poLoading } = useCollection<PurchaseOrder>(poQuery);
+
+    const transactions = initialTransactions; // Using mock data for now
+    const transactionsLoading = false; // Mocking
+
+    const loading = workersLoading || servicesLoading || episLoading || poLoading || transactionsLoading;
+
+    const reportData = useMemo(() => {
+        const totalFaturado = transactions.filter(t => t.type === 'receita').reduce((sum, t) => sum + t.amount, 0);
+        const totalDespesas = transactions.filter(t => t.type === 'despesa').reduce((sum, t) => sum + t.amount, 0);
+        const lucroBruto = totalFaturado - totalDespesas;
+        
+        const trabalhadoresAtivos = workers.filter(w => w.contractStatus === 'Ativo').length;
+        const totalSalarios = workers.reduce((sum, w) => sum + w.baseSalary, 0);
+
+        const servicosPendentes = services?.filter(s => s.status === 'Pendente').length || 0;
+        const servicosAprovados = services?.filter(s => s.status === 'Aprovado' || s.status === 'Ativo').length || 0;
+        const servicosRejeitados = services?.filter(s => s.status === 'Rejeitado').length || 0;
+
+        const ordensEmitidas = purchaseOrders?.length || 0;
+        const valorGasto = 0; // This would require more data from purchase orders
+
+        const itensStockBaixo = epis.filter(e => e.quantity > 0 && e.quantity <= e.lowStockThreshold).length;
+        const itensForaStock = epis.filter(e => e.quantity === 0).length;
+        const valorInventario = 0; // This would require price data per item
+
+        return {
+            finance: [
+                { Categoria: 'Total Faturado', Valor: totalFaturado },
+                { Categoria: 'Total Despesas', Valor: totalDespesas },
+                { Categoria: 'Lucro Bruto', Valor: lucroBruto },
+            ],
+            rh: [
+                { Categoria: 'Trabalhadores Ativos', Valor: trabalhadoresAtivos },
+                { Categoria: 'Taxa de Assiduidade Média (%)', Valor: '98.5' }, // Mocked
+                { Categoria: 'Total Salários Processados', Valor: totalSalarios },
+            ],
+            services: [
+                { Categoria: 'Requisições Totais', Valor: services?.length || 0 },
+                { Categoria: 'Aprovadas / Ativas', Valor: servicosAprovados },
+                { Categoria: 'Pendentes', Valor: servicosPendentes },
+                { Categoria: 'Rejeitadas', Valor: servicosRejeitados },
+            ],
+            purchasing: [
+                { Categoria: 'Ordens de Compra Emitidas', Valor: ordensEmitidas },
+                { Categoria: 'Valor Total Gasto', Valor: valorGasto },
+                { Categoria: 'Principal Fornecedor', Valor: 'N/A' }, // Needs more logic
+            ],
+            inventory: [
+                { Categoria: 'Itens em Stock Baixo', Valor: itensStockBaixo },
+                { Categoria: 'Itens Fora de Stock', Valor: itensForaStock },
+                { Categoria: 'Valor Total do Inventário', Valor: valorInventario },
+            ],
+        };
+    }, [workers, services, purchaseOrders, epis, transactions]);
+
 
     const handlePrint = (title: string, data: ReportData) => {
         setPrintData({ title, data });
@@ -180,6 +229,9 @@ export default function ReportsPage() {
         </div>
       </DashboardHeader>
 
+      {loading ? (
+        <div className="flex justify-center items-center h-64"><Loader2 className="h-12 w-12 animate-spin text-muted-foreground" /></div>
+      ) : (
       <div className="grid gap-8 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
         <Card>
             <CardHeader>
@@ -192,9 +244,12 @@ export default function ReportsPage() {
                 </div>
             </CardHeader>
             <CardContent className='text-sm space-y-2'>
-                <div className='flex justify-between'><span className='text-muted-foreground'>Total Faturado:</span> <span className='font-bold'>Kz 5,250,130.00</span></div>
-                <div className='flex justify-between'><span className='text-muted-foreground'>Total Despesas:</span> <span className='font-bold'>Kz 3,120,450.00</span></div>
-                <div className='flex justify-between'><span className='text-muted-foreground'>Lucro Bruto:</span> <span className='font-bold text-green-600'>Kz 2,129,680.00</span></div>
+                {reportData.finance.map(item => (
+                    <div key={item.Categoria} className='flex justify-between'>
+                        <span className='text-muted-foreground'>{item.Categoria}:</span> 
+                        <span className='font-bold'>{typeof item.Valor === 'number' ? item.Valor.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' }) : item.Valor}</span>
+                    </div>
+                ))}
             </CardContent>
             <CardFooter>
                 <DropdownMenu>
@@ -219,9 +274,12 @@ export default function ReportsPage() {
                 </div>
             </CardHeader>
             <CardContent className='text-sm space-y-2'>
-                <div className='flex justify-between'><span className='text-muted-foreground'>Trabalhadores Ativos:</span> <span className='font-bold'>852</span></div>
-                <div className='flex justify-between'><span className='text-muted-foreground'>Taxa de Assiduidade Média:</span> <span className='font-bold'>98.5%</span></div>
-                <div className='flex justify-between'><span className='text-muted-foreground'>Total Salários Processados:</span> <span className='font-bold'>Kz 15,480,000.00</span></div>
+                 {reportData.rh.map(item => (
+                    <div key={item.Categoria} className='flex justify-between'>
+                        <span className='text-muted-foreground'>{item.Categoria}:</span> 
+                        <span className='font-bold'>{typeof item.Valor === 'number' ? item.Valor.toLocaleString('pt-AO', { style: item.Categoria.includes('Salários') ? 'currency' : 'decimal', currency: 'AOA' }) : item.Valor}</span>
+                    </div>
+                ))}
             </CardContent>
             <CardFooter>
                  <DropdownMenu>
@@ -246,10 +304,12 @@ export default function ReportsPage() {
                 </div>
             </CardHeader>
             <CardContent className='text-sm space-y-2'>
-                <div className='flex justify-between'><span className='text-muted-foreground'>Requisições Totais:</span> <span className='font-bold'>48</span></div>
-                <div className='flex justify-between'><span className='text-muted-foreground'>Aprovadas:</span> <span className='font-bold text-green-600'>35</span></div>
-                <div className='flex justify-between'><span className='text-muted-foreground'>Pendentes:</span> <span className='font-bold text-yellow-600'>10</span></div>
-                 <div className='flex justify-between'><span className='text-muted-foreground'>Rejeitadas:</span> <span className='font-bold text-red-600'>3</span></div>
+                {reportData.services.map(item => (
+                    <div key={item.Categoria} className='flex justify-between'>
+                        <span className='text-muted-foreground'>{item.Categoria}:</span> 
+                        <span className='font-bold'>{item.Valor}</span>
+                    </div>
+                ))}
             </CardContent>
             <CardFooter>
                 <DropdownMenu>
@@ -274,9 +334,12 @@ export default function ReportsPage() {
                 </div>
             </CardHeader>
             <CardContent className='text-sm space-y-2'>
-                <div className='flex justify-between'><span className='text-muted-foreground'>Ordens de Compra Emitidas:</span> <span className='font-bold'>124</span></div>
-                <div className='flex justify-between'><span className='text-muted-foreground'>Valor Total Gasto:</span> <span className='font-bold'>Kz 8,975,200.00</span></div>
-                <div className='flex justify-between'><span className='text-muted-foreground'>Principal Fornecedor:</span> <span className='font-bold'>Fornecedor de EPIs Lda</span></div>
+                {reportData.purchasing.map(item => (
+                    <div key={item.Categoria} className='flex justify-between'>
+                        <span className='text-muted-foreground'>{item.Categoria}:</span> 
+                        <span className='font-bold'>{typeof item.Valor === 'number' ? item.Valor.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' }) : item.Valor}</span>
+                    </div>
+                ))}
             </CardContent>
             <CardFooter>
                  <DropdownMenu>
@@ -301,9 +364,12 @@ export default function ReportsPage() {
                 </div>
             </CardHeader>
             <CardContent className='text-sm space-y-2'>
-                <div className='flex justify-between'><span className='text-muted-foreground'>Itens em Stock Baixo:</span> <span className='font-bold text-yellow-600'>5</span></div>
-                <div className='flex justify-between'><span className='text-muted-foreground'>Itens Fora de Stock:</span> <span className='font-bold text-red-600'>2</span></div>
-                <div className='flex justify-between'><span className='text-muted-foreground'>Valor Total do Inventário:</span> <span className='font-bold'>Kz 1,230,800.00</span></div>
+                {reportData.inventory.map(item => (
+                    <div key={item.Categoria} className='flex justify-between'>
+                        <span className='text-muted-foreground'>{item.Categoria}:</span> 
+                        <span className='font-bold'>{typeof item.Valor === 'number' ? item.Valor.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' }) : item.Valor}</span>
+                    </div>
+                ))}
             </CardContent>
             <CardFooter>
                  <DropdownMenu>
@@ -318,8 +384,7 @@ export default function ReportsPage() {
             </CardFooter>
         </Card>
       </div>
+    )}
     </>
   );
 }
-
-    
