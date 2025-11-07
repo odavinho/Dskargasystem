@@ -21,10 +21,8 @@ function fileToDataURI(file: File) {
 }
 
 export async function analyzeCandidateCv(file: File) {
-  const fileBuffer = Buffer.from(await file.arrayBuffer());
-  const cvContent = fileBuffer.toString('utf-8');
+  const dataUri = await fileToDataURI(file);
   
-  const result = await analyzeCv(cvContent);
+  const result = await analyzeCv(dataUri);
   return result;
 }
-

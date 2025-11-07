@@ -4,6 +4,12 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
+export const AnalyzeCandidateCvInputSchema = z.object({
+  cv: z.string().describe("A CV file as a data URI. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
+});
+
+export type AnalyzeCandidateCvInput = z.infer<typeof AnalyzeCandidateCvInputSchema>;
+
 export const AnalyzeCandidateCvOutputSchema = z.object({
   name: z.string().describe('Nome completo do candidato.'),
   email: z.string().optional().describe('Endereço de email do candidato.'),
@@ -26,7 +32,7 @@ export type AnalyzeCandidateCvOutput = z.infer<typeof AnalyzeCandidateCvOutputSc
 
 const cvAnalysisPrompt = ai.definePrompt({
   name: 'cvAnalysisPrompt',
-  input: { schema: z.object({ cv: z.string() }) },
+  input: { schema: AnalyzeCandidateCvInputSchema },
   output: { schema: AnalyzeCandidateCvOutputSchema },
   prompt: `
     Analise o seguinte CV e extraia as informações de acordo com o esquema de saída.
@@ -39,14 +45,14 @@ const cvAnalysisPrompt = ai.definePrompt({
     - Competências: Uma lista de competências técnicas e soft skills, idiomas falados, empresas onde já trabalhou e certificações que possui.
 
     CV para análise:
-    {{cv}}
+    {{media url=cv}}
   `,
 });
 
 const analyzeCandidateCvFlow = ai.defineFlow(
   {
     name: 'analyzeCandidateCvFlow',
-    inputSchema: z.object({ cv: z.string() }),
+    inputSchema: AnalyzeCandidateCvInputSchema,
     outputSchema: AnalyzeCandidateCvOutputSchema,
   },
   async (input) => {
@@ -55,6 +61,6 @@ const analyzeCandidateCvFlow = ai.defineFlow(
   }
 );
 
-export async function analyzeCv(cvContent: string) {
-  return await analyzeCandidateCvFlow({ cv: cvContent });
+export async function analyzeCv(cvDataUri: string) {
+  return await analyzeCandidateCvFlow({ cv: cvDataUri });
 }
