@@ -11,6 +11,8 @@ import { format } from "date-fns";
 import { pt } from 'date-fns/locale';
 import { useRouter } from "next/navigation";
 import { type Transaction } from "@/components/dashboard/cash-flow/transaction-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import * as XLSX from 'xlsx';
 
 const initialTransactions: Transaction[] = [
     { id: '1', date: new Date('2024-07-28'), description: 'Pagamento Fatura #0012 - Cliente A', type: 'receita', category: 'Vendas', amount: 850000 },
@@ -39,7 +41,7 @@ export default function CashFlowStatementPage() {
         return { operating, investing, financing, totalOperating, totalInvesting, totalFinancing, netCashFlow };
     }, [transactions]);
 
-    const renderSection = (title: string, data: Transaction[]) => (
+    const renderSection = (title: string, data: Transaction[], total: number) => (
         <>
             <TableRow className="font-semibold bg-muted/30">
                 <TableCell colSpan={3}>{title}</TableCell>
@@ -52,13 +54,39 @@ export default function CashFlowStatementPage() {
                 </TableRow>
             ))}
             <TableRow>
-                <TableCell className="font-bold">Total de {title}</TableCell>
+                <TableCell className="font-bold">Total de {title.toLowerCase()}</TableCell>
                 <TableCell colSpan={2} className="text-right font-bold">
-                    {numberFormat(data.reduce((acc, t) => acc + (t.type === 'receita' ? t.amount : -t.amount), 0))}
+                    {numberFormat(total)}
                 </TableCell>
             </TableRow>
         </>
     );
+
+    const downloadXLSX = () => {
+        const dataToExport = [
+            { Categoria: 'Atividades Operacionais', Descrição: '', Entradas: '', Saídas: '' },
+            ...cashFlowData.operating.map(item => ({
+                Categoria: '',
+                Descrição: item.description,
+                Entradas: item.type === 'receita' ? item.amount : '',
+                Saídas: item.type === 'despesa' ? item.amount : '',
+            })),
+            { Categoria: 'Total de Atividades Operacionais', Descrição: '', Entradas: cashFlowData.totalOperating, Saídas: '' },
+            {},
+             { Categoria: 'Aumento/Diminuição Líquida de Caixa', Descrição: '', Entradas: cashFlowData.netCashFlow, Saídas: '' },
+        ];
+        
+        const worksheet = XLSX.utils.json_to_sheet(dataToExport, { skipHeader: true });
+        XLSX.utils.sheet_add_aoa(worksheet, [['Categoria', 'Descrição', 'Entradas', 'Saídas']], { origin: 'A1' });
+
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Fluxo de Caixa');
+        XLSX.writeFile(workbook, `Demonstracao_Fluxo_Caixa_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
+    };
+
+    const handlePrint = () => {
+        window.print();
+    };
 
     return (
         <>
@@ -66,7 +94,15 @@ export default function CashFlowStatementPage() {
                 <Button variant="outline" onClick={() => router.back()}>
                     <ArrowLeft className="mr-2 h-4 w-4" /> Retroceder
                 </Button>
-                <Button><Download className="mr-2 h-4 w-4" /> Baixar Relatório</Button>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button><Download className="mr-2 h-4 w-4" /> Baixar Relatório</Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                        <DropdownMenuItem onSelect={downloadXLSX}>Exportar para Excel (.xlsx)</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={handlePrint}>Exportar para PDF</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </DashboardHeader>
 
             <Card className="mt-4 print-this">
@@ -84,9 +120,9 @@ export default function CashFlowStatementPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {renderSection("Atividades Operacionais", cashFlowData.operating)}
-                            {renderSection("Atividades de Investimento", cashFlowData.investing)}
-                            {renderSection("Atividades de Financiamento", cashFlowData.financing)}
+                            {renderSection("Atividades Operacionais", cashFlowData.operating, cashFlowData.totalOperating)}
+                            {renderSection("Atividades de Investimento", cashFlowData.investing, cashFlowData.totalInvesting)}
+                            {renderSection("Atividades de Financiamento", cashFlowData.financing, cashFlowData.totalFinancing)}
                         </TableBody>
                         <TableFooter>
                             <TableRow className="bg-muted/50 hover:bg-muted/50 text-base">
