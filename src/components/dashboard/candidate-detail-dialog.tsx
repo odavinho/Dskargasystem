@@ -45,8 +45,8 @@ const DetailItem = ({ icon, label, value }: { icon: React.ElementType, label: st
         <div className="flex items-start gap-3">
             <Icon className="h-4 w-4 mt-1 text-muted-foreground flex-shrink-0" />
             <div>
-                <p className="text-xs text-muted-foreground">{label}</p>
-                <p className="text-sm font-medium">{value}</p>
+                <div className="text-xs text-muted-foreground">{label}</div>
+                <div className="text-sm font-medium">{value}</div>
             </div>
         </div>
     )
