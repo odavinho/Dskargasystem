@@ -21,22 +21,22 @@ const AnalyzeCandidateCvInputSchema = z.object({
 export type AnalyzeCandidateCvInput = z.infer<typeof AnalyzeCandidateCvInputSchema>;
 
 const AnalyzeCandidateCvOutputSchema = z.object({
-  name: z.string().describe('The name of the candidate.'),
-  role: z.string().optional().describe('The desired or current role/position of the candidate (e.g., Desenvolvedora Frontend).'),
-  email: z.string().optional().describe('The email of the candidate.'),
-  phoneNumber: z.string().optional().describe('The phone number of the candidate.'),
-  seniority: z.string().optional().describe('The seniority level of the candidate (e.g., Pleno, Senior, Junior).'),
-  gender: z.string().optional().describe('The gender of the candidate.'),
-  age: z.number().optional().describe('The age of the candidate.'),
-  areaOfSpecialization: z.string().optional().describe('The main area of expertise (e.g., Tecnologia, Design, Gerenciamento).'),
+  name: z.string().describe('The full name of the candidate.'),
+  role: z.string().optional().describe('The desired or current role/position of the candidate (e.g., "Frontend Developer").'),
+  email: z.string().optional().describe('The candidate\'s email address.'),
+  phoneNumber: z.string().optional().describe('The candidate\'s phone number.'),
+  seniority: z.string().optional().describe('The candidate\'s seniority level (e.g., "Pleno", "Senior", "Junior").'),
+  gender: z.string().optional().describe('The candidate\'s gender.'),
+  age: z.number().optional().describe('The candidate\'s age.'),
+  areaOfSpecialization: z.string().optional().describe('The main area of expertise (e.g., "Technology", "Design", "Management").'),
   yearsOfExperience: z.number().optional().describe('The total years of professional experience.'),
-  course: z.string().optional().describe('The main course the candidate studied (e.g., Ciência da Computação).'),
+  course: z.string().optional().describe('The main course or academic degree the candidate has (e.g., "Computer Science").'),
   skills: z.string().optional().describe('A comma-separated list of the candidate\'s main technical or soft skills.'),
-  qualifications: z.string().optional().describe('The educational qualifications of the candidate (e.g., Bacharelado em Ciência da Computação - USP).'),
-  languages: z.string().optional().describe('A comma-separated list of languages the candidate speaks and their proficiency (e.g., Português - Nativo, Inglês - Fluente).'),
-  previousCompanies: z.string().optional().describe('A comma-separated list of the previous companies the candidate worked for.'),
-  certifications: z.string().optional().describe('A comma-separated list of the candidate\'s certifications.'),
-  experienceSummary: z.string().optional().describe('A brief summary of the candidate\'s professional experience.'),
+  qualifications: z.string().optional().describe('A summary of the candidate\'s educational qualifications (e.g., "Bachelor\'s in Computer Science - USP").'),
+  languages: z.string().optional().describe('A comma-separated list of languages the candidate speaks and their proficiency level (e.g., "Portuguese - Native", "English - Fluent").'),
+  previousCompanies: z.string().optional().describe('A comma-separated list of the previous companies where the candidate has worked.'),
+  certifications: z.string().optional().describe('A comma-separated list of the candidate\'s relevant certifications.'),
+  experienceSummary: z.string().optional().describe('A brief summary of the candidate\'s professional experience and key achievements.'),
 });
 export type AnalyzeCandidateCvOutput = z.infer<typeof AnalyzeCandidateCvOutputSchema>;
 
@@ -48,9 +48,11 @@ const analyzeCandidateCvPrompt = ai.definePrompt({
   name: 'analyzeCandidateCvPrompt',
   input: {schema: AnalyzeCandidateCvInputSchema},
   output: {schema: AnalyzeCandidateCvOutputSchema},
-  prompt: `You are an expert HR assistant. Extract the following information from the CV provided. If certain information is not found, leave it blank. Provide skills, languages, previous companies, and certifications as comma-separated values.
+  prompt: `You are an expert HR assistant responsible for screening resumes. Your task is to extract key information from the provided CV.
 
-    CV: {{media url=cvDataUri}}
+Analyze the document and fill in the following fields. If a piece of information is not available in the CV, leave the corresponding field blank. For fields like skills, languages, previous companies, and certifications, provide the values as a comma-separated list.
+
+CV: {{media url=cvDataUri}}
 `,
 });
 
