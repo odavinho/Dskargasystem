@@ -47,7 +47,8 @@ export async function analyzeCvAction(prevState: State, formData: FormData): Pro
       return { success: false, message: 'Failed to analyze CV.' };
     }
 
-    revalidatePath('/dashboard/candidates');
+    // No revalidation needed for non-persistent data
+    // revalidatePath('/dashboard/candidates'); 
     return { success: true, message: 'CV analyzed successfully.', data: analysisResult };
   } catch (error) {
     console.error('Error analyzing CV:', error);

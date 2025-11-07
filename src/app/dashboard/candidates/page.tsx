@@ -9,10 +9,10 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Search, Filter, Briefcase, Code, User, Phone, Calendar, Users, Loader2, Upload } from "lucide-react";
+import { Search, Briefcase, Code, User, Phone, Calendar, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useCandidates, type Candidate } from "@/hooks/use-candidates";
+import { type Candidate } from "@/hooks/use-candidates";
 import {
   Select,
   SelectContent,
@@ -21,9 +21,11 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { CandidateDetailDialog } from "@/components/dashboard/candidate-detail-dialog";
+import { candidates as initialCandidates } from "@/lib/data";
 
 export default function CandidatesPage() {
-  const { candidates, loading } = useCandidates();
+  const [candidates, setCandidates] = useState<Candidate[]>(initialCandidates);
+  const [loading, setLoading] = useState(false);
   const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
 
   const [nameFilter, setNameFilter] = useState('');
@@ -40,22 +42,28 @@ export default function CandidatesPage() {
       return nameMatch && roleMatch && skillsMatch && areaMatch;
     })
   }, [candidates, nameFilter, roleFilter, skillsFilter, areaFilter]);
+  
+  const handleAddCandidate = (newCandidateData: Omit<Candidate, 'id'>) => {
+    const newCandidate: Candidate = {
+        id: `CAND-${Date.now()}`,
+        ...newCandidateData,
+    };
+    setCandidates(prev => [newCandidate, ...prev]);
+  };
+
 
   return (
     <>
-      <DashboardHeader title="Gestão de Candidatos">
+      <DashboardHeader title="Banco de Talentos">
         <p className="text-sm text-muted-foreground hidden lg:block">
             Pesquise, visualize e gerencie todos os candidatos em seu banco de talentos.
         </p>
         <div className="flex-1 flex justify-end items-center gap-2">
-            <CandidateAnalysis bulk={true}>
-              <Button variant="outline">
-                  <Upload className="mr-2 h-4 w-4" />
-                  Adicionar em Massa
+            <CandidateAnalysis onCandidateAdded={handleAddCandidate}>
+              <Button>
+                <Upload className="mr-2 h-4 w-4" />
+                Analisar e Adicionar CV
               </Button>
-            </CandidateAnalysis>
-            <CandidateAnalysis>
-              <Button>Adicionar Candidato</Button>
             </CandidateAnalysis>
         </div>
       </DashboardHeader>

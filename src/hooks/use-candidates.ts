@@ -4,6 +4,7 @@
 import { useState, useEffect } from 'react';
 import { collection, onSnapshot, QuerySnapshot, DocumentData, orderBy, query } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
+import { candidates as staticCandidates } from '@/lib/data';
 
 export interface Candidate {
   id: string;
@@ -28,36 +29,14 @@ export interface Candidate {
 }
 
 export function useCandidates() {
-  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [candidates, setCandidates] = useState<Candidate[]>(staticCandidates);
   const [loading, setLoading] = useState(true);
-  const firestore = useFirestore();
-
+  
   useEffect(() => {
-    if (!firestore) {
-        setCandidates([]);
-        setLoading(false);
-        return;
-    }
+    // This is now a mock hook that uses static data.
+    // In a real app, you would fetch from Firestore here.
+    setLoading(false);
+  }, []);
 
-    setLoading(true);
-    const candidatesQuery = query(collection(firestore, 'candidates'), orderBy('createdAt', 'desc'));
-    
-    const unsubscribe = onSnapshot(candidatesQuery, (snapshot: QuerySnapshot<DocumentData>) => {
-      const candidatesData = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-      } as Candidate));
-      
-      setCandidates(candidatesData);
-      setLoading(false);
-    }, (error) => {
-      console.error("Error fetching candidates:", error);
-      setCandidates([]); 
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [firestore]);
-
-  return { candidates, loading };
+  return { candidates, loading, setCandidates };
 }

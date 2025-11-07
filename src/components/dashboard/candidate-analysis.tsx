@@ -5,7 +5,6 @@ import { useActionState, useRef, useState, useEffect, ReactNode } from "react";
 import { Loader2, UploadCloud, X, FileText, User } from "lucide-react";
 
 import { analyzeCvAction } from "@/lib/actions";
-import { addCandidate } from "@/firebase/firestore/candidates";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,8 +17,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { useFirestore } from "@/firebase";
 import { type AnalyzeCandidateCvOutput } from "@/ai/flows/analyze-candidate-cv";
+import { type Candidate } from "@/hooks/use-candidates";
 
 const initialState: { success: boolean; message: string; data?: AnalyzeCandidateCvOutput; } = { success: false, message: "" };
 
@@ -27,7 +26,7 @@ type AnalysisState = 'idle' | 'file-selected' | 'analyzing' | 'preview' | 'savin
 
 
 const PreviewItem = ({ label, value }: { label: string; value: string | number | undefined | null }) => {
-  if (!value) return null;
+  if (!value && typeof value !== 'number') return null;
   return (
     <div>
       <p className="text-xs text-muted-foreground">{label}</p>
@@ -39,9 +38,10 @@ const PreviewItem = ({ label, value }: { label: string; value: string | number |
 interface CandidateAnalysisProps {
     children: ReactNode;
     bulk?: boolean;
+    onCandidateAdded: (candidateData: Omit<Candidate, 'id'>) => void;
 }
 
-export function CandidateAnalysis({ children, bulk = false }: CandidateAnalysisProps) {
+export function CandidateAnalysis({ children, bulk = false, onCandidateAdded }: CandidateAnalysisProps) {
   const [open, setOpen] = useState(false);
   const [analysisStep, setAnalysisStep] = useState<AnalysisState>('idle');
   const [analysisResult, setAnalysisResult] = useState<AnalyzeCandidateCvOutput | null>(null);
@@ -50,7 +50,6 @@ export function CandidateAnalysis({ children, bulk = false }: CandidateAnalysisP
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const firestore = useFirestore();
   const [file, setFile] = useState<File | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -86,33 +85,31 @@ export function CandidateAnalysis({ children, bulk = false }: CandidateAnalysisP
   }
   
   const handleSave = async () => {
-    if (!firestore || !analysisResult) return;
+    if (!analysisResult) return;
 
     setIsSaving(true);
     setAnalysisStep('saving');
-    try {
-        await addCandidate(firestore, analysisResult);
+    
+    // Simulate saving and then call the callback
+    setTimeout(() => {
+        onCandidateAdded(analysisResult);
         toast({
-            title: "Candidato Guardado!",
-            description: `${analysisResult.name} foi adicionado com sucesso.`,
+            title: "Candidato Adicionado!",
+            description: `${analysisResult.name} foi adicionado à lista.`,
         });
         resetDialog();
-    } catch (error) {
-        console.error("Error saving candidate: ", error);
-        toast({
-            title: "Erro ao Guardar",
-            description: "Não foi possível guardar o candidato. Tente novamente.",
-            variant: "destructive"
-        });
-        setAnalysisStep('preview'); // Go back to preview on error
-    } finally {
         setIsSaving(false);
-    }
+    }, 500);
   };
   
   const resetDialog = () => {
     setFile(null);
-    formRef.current?.reset();
+    if(formRef.current) {
+      formRef.current.reset();
+    }
+    if(fileInputRef.current) {
+        fileInputRef.current.value = '';
+    }
     setAnalysisStep('idle');
     setAnalysisResult(null);
     setOpen(false);
@@ -168,7 +165,7 @@ export function CandidateAnalysis({ children, bulk = false }: CandidateAnalysisP
                     <Loader2 className="h-12 w-12 animate-spin text-primary"/>
                     <p className="text-sm text-muted-foreground">
                         {analysisStep === 'analyzing' && "A analisar o documento..."}
-                        {analysisStep === 'saving' && "A guardar na base de dados..."}
+                        {analysisStep === 'saving' && "A guardar na lista de candidatos..."}
                     </p>
                 </div>
             )}
@@ -221,7 +218,7 @@ export function CandidateAnalysis({ children, bulk = false }: CandidateAnalysisP
             {analysisStep === 'preview' && (
                 <Button onClick={handleSave} disabled={isSaving}>
                     {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Guardar Candidato
+                    Adicionar Candidato
                 </Button>
             )}
         </DialogFooter>
