@@ -13,6 +13,8 @@ import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useCollection, useFirestore } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
 
 interface Accident {
     id: string;
@@ -79,19 +81,22 @@ export default function AccidentDetailPage() {
     const router = useRouter();
     const { toast } = useToast();
     const id = params.id as string;
-    const [accident, setAccident] = useState<Accident | null>(null);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        // In a real app, you'd fetch from Firestore here.
-        // For now, we find it in the mock data to fix the 404 issue.
-        const foundAccident = mockAccidents.find(a => a.id === id);
-        if (foundAccident) {
-            setAccident(foundAccident);
-        }
-        setLoading(false);
-    }, [id]);
     
+    const firestore = useFirestore();
+    const accidentsQuery = useMemo(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'work-accidents'));
+    }, [firestore]);
+
+    const { data: firestoreAccidents, loading: accidentsLoading } = useCollection<Accident>(accidentsQuery);
+
+    const accident = useMemo(() => {
+        if (!id || accidentsLoading) return null;
+        const allAccidents = [...mockAccidents, ...(firestoreAccidents || [])];
+        return allAccidents.find(a => a.id === id) || null;
+    }, [id, firestoreAccidents, accidentsLoading]);
+
+    const loading = accidentsLoading;
 
     if (loading) {
         return <div className="flex justify-center items-center h-full"><Loader2 className="h-16 w-16 animate-spin"/></div>
