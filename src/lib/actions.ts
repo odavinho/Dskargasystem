@@ -1,7 +1,7 @@
 
 'use server';
 
-import { analyzeCv } from '@/ai/flows/analyze-candidate-cv';
+import { analyzeCandidateCvFlow } from '@/ai/flows/analyze-candidate-cv';
 
 function fileToDataURI(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -23,6 +23,6 @@ function fileToDataURI(file: File) {
 export async function analyzeCandidateCv(file: File) {
   const dataUri = await fileToDataURI(file);
   
-  const result = await analyzeCv(dataUri);
+  const result = await analyzeCandidateCvFlow({ cv: dataUri });
   return result;
 }

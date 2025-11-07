@@ -17,8 +17,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Upload, FileText, CheckCircle } from 'lucide-react';
-import { analyzeCandidateCv, type AnalyzeCandidateCvOutput } from '@/lib/actions';
+import { analyzeCandidateCv } from '@/lib/actions';
 import { ScrollArea } from '../ui/scroll-area';
+import { AnalyzeCandidateCvOutput } from '@/ai/flows/analyze-candidate-cv';
 
 export type AnalyzedCandidate = AnalyzeCandidateCvOutput;
 

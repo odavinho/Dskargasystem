@@ -1,4 +1,3 @@
-
 'use server';
 
 import { ai } from '@/ai/genkit';
@@ -49,7 +48,7 @@ const cvAnalysisPrompt = ai.definePrompt({
   `,
 });
 
-const analyzeCandidateCvFlow = ai.defineFlow(
+export const analyzeCandidateCvFlow = ai.defineFlow(
   {
     name: 'analyzeCandidateCvFlow',
     inputSchema: AnalyzeCandidateCvInputSchema,
@@ -60,7 +59,3 @@ const analyzeCandidateCvFlow = ai.defineFlow(
     return output!;
   }
 );
-
-export async function analyzeCv(cvDataUri: string) {
-  return await analyzeCandidateCvFlow({ cv: cvDataUri });
-}
